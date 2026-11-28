@@ -148,7 +148,7 @@ pub fn make_categories(
 
 pub fn make_course_cats(
     stock: &[data::StockItem],
-    checked: &HashMap<String, bool>,
+    _checked: &HashMap<String, bool>,
     search: &str,
 ) -> (ModelRc<CourseCat>, i32, i32, i32) {
     let q = search.to_lowercase();
@@ -165,37 +165,18 @@ pub fn make_course_cats(
         .collect();
 
     let total = needed.len() as i32;
-    let done = needed
-        .iter()
-        .filter(|(_, i)| {
-            *checked
-                .get(&AppState::checked_key(&i.cat, &i.name))
-                .unwrap_or(&false)
-        })
-        .count() as i32;
-    let remaining = total - done;
-
-    let mut sorted = needed.clone();
-    sorted.sort_by_key(|(_, i)| {
-        let k = AppState::checked_key(&i.cat, &i.name);
-        if *checked.get(&k).unwrap_or(&false) {
-            1
-        } else {
-            0
-        }
-    });
+    let done = 0;
+    let remaining = total;
 
     let mut cat_map: std::collections::BTreeMap<String, Vec<CourseItem>> =
         std::collections::BTreeMap::new();
-    for (gi, item) in &sorted {
-        let k = AppState::checked_key(&item.cat, &item.name);
-        let is_checked = *checked.get(&k).unwrap_or(&false);
+    for (gi, item) in &needed {
         cat_map.entry(item.cat.clone()).or_default().push(CourseItem {
             name: item.name.clone().into(),
             cat: item.cat.clone().into(),
             need: item.obj - item.qty,
             global_index: *gi as i32,
-            checked: is_checked,
+            checked: false,
         });
     }
 
