@@ -96,6 +96,8 @@ fn run() {
     #[cfg(target_os = "android")]
     ui.set_status_bar_height(48.0);
 
+    ui.set_app_version(env!("CARGO_PKG_VERSION").into());
+
     populate_initial(&ui, &app_state);
 
     let refresh_stock = make_refresh_stock(&ui, &app_state);

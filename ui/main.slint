@@ -28,6 +28,9 @@ export component AppWindow inherits Window {
     in-out property <bool> lang-en: false;
     callback lang-toggle;
 
+    // ── Version ────────────────────────────────────────────────────────────
+    in property <string> app-version;
+
     // ── Toast ──────────────────────────────────────────────────────────────
     in-out property <string> toast-msg;
     in-out property <bool>   toast-show;
@@ -224,6 +227,12 @@ export component AppWindow inherits Window {
                     text: "Oxyshop";
                     font-size: Palette.fs-lg; font-weight: 700;
                     color: Palette.text;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.app-version;
+                    font-size: Palette.fs-xs + 0.5px;
+                    color: Palette.text3;
                     vertical-alignment: center;
                 }
                 SyncBadge { state: root.sync-state; label: root.sync-label; }
