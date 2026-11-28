@@ -193,7 +193,7 @@ pub fn setup(ui: &AppWindow) {
                 match out.result {
                     Ok(list) if !list.is_empty() => {
                         let weak = list[0].score < WEAK_SCORE;
-                        let dates = list.iter().take(MAX_CHOICES).map(|c| c.date.format("%d.%m.%Y").to_string()).collect();
+                        let dates = list.iter().take(MAX_CHOICES).map(|c| c.date.strftime("%d.%m.%Y").to_string()).collect();
                         set_results(&ui, dates);
                         ui.set_scan_status(if weak {
                             tr(&ui, "Uncertain, please check the date", "Incertain, vérifie la date")
