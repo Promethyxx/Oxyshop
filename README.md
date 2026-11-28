@@ -37,13 +37,8 @@ This project is licensed under the GNU General Public License v3.0 — see Licen
 
 ---
 ## 🟢 IN PROGRESS
-- chore:
-  - Add deny.toml
-- docs:
-  - Add CHANGELOG.md
 ## 🟡 NEXT
 - WinGet release
-
 ## 🔵 LATER
 - ci:  
   - Automate WinGet updates through CI pull requests
