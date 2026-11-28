@@ -1,43 +1,43 @@
 use crate::data::{AppState, ExpiryItem, ExpiryLot};
-use chrono::{Datelike, Local, Months, NaiveDate};
+use jiff::{civil::Date, Span};
 
-pub fn today() -> NaiveDate {
-    Local::now().date_naive()
+pub fn today() -> Date {
+    jiff::Zoned::now().date()
 }
 
-pub fn to_iso(d: NaiveDate) -> String {
-    d.format("%Y-%m-%d").to_string()
+pub fn to_iso(d: Date) -> String {
+    d.strftime("%Y-%m-%d").to_string()
 }
 
-pub fn to_display(d: NaiveDate) -> String {
-    d.format("%d.%m.%Y").to_string()
+pub fn to_display(d: Date) -> String {
+    d.strftime("%d.%m.%Y").to_string()
 }
 
-pub fn from_iso(s: &str) -> Option<NaiveDate> {
-    NaiveDate::parse_from_str(s, "%Y-%m-%d").ok()
+pub fn from_iso(s: &str) -> Option<Date> {
+    Date::strptime("%Y-%m-%d", s).ok()
 }
 
-pub fn quick_date(kind: i32, from: NaiveDate) -> Option<NaiveDate> {
+pub fn quick_date(kind: i32, from: Date) -> Option<Date> {
     match kind {
-        0 => from.checked_add_days(chrono::Days::new(3)),
-        1 => from.checked_add_days(chrono::Days::new(7)),
-        _ => from.checked_add_months(Months::new(1)),
+        0 => from.checked_add(Span::new().days(3)).ok(),
+        1 => from.checked_add(Span::new().days(7)).ok(),
+        _ => from.checked_add(Span::new().months(1)).ok(),
     }
 }
 
-fn last_day_of_month(year: i32, month: u32) -> Option<NaiveDate> {
-    if !(1..=12).contains(&month) {
-        return None;
-    }
-    let (ny, nm) = if month == 12 { (year + 1, 1) } else { (year, month + 1) };
-    NaiveDate::from_ymd_opt(ny, nm, 1)?.pred_opt()
+fn make_date(y: i32, m: u32, d: u32) -> Option<Date> {
+    Date::new(i16::try_from(y).ok()?, i8::try_from(m).ok()?, i8::try_from(d).ok()?).ok()
+}
+
+fn last_day_of_month(year: i32, month: u32) -> Option<Date> {
+    make_date(year, month, 1).map(|d| d.last_of_month())
 }
 
 fn expand_year(y: i32) -> i32 {
     if y < 100 { 2000 + y } else { y }
 }
 
-pub fn parse_date(input: &str, today: NaiveDate) -> Option<NaiveDate> {
+pub fn parse_date(input: &str, today: Date) -> Option<Date> {
     let input = input.trim();
     if !input.chars().next().is_some_and(|c| c.is_ascii_digit()) {
         return None;
@@ -53,9 +53,9 @@ pub fn parse_date(input: &str, today: NaiveDate) -> Option<NaiveDate> {
     match nums.as_slice() {
         [a, b, c] => {
             if parts[0].len() == 4 {
-                NaiveDate::from_ymd_opt(*a, u32::try_from(*b).ok()?, u32::try_from(*c).ok()?)
+                make_date(*a, u32::try_from(*b).ok()?, u32::try_from(*c).ok()?)
             } else {
-                NaiveDate::from_ymd_opt(
+                make_date(
                     expand_year(*c),
                     u32::try_from(*b).ok()?,
                     u32::try_from(*a).ok()?,
@@ -70,9 +70,10 @@ pub fn parse_date(input: &str, today: NaiveDate) -> Option<NaiveDate> {
             } else if *b <= 12 {
                 let day = u32::try_from(*a).ok()?;
                 let month = u32::try_from(*b).ok()?;
-                match NaiveDate::from_ymd_opt(today.year(), month, day) {
+                let year = i32::from(today.year());
+                match make_date(year, month, day) {
                     Some(d) if d >= today => Some(d),
-                    _ => NaiveDate::from_ymd_opt(today.year() + 1, month, day),
+                    _ => make_date(year + 1, month, day),
                 }
             } else {
                 last_day_of_month(expand_year(*b), u32::try_from(*a).ok()?)
@@ -82,8 +83,8 @@ pub fn parse_date(input: &str, today: NaiveDate) -> Option<NaiveDate> {
     }
 }
 
-pub fn days_until(date: NaiveDate, today: NaiveDate) -> i64 {
-    date.signed_duration_since(today).num_days()
+pub fn days_until(date: Date, today: Date) -> i64 {
+    date.since(today).map(|s| i64::from(s.get_days())).unwrap_or(0)
 }
 
 pub fn lot_status(days: Option<i64>) -> i32 {
@@ -231,7 +232,7 @@ impl AppState {
         }
     }
 
-    pub fn expiry_add_lot(&mut self, cat: &str, name: &str, qty: i32, date: Option<NaiveDate>) {
+    pub fn expiry_add_lot(&mut self, cat: &str, name: &str, qty: i32, date: Option<Date>) {
         self.expiry_entry_mut(cat, name).lots.push(ExpiryLot {
             qty,
             date: date.map(to_iso),
@@ -243,7 +244,7 @@ impl AppState {
         key: &str,
         lot: usize,
         qty: i32,
-        date: Option<NaiveDate>,
+        date: Option<Date>,
     ) -> bool {
         let Some(idx) = self.expiry_find_key(key) else {
             return false;

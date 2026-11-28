@@ -275,7 +275,7 @@ pub fn make_expiry(
             .map(|i| state.expiry[i].lots.as_slice())
             .unwrap_or(&[]);
 
-        let mut rows: Vec<(Option<chrono::NaiveDate>, ExpiryLotRow)> = Vec::new();
+        let mut rows: Vec<(Option<jiff::civil::Date>, ExpiryLotRow)> = Vec::new();
         for (li, lot) in lots_src.iter().enumerate() {
             let date = lot.date.as_deref().and_then(expiry::from_iso);
             let days = date.map(|d| expiry::days_until(d, today));

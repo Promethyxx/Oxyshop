@@ -1,4 +1,4 @@
-use chrono::{Datelike, NaiveDate};
+use jiff::civil::Date;
 
 const MONTHS: [(&str, u32); 24] = [
     ("JAN", 1), ("JANV", 1), ("FEB", 2), ("FEV", 2), ("FEVR", 2), ("MAR", 3), ("MARS", 3),
@@ -14,21 +14,24 @@ const KEYWORDS: [&str; 14] = [
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Candidate {
-    pub date: NaiveDate,
+    pub date: Date,
     pub score: i32,
     pub source: String,
 }
 
-fn last_day(year: i32, month: u32) -> Option<NaiveDate> {
-    let (y, m) = if month == 12 { (year + 1, 1) } else { (year, month + 1) };
-    NaiveDate::from_ymd_opt(y, m, 1)?.pred_opt()
+fn make_date(y: i32, m: u32, d: u32) -> Option<Date> {
+    Date::new(i16::try_from(y).ok()?, i8::try_from(m).ok()?, i8::try_from(d).ok()?).ok()
+}
+
+fn last_day(year: i32, month: u32) -> Option<Date> {
+    make_date(year, month, 1).map(|d| d.last_of_month())
 }
 
 fn year4(y: i32) -> i32 {
     if y < 100 { 2000 + y } else { y }
 }
 
-fn plausible(d: NaiveDate, today: NaiveDate) -> bool {
+fn plausible(d: Date, today: Date) -> bool {
     let y = d.year();
     y >= today.year() - 2 && y <= today.year() + 15
 }
@@ -54,7 +57,7 @@ fn year_ok(p: &str) -> bool {
     p.len() == 2 || p.len() == 4
 }
 
-fn parse_numeric(run: &str, today: NaiveDate) -> Vec<(NaiveDate, i32)> {
+fn parse_numeric(run: &str, today: Date) -> Vec<(Date, i32)> {
     if run.contains(':') && run.chars().filter(|c| matches!(c, '.' | '/' | '-')).count() == 0 {
         return Vec::new();
     }
@@ -74,13 +77,13 @@ fn parse_numeric(run: &str, today: NaiveDate) -> Vec<(NaiveDate, i32)> {
     if !cur.is_empty() {
         parts.push(cur);
     }
-    let mut out: Vec<(NaiveDate, i32)> = Vec::new();
+    let mut out: Vec<(Date, i32)> = Vec::new();
     let num = |s: &str| s.parse::<i32>().unwrap_or(-1);
     let ymd = |y: i32, m: i32, d: i32| {
         if m < 1 || d < 1 {
             None
         } else {
-            NaiveDate::from_ymd_opt(y, m as u32, d as u32)
+            make_date(y, m as u32, d as u32)
         }
     };
     let my = |y: i32, m: i32| if m < 1 { None } else { last_day(y, m as u32) };
@@ -135,7 +138,7 @@ fn month_from_word(w: &str) -> Option<u32> {
     MONTHS.iter().find(|(n, _)| *n == w).map(|(_, m)| *m)
 }
 
-fn parse_named(text: &str, today: NaiveDate) -> Vec<NaiveDate> {
+fn parse_named(text: &str, today: Date) -> Vec<Date> {
     let toks: Vec<String> = text
         .to_uppercase()
         .replace(['É', 'È'], "E")
@@ -154,7 +157,7 @@ fn parse_named(text: &str, today: NaiveDate) -> Vec<NaiveDate> {
         if let Some(y) = year {
             let y = year4(y);
             match day {
-                Some(d) => out.extend(NaiveDate::from_ymd_opt(y, month, d)),
+                Some(d) => out.extend(make_date(y, month, d)),
                 None => out.extend(last_day(y, month)),
             }
         }
@@ -206,7 +209,7 @@ fn split_run_variants(run: &str) -> Vec<String> {
     v
 }
 
-pub fn extract(text: &str, today: NaiveDate) -> Vec<Candidate> {
+pub fn extract(text: &str, today: Date) -> Vec<Candidate> {
     let mut out: Vec<Candidate> = Vec::new();
     let lines: Vec<&str> = text.lines().collect();
     for (li, line) in lines.iter().enumerate() {
@@ -254,16 +257,16 @@ pub fn extract(text: &str, today: NaiveDate) -> Vec<Candidate> {
 mod tests {
     use super::*;
 
-    fn today() -> NaiveDate {
-        NaiveDate::from_ymd_opt(2026, 11, 8).unwrap()
+    fn today() -> Date {
+        Date::new(2026, 11, 8).unwrap()
     }
 
-    fn best(text: &str) -> Option<NaiveDate> {
+    fn best(text: &str) -> Option<Date> {
         extract(text, today()).first().map(|c| c.date)
     }
 
-    fn d(y: i32, m: u32, day: u32) -> Option<NaiveDate> {
-        NaiveDate::from_ymd_opt(y, m, day)
+    fn d(y: i32, m: u32, day: u32) -> Option<Date> {
+        make_date(y, m, day)
     }
 
     #[test]
@@ -278,7 +281,7 @@ mod tests {
         assert_eq!(best("12/2028"), d(2028, 12, 31));
     }
 
-    fn score_of(text: &str, date: Option<NaiveDate>) -> Option<i32> {
+    fn score_of(text: &str, date: Option<Date>) -> Option<i32> {
         extract(text, today()).iter().find(|c| Some(c.date) == date).map(|c| c.score)
     }
 
