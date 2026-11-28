@@ -38,10 +38,9 @@ This project is licensed under the GNU General Public License v3.0 — see Licen
 ---
 ## 🟢 IN PROGRESS
 - chore:
-  - Replace unmaintained crates with maintained alternatives
   - Add deny.toml
 - docs:
-  - Add SECURITY.md
+  - Add CHANGELOG.md
 - fix:
   - Unexpected Behavior Shopping
 ## 🟡 NEXT
