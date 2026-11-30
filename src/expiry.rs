@@ -2,7 +2,7 @@ use crate::data::{AppState, ExpiryItem, ExpiryLot};
 use jiff::{civil::Date, Span};
 
 pub fn today() -> Date {
-    jiff::Zoned::now().date()
+    jiff::ZonedDateTime::now().date()
 }
 
 pub fn to_iso(d: Date) -> String {
