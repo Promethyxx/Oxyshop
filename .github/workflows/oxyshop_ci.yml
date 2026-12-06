@@ -71,6 +71,44 @@ jobs:
         flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08
     - name: Build Flatpak
       run: |
+        VERSION=$(grep '^version' Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
+        LICENSE=$(grep '^license' Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
+        if [ -z "$LICENSE" ]; then echo "license missing in Cargo.toml"; exit 1; fi
+
+        cat > Oxyshop.desktop <<EOF
+        [Desktop Entry]
+        Type=Application
+        Name=Oxyshop
+        Exec=Oxyshop
+        Icon=${APP_ID}
+        StartupWMClass=${APP_ID}
+        Categories=Utility;
+        Terminal=false
+        EOF
+
+        cat > Oxyshop.metainfo.xml <<EOF
+        <?xml version="1.0" encoding="UTF-8"?>
+        <component type="desktop-application">
+          <id>${APP_ID}</id>
+          <name>Oxyshop</name>
+          <summary>Stock, shopping and meal planner</summary>
+          <metadata_license>CC0-1.0</metadata_license>
+          <project_license>${LICENSE}</project_license>
+          <developer_name>Promethyxx</developer_name>
+          <url type="homepage">https://github.com/Promethyxx/Oxyshop</url>
+          <description>
+            <p>Stock, shopping and meal planner with WebDAV sync.</p>
+          </description>
+          <launchable type="desktop-id">${APP_ID}.desktop</launchable>
+          <provides>
+            <binary>Oxyshop</binary>
+          </provides>
+          <releases>
+            <release version="${VERSION}" date="$(date +%F)"/>
+          </releases>
+        </component>
+        EOF
+
         cat > Oxyshop_Lin_x64.yaml <<EOF
         app-id: ${APP_ID}
         runtime: org.freedesktop.Platform
@@ -97,15 +135,16 @@ jobs:
                 path: stage/Oxyshop_Lin_x64
                 dest-filename: Oxyshop
               - type: file
-                path: assets/${APP_ID}.desktop
+                path: Oxyshop.desktop
                 dest-filename: app.desktop
               - type: file
-                path: assets/${APP_ID}.metainfo.xml
+                path: Oxyshop.metainfo.xml
                 dest-filename: app.metainfo.xml
               - type: file
                 path: assets/Oxyshop_icon.png
                 dest-filename: icon.png
         EOF
+
         flatpak-builder --user --force-clean --disable-rofiles-fuse --arch=x86_64 --repo=repo build-dir Oxyshop_Lin_x64.yaml
         flatpak build-bundle --arch=x86_64 repo Oxyshop_Lin_x64.flatpak ${APP_ID}
     - name: Upload artifact
@@ -113,6 +152,7 @@ jobs:
       with:
         name: flatpak-Lin_x64
         path: Oxyshop_Lin_x64.flatpak
+        if-no-files-found: error
 
   build-android:
     runs-on: ubuntu-latest
