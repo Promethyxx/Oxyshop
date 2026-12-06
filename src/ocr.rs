@@ -186,7 +186,7 @@ impl Scanner {
     }
 
     pub fn scan(&self, img: &RgbImage, tile_grid: u32, log: &mut Vec<String>) -> Result<Vec<Candidate>, String> {
-        let today = jiff::Zoned::now().date();
+        let today = jiff::ZonedDateTime::now().date();
         let mut all: Vec<Candidate> = Vec::new();
         for (name, v) in variants(img, tile_grid) {
             let text = self.text(&v)?;
