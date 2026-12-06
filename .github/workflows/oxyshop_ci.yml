@@ -6,8 +6,6 @@ permissions:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   APP_ID: io.github.promethyxx.Oxyshop
-  FREEDESKTOP: "25.08"
-  KDE: "6.10"
 jobs:
   build-windows:
     runs-on: windows-latest
@@ -39,42 +37,45 @@ jobs:
         path: Oxyshop_Win_x64.exe
 
   build-flatpak:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            arch: x86_64
-            artifact_name: Oxyshop_Lin_x64.flatpak
-            label: Lin_x64
-    runs-on: ${{ matrix.os }}
-    name: Build Flatpak ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    name: Build Flatpak Lin_x64
     steps:
     - uses: actions/checkout@v7
-    - name: Install Flatpak tooling
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: x86_64-unknown-linux-gnu
+    - name: Cache Cargo
+      uses: actions/cache@v5
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          target
+        key: Lin_x64-cargo-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: Lin_x64-cargo-
+    - name: Install Linux deps
       run: |
         sudo apt-get update
-        sudo apt-get install -y flatpak flatpak-builder python3-pip curl
+        sudo apt-get install -y gcc g++ cmake pkg-config libfontconfig1-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libwayland-dev libxkbcommon-dev libssl-dev flatpak flatpak-builder
+    - name: Build
+      run: cargo build --release --target x86_64-unknown-linux-gnu
+    - name: Prepare binary
+      run: |
+        mkdir -p stage
+        cp target/x86_64-unknown-linux-gnu/release/Oxyshop stage/Oxyshop_Lin_x64
+        chmod +x stage/Oxyshop_Lin_x64
+    - name: Setup Flatpak runtime
+      run: |
         flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-        flatpak install --user -y flathub \
-          org.kde.Platform//${KDE} \
-          org.kde.Sdk//${KDE} \
-          org.freedesktop.Sdk.Extension.rust-stable//${FREEDESKTOP}
-    - name: Generate cargo-sources.json
+        flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08
+    - name: Build Flatpak
       run: |
-        pip install --break-system-packages aiohttp tomlkit
-        curl -fsSL -o flatpak-cargo-generator.py https://raw.githubusercontent.com/flatpak/flatpak-builder-tools/master/cargo/flatpak-cargo-generator.py
-        mkdir -p flatpak-build
-        python3 flatpak-cargo-generator.py Cargo.lock -o flatpak-build/cargo-sources.json
-    - name: Generate Flatpak manifest
-      run: |
-        cat > flatpak-build/${APP_ID}.yml <<EOF
+        cat > Oxyshop_Lin_x64.yaml <<EOF
         app-id: ${APP_ID}
-        runtime: org.kde.Platform
-        runtime-version: '${KDE}'
-        sdk: org.kde.Sdk
-        sdk-extensions:
-          - org.freedesktop.Sdk.Extension.rust-stable
+        runtime: org.freedesktop.Platform
+        runtime-version: '26.08'
+        sdk: org.freedesktop.Sdk
         command: Oxyshop
         finish-args:
           - --share=ipc
@@ -83,54 +84,35 @@ jobs:
           - --socket=fallback-x11
           - --device=dri
           - --filesystem=home
-        build-options:
-          append-path: /usr/lib/sdk/rust-stable/bin
-          cflags: -g
-          cflags-override: true
-          cxxflags: -g
-          cxxflags-override: true
-          env:
-            CARGO_HOME: /run/build/Oxyshop/cargo
-        cleanup:
-          - /include
-          - /lib/cmake
-          - /lib/pkgconfig
-          - /share/doc
-          - /share/man
-          - '*.a'
-          - '*.la'
         modules:
           - name: Oxyshop
             buildsystem: simple
             build-commands:
-              - cargo build --release --offline
-              - install -Dm755 target/release/Oxyshop /app/bin/Oxyshop
-              - install -Dm644 assets/${APP_ID}.desktop /app/share/applications/${APP_ID}.desktop
-              - install -Dm644 assets/${APP_ID}.metainfo.xml /app/share/metainfo/${APP_ID}.metainfo.xml
-              - install -Dm644 assets/Oxyshop_icon.png /app/share/icons/hicolor/512x512/apps/${APP_ID}.png
+              - install -Dm755 Oxyshop /app/bin/Oxyshop
+              - install -Dm644 app.desktop /app/share/applications/${APP_ID}.desktop
+              - install -Dm644 app.metainfo.xml /app/share/metainfo/${APP_ID}.metainfo.xml
+              - install -Dm644 icon.png /app/share/icons/hicolor/512x512/apps/${APP_ID}.png
             sources:
-              - type: git
-                url: https://github.com/${GITHUB_REPOSITORY}.git
-                commit: ${GITHUB_SHA}
-              - cargo-sources.json
+              - type: file
+                path: stage/Oxyshop_Lin_x64
+                dest-filename: Oxyshop
+              - type: file
+                path: assets/${APP_ID}.desktop
+                dest-filename: app.desktop
+              - type: file
+                path: assets/${APP_ID}.metainfo.xml
+                dest-filename: app.metainfo.xml
+              - type: file
+                path: assets/Oxyshop_icon.png
+                dest-filename: icon.png
         EOF
-        cat flatpak-build/${APP_ID}.yml
-    - name: Cache Flatpak builder
-      uses: actions/cache@v5
-      with:
-        path: .flatpak-builder
-        key: flatpak-${{ matrix.arch }}-${{ hashFiles('Cargo.lock') }}
-        restore-keys: flatpak-${{ matrix.arch }}-
-    - name: Build Flatpak
-      run: |
-        flatpak-builder --user --force-clean --disable-rofiles-fuse --arch=${{ matrix.arch }} \
-          --repo=flatpak-repo flatpak-build/build flatpak-build/${APP_ID}.yml
-        flatpak build-bundle --arch=${{ matrix.arch }} flatpak-repo ${{ matrix.artifact_name }} ${APP_ID}
+        flatpak-builder --user --force-clean --disable-rofiles-fuse --arch=x86_64 --repo=repo build-dir Oxyshop_Lin_x64.yaml
+        flatpak build-bundle --arch=x86_64 repo Oxyshop_Lin_x64.flatpak ${APP_ID}
     - name: Upload artifact
       uses: actions/upload-artifact@v7
       with:
-        name: flatpak-${{ matrix.label }}
-        path: ${{ matrix.artifact_name }}
+        name: flatpak-Lin_x64
+        path: Oxyshop_Lin_x64.flatpak
 
   build-android:
     runs-on: ubuntu-latest
