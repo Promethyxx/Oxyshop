@@ -18,7 +18,6 @@ export component ConfigView inherits Rectangle {
     in-out property <bool>   backup-webdav:       true;
     in-out property <bool>   tab-menu:            true;
     in-out property <bool>   tab-stock:           true;
-    in-out property <bool>   tab-expiry:          true;
     in-out property <bool>   tab-courses:         true;
     in-out property <string> data-dir-edit:       "";
     in property <string>     data-dir-display:    "";
@@ -534,27 +533,6 @@ export component ConfigView inherits Rectangle {
                                 Rectangle {
                                     width: 20px; height: 20px; border-radius: 10px; background: white;
                                     x: tab-stock ? parent.width - self.width - 3px : 3px;
-                                    y: (parent.height - self.height) / 2;
-                                    animate x { duration: 150ms; }
-                                }
-                            }
-                        }
-
-                        HorizontalLayout {
-                            spacing: 8px;
-                            Text {
-                                text: lang-en ? "Expiry" : "Expiration";
-                                font-size: Palette.fs - 0.5px; color: Palette.text;
-                                vertical-alignment: center; horizontal-stretch: 1;
-                            }
-                            Rectangle {
-                                width: 50px; height: 26px; border-radius: 13px;
-                                background: tab-expiry ? Palette.gold : Palette.card-border;
-                                animate background { duration: 150ms; }
-                                TouchArea { clicked => { root.tab-expiry = !root.tab-expiry; root.set-tab(2, root.tab-expiry); } }
-                                Rectangle {
-                                    width: 20px; height: 20px; border-radius: 10px; background: white;
-                                    x: tab-expiry ? parent.width - self.width - 3px : 3px;
                                     y: (parent.height - self.height) / 2;
                                     animate x { duration: 150ms; }
                                 }

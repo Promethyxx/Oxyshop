@@ -35,7 +35,6 @@ impl Snapshot {
         let entries = state
             .expiry
             .iter()
-            .filter(|e| !state.expiry_is_excluded(&e.cat, &e.name))
             .filter_map(|e| {
                 let date = e.lots.iter().filter_map(|l| l.date.clone()).min()?;
                 Some(Entry { name: e.name.clone(), date })

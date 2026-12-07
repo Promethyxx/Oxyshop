@@ -27,7 +27,7 @@ mod storage;
 mod window_state;
 
 use data::AppState;
-use state::{lock_app, make_categories, make_course_cats, make_expiry, make_meals, App};
+use state::{lock_app, make_categories, make_course_cats, make_dated, make_meals, App};
 use std::sync::{Arc, Mutex};
 use storage::{dav_load, load_config, load_local};
 
@@ -81,7 +81,7 @@ fn run() {
     if state.meals.is_empty() {
         state.meals = data::default_meals();
     }
-    state.expiry_seed();
+    state.expiry_migrate();
 
     let app_state = Arc::new(Mutex::new(App {
         state,
@@ -89,7 +89,6 @@ fn run() {
         dav_ok,
         ctx_target: -1,
         meal_target: -1,
-        expiry_ctx_key: String::new(),
         expiry_edit_key: String::new(),
         expiry_edit_lot: -1,
         lang_en: false,
@@ -114,11 +113,10 @@ fn run() {
     let refresh_courses = make_refresh_courses(&ui, &app_state);
     let refresh_meals = make_refresh_meals(&ui, &app_state);
     let refresh_sync = make_refresh_sync(&ui, &app_state);
-    let refresh_expiry = make_refresh_expiry(&ui, &app_state);
     let toast = make_toast(&ui);
 
     callbacks_data::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &refresh_meals, &toast);
-    callbacks_expiry::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &refresh_expiry, &toast);
+    callbacks_expiry::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
     callbacks_config::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &refresh_sync, &toast);
     #[cfg(target_os = "android")]
     scan::setup(&ui);
@@ -160,7 +158,6 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     ui.set_courses_empty(ct == 0);
 
     ui.set_meals(make_meals(&st.state.meals));
-    push_expiry(ui, &st, "");
 
     ui.set_cfg_url(st.config.url.clone().into());
     ui.set_cfg_user(st.config.user.clone().into());
@@ -178,7 +175,6 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
 
     ui.set_cfg_tab_menu(st.config.tab_menu);
     ui.set_cfg_tab_stock(st.config.tab_stock);
-    ui.set_cfg_tab_expiry(st.config.tab_expiry);
     ui.set_cfg_tab_courses(st.config.tab_courses);
     ui.set_cfg_notify_enabled(st.config.notify_enabled);
     ui.set_cfg_notify_days(st.config.notify_days);
@@ -188,8 +184,6 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
             Tab::Stock
         } else if st.config.tab_menu {
             Tab::Menu
-        } else if st.config.tab_expiry {
-            Tab::Expiry
         } else if st.config.tab_courses {
             Tab::Courses
         } else {
@@ -214,29 +208,8 @@ fn make_refresh_stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn 
         ui.set_stat_ok(st.state.stock.iter().filter(|i| i.qty >= i.obj).count() as i32);
         ui.set_stat_low(st.state.stock.iter().filter(|i| i.qty > 0 && i.qty < i.obj).count() as i32);
         ui.set_stat_empty(st.state.stock.iter().filter(|i| i.qty <= 0 && i.obj > 0).count() as i32);
-        let exp_search = ui.get_expiry_search().to_string();
-        push_expiry(&ui, &st, &exp_search);
-    })
-}
-
-fn push_expiry(ui: &AppWindow, st: &App, search: &str) {
-    let m = make_expiry(&st.state, search, st.lang_en);
-    ui.set_expiry_groups(m.groups);
-    ui.set_expiry_excluded(m.excluded);
-    ui.set_expiry_excluded_count(m.excluded_count);
-    ui.set_expiry_expired(m.expired);
-    ui.set_expiry_soon(m.soon);
-    ui.set_expiry_fill(m.fill);
-}
-
-fn make_refresh_expiry(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
-    let ui_weak = ui.as_weak();
-    let app = app_state.clone();
-    Arc::new(move || {
-        let Some(ui) = ui_weak.upgrade() else { return };
-        let st = lock_app(&app);
-        let search = ui.get_expiry_search().to_string();
-        push_expiry(&ui, &st, &search);
+        let desc = ui.get_stock_sort() == 2;
+        ui.set_stock_dated(make_dated(&st.state, &search, desc, st.lang_en));
     })
 }
 

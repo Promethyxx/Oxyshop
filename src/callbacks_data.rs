@@ -58,12 +58,8 @@ fn setup_stock(
         let rc = rc.clone();
         move |gi| {
             let mut st = lock_app(&app);
-            let hook = st.state.stock.get_mut(gi as usize).map(|item| {
+            if let Some(item) = st.state.stock.get_mut(gi as usize) {
                 item.qty += 1;
-                (item.cat.clone(), item.name.clone())
-            });
-            if let Some((cat, name)) = hook {
-                st.state.expiry_on_stock_increase(&cat, &name, 1);
             }
             st.save();
             drop(st);
@@ -78,8 +74,12 @@ fn setup_stock(
         let rc = rc.clone();
         move |gi| {
             let mut st = lock_app(&app);
-            if let Some(item) = st.state.stock.get_mut(gi as usize) {
-                item.qty = (item.qty - 1).max(0);
+            let used = st.state.stock.get_mut(gi as usize).filter(|item| item.qty > 0).map(|item| {
+                item.qty -= 1;
+                (item.cat.clone(), item.name.clone())
+            });
+            if let Some((cat, name)) = used {
+                st.state.expiry_consume(&cat, &name, 1);
             }
             st.save();
             drop(st);
@@ -152,7 +152,7 @@ fn setup_stock(
                             let count = new_state.stock.len();
                             let mut st = lock_app(&app);
                             st.state = new_state;
-                            st.state.expiry_seed();
+                            st.state.expiry_migrate();
                             st.save();
                             let lang = st.lang_en;
                             drop(st);
@@ -236,7 +236,8 @@ fn setup_stock(
             let gi = st.ctx_target as usize;
             if gi < st.state.stock.len() {
                 let name = st.state.stock[gi].name.clone();
-                st.state.stock.remove(gi);
+                let removed = st.state.stock.remove(gi);
+                st.state.expiry_remove(&removed.cat, &removed.name);
                 st.save();
                 let lang = st.lang_en;
                 drop(st);
@@ -306,11 +307,10 @@ fn setup_modals(
                 let old = st.state.stock[gi].clone();
                 st.state.stock[gi] = data::StockItem { name: name.clone(), cat: cat.clone(), qty, obj };
                 st.state.expiry_rename(&old.cat, &old.name, &cat, &name);
-                st.state.expiry_on_stock_increase(&cat, &name, qty - old.qty);
+                st.state.expiry_consume(&cat, &name, old.qty - qty);
                 toast(&format!("✓ {} {}", name, if lang { "edited" } else { "modifié" }));
             } else {
                 st.state.stock.push(data::StockItem { name: name.clone(), cat: cat.clone(), qty, obj });
-                st.state.expiry_on_stock_increase(&cat, &name, qty);
                 toast(&format!("✓ {} {}", name, if lang { "added" } else { "ajouté" }));
             }
             st.save();
@@ -399,7 +399,7 @@ fn setup_modals(
                 let cat = st.state.stock[gi].cat.clone();
                 let name = st.state.stock[gi].name.clone();
                 st.state.stock[gi].qty = val;
-                st.state.expiry_on_stock_increase(&cat, &name, val - old_qty);
+                st.state.expiry_consume(&cat, &name, old_qty - val);
                 st.save();
                 let lang = st.lang_en;
                 drop(st);
@@ -446,11 +446,11 @@ fn setup_courses(
                 st.state.checked.insert(k, new_checked);
                 if new_checked {
                     st.state.stock[gi].qty += need;
-                    st.state.expiry_on_stock_increase(&cat, &name, need);
                     toast(&format!("✓ +{} {}", need, name));
                 } else {
                     st.state.stock[gi].qty = (st.state.stock[gi].qty - need).max(0);
-                    st.state.expiry_on_stock_undo(&cat, &name, need);
+                    let left = st.state.stock[gi].qty;
+                    st.state.expiry_trim(&cat, &name, left);
                 }
                 st.save();
             }

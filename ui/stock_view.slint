@@ -7,6 +7,8 @@ export struct StockItem {
     qty: int,
     obj: int,
     global-index: int,
+    expiry-text: string,
+    expiry-status: int,
 }
 
 export struct CatGroup {
@@ -17,6 +19,112 @@ export struct CatGroup {
     missing: int,
 }
 
+component StockRow inherits Rectangle {
+    in property <StockItem> item;
+    in property <bool> lang-en;
+    property <bool> long-pressed;
+
+    callback open(int);
+    callback inc(int);
+    callback dec(int);
+    callback obj-clicked(int);
+    callback qty-clicked(int);
+    callback ctx-edit(int);
+
+    height: 52px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Palette.card-border;
+    background: Palette.card;
+
+    // Long-press via TouchArea z=0 + Timer
+    lp-timer := Timer {
+        interval: 500ms; running: false;
+        triggered => { self.running = false; root.long-pressed = true; root.ctx-edit(item.global-index); }
+    }
+    TouchArea {
+        z: 0;
+        clicked => { if !root.long-pressed { root.open(item.global-index); } }
+        pointer-event(pe) => {
+            if pe.kind == PointerEventKind.down { root.long-pressed = false; lp-timer.running = true; }
+            if pe.kind == PointerEventKind.up || pe.kind == PointerEventKind.cancel { lp-timer.running = false; }
+        }
+    }
+
+    // Content z=1 (above lp TouchArea)
+    HorizontalLayout {
+        z: 1;
+        padding-left: 10px; padding-right: 10px;
+        spacing: 8px;
+
+        // Status dot
+        Rectangle {
+            width: 8px; height: 8px; border-radius: 4px;
+            vertical-stretch: 0;
+            background: item.qty >= item.obj ? Palette.green
+                      : item.qty > 0         ? Palette.amber
+                      :                         Palette.danger;
+        }
+
+        // Name
+        VerticalLayout {
+            horizontal-stretch: 1; alignment: center;
+            HorizontalLayout {
+                spacing: 4px; alignment: start;
+                Text {
+                    text: item.name;
+                    font-size: Palette.fs;
+                    color: Palette.text;
+                    horizontal-alignment: left;
+                }
+                if item.expiry-text == "" && item.obj > 0 && item.qty < item.obj : Text {
+                    text: (root.lang-en ? "missing " : "manque ") + (item.obj - item.qty);
+                    font-size: Palette.fs-xs;
+                    font-weight: 600; color: Palette.danger;
+                    vertical-alignment: center;
+                }
+            }
+            if item.expiry-text != "" : Text {
+                text: item.expiry-text;
+                font-size: Palette.fs-xs; font-weight: 600;
+                color: item.expiry-status == 1 ? Palette.danger : item.expiry-status == 2 ? Palette.amber : Palette.text2;
+                overflow: elide;
+            }
+        }
+
+        // Controls
+        HorizontalLayout {
+            spacing: 5px; horizontal-stretch: 0; alignment: center;
+            PmBtn { label: "−"; clicked => { root.dec(item.global-index); } }
+            Rectangle {
+                width: qty-txt.preferred-width + 10px;
+                height: 26px; border-radius: 4px;
+                background: qty-ta.pressed ? Palette.card-border : transparent;
+                qty-txt := Text {
+                    text: item.qty;
+                    font-size: Palette.fs-lg; font-weight: 700;
+                    color: Palette.text;
+                    horizontal-alignment: center; vertical-alignment: center;
+                }
+                qty-ta := TouchArea { clicked => { root.qty-clicked(item.global-index); } }
+            }
+            PmBtn { label: "+"; clicked => { root.inc(item.global-index); } }
+            Rectangle {
+                width: obj-txt.preferred-width + 10px;
+                height: 26px; border-radius: 4px;
+                background: obj-ta.pressed ? Palette.card-border : transparent;
+                obj-txt := Text {
+                    text: "/ " + item.obj;
+                    font-size: Palette.fs-xs; color: Palette.text3;
+                    horizontal-alignment: center; vertical-alignment: center;
+                }
+                obj-ta := TouchArea { clicked => { root.obj-clicked(item.global-index); } }
+            }
+        }
+    }
+
+}
+
 export component StockView inherits Rectangle {
     background: Palette.bg;
 
@@ -25,6 +133,8 @@ export component StockView inherits Rectangle {
     in property <int> stat-low;
     in property <int> stat-empty;
     in property <[CatGroup]> categories;
+    in property <[StockItem]> dated;
+    in-out property <int> sort: 0;
     in property <bool> lang-en;
     in-out property <string> search-text;
     in-out property <int> sel: 0;
@@ -45,6 +155,8 @@ export component StockView inherits Rectangle {
     callback ctx-obj(int);
     callback obj-clicked(int);
     callback qty-clicked(int);
+    callback open(int);
+    callback sort-changed;
 
     VerticalLayout {
         padding: 20px; spacing: 0px;
@@ -53,13 +165,13 @@ export component StockView inherits Rectangle {
         VerticalLayout {
             spacing: 2px;
             Text { text: lang-en ? "My Stock" : "Mon Stock"; font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
-            Text { text: lang-en ? "Long press = edit · Tap target = change" : "Tap long = éditer · Tap objectif = modifier"; font-size: Palette.fs-xs; color: Palette.text2; }
+            Text { text: lang-en ? "Tap = date · Long press = edit · Tap target = change" : "Tap = date · Tap long = éditer · Tap objectif = modifier"; font-size: Palette.fs-xs; color: Palette.text2; }
         }
 
         Rectangle { height: 12px; }
 
         // Category ribbon
-        HorizontalLayout {
+        if root.sort == 0 : HorizontalLayout {
             spacing: 4px; height: 54px;
             for grp[gi] in root.categories : RibbonChip {
                 icon: grp.icon; label: grp.name; badge: grp.missing;
@@ -69,7 +181,7 @@ export component StockView inherits Rectangle {
             }
         }
 
-        Rectangle { height: 12px; }
+        if root.sort == 0 : Rectangle { height: 12px; }
 
         // Stats
         HorizontalLayout {
@@ -92,6 +204,12 @@ export component StockView inherits Rectangle {
                 edited(t) => { root.search-changed(t); }
             }
             ActionBtn {
+                label: root.sort == 1 ? "⏳ ↑" : root.sort == 2 ? "⏳ ↓" : "⏳";
+                primary: root.sort != 0; small: true;
+                width: 54px;
+                clicked => { root.sort = Math.mod(root.sort + 1, 3); root.sort-changed(); }
+            }
+            ActionBtn {
                 label: lang-en ? "+ Add" : "+ Ajouter"; primary: true; small: true;
                 width: 90px;
                 clicked => { root.add-clicked(); }
@@ -109,97 +227,39 @@ export component StockView inherits Rectangle {
             cat-col := VerticalLayout {
                 spacing: 0px;
 
+                if root.sort != 0 : VerticalLayout {
+                    spacing: 5px; padding-top: 4px;
+                    for item in root.dated : StockRow {
+                        item: item;
+                        lang-en: root.lang-en;
+                        open(i) => { root.open(i); }
+                        inc(i) => { root.inc(i); }
+                        dec(i) => { root.dec(i); }
+                        obj-clicked(i) => { root.obj-clicked(i); }
+                        qty-clicked(i) => { root.qty-clicked(i); }
+                        ctx-edit(i) => { root.ctx-edit(i); }
+                    }
+                    if root.dated.length == 0 : Text {
+                        text: lang-en ? "No dated product" : "Aucun produit daté";
+                        font-size: Palette.fs; color: Palette.text3; horizontal-alignment: center;
+                    }
+                }
+
                 for grp[gi] in root.categories : VerticalLayout {
                     spacing: 0px;
 
-                    if gi == root.eff : VerticalLayout {
+                    if root.sort == 0 && gi == root.eff : VerticalLayout {
                         spacing: 5px; padding-top: 4px;
 
-                        for item in grp.items : Rectangle {
-                            height: 52px;
-                            border-radius: 10px;
-                            border-width: 1px;
-                            border-color: Palette.card-border;
-                            background: Palette.card;
-
-                            // Long-press via TouchArea z=0 + Timer
-                            lp-timer := Timer {
-                                interval: 500ms; running: false;
-                                triggered => { self.running = false; root.ctx-edit(item.global-index); }
-                            }
-                            TouchArea {
-                                z: 0;
-                                pointer-event(pe) => {
-                                    if pe.kind == PointerEventKind.down { lp-timer.running = true; }
-                                    if pe.kind == PointerEventKind.up || pe.kind == PointerEventKind.cancel { lp-timer.running = false; }
-                                }
-                            }
-
-                            // Content z=1 (above lp TouchArea)
-                            HorizontalLayout {
-                                z: 1;
-                                padding-left: 10px; padding-right: 10px;
-                                spacing: 8px;
-
-                                // Status dot
-                                Rectangle {
-                                    width: 8px; height: 8px; border-radius: 4px;
-                                    vertical-stretch: 0;
-                                    background: item.qty >= item.obj ? Palette.green
-                                              : item.qty > 0         ? Palette.amber
-                                              :                         Palette.danger;
-                                }
-
-                                // Name
-                                VerticalLayout {
-                                    horizontal-stretch: 1; alignment: center;
-                                    HorizontalLayout {
-                                        spacing: 4px; alignment: start;
-                                        Text {
-                                            text: item.name;
-                                            font-size: Palette.fs;
-                                            color: Palette.text;
-                                            horizontal-alignment: left;
-                                        }
-                                        if item.obj > 0 && item.qty < item.obj : Text {
-                                            text: (lang-en ? "missing " : "manque ") + (item.obj - item.qty);
-                                            font-size: Palette.fs-xs;
-                                            font-weight: 600; color: Palette.danger;
-                                            vertical-alignment: center;
-                                        }
-                                    }
-                                }
-
-                                // Controls
-                                HorizontalLayout {
-                                    spacing: 5px; horizontal-stretch: 0; alignment: center;
-                                    PmBtn { label: "−"; clicked => { root.dec(item.global-index); } }
-                                    Rectangle {
-                                        width: qty-txt.preferred-width + 10px;
-                                        height: 26px; border-radius: 4px;
-                                        background: qty-ta.pressed ? Palette.card-border : transparent;
-                                        qty-txt := Text {
-                                            text: item.qty;
-                                            font-size: Palette.fs-lg; font-weight: 700;
-                                            color: Palette.text;
-                                            horizontal-alignment: center; vertical-alignment: center;
-                                        }
-                                        qty-ta := TouchArea { clicked => { root.qty-clicked(item.global-index); } }
-                                    }
-                                    PmBtn { label: "+"; clicked => { root.inc(item.global-index); } }
-                                    Rectangle {
-                                        width: obj-txt.preferred-width + 10px;
-                                        height: 26px; border-radius: 4px;
-                                        background: obj-ta.pressed ? Palette.card-border : transparent;
-                                        obj-txt := Text {
-                                            text: "/ " + item.obj;
-                                            font-size: Palette.fs-xs; color: Palette.text3;
-                                            horizontal-alignment: center; vertical-alignment: center;
-                                        }
-                                        obj-ta := TouchArea { clicked => { root.obj-clicked(item.global-index); } }
-                                    }
-                                }
-                            }
+                        for item in grp.items : StockRow {
+                            item: item;
+                            lang-en: root.lang-en;
+                            open(i) => { root.open(i); }
+                            inc(i) => { root.inc(i); }
+                            dec(i) => { root.dec(i); }
+                            obj-clicked(i) => { root.obj-clicked(i); }
+                            qty-clicked(i) => { root.qty-clicked(i); }
+                            ctx-edit(i) => { root.ctx-edit(i); }
                         }
                     }
                 }

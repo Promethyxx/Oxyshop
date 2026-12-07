@@ -317,7 +317,7 @@ pub fn setup(
                             let lang = {
                                 let mut st = lock_app(&app);
                                 st.state = new_state;
-                                st.state.expiry_seed();
+                                st.state.expiry_migrate();
                                 st.save();
                                 st.lang_en
                             };
@@ -345,7 +345,7 @@ pub fn setup(
                         {
                             let mut st = lock_app(&app);
                             st.state = new_state;
-                            st.state.expiry_seed();
+                            st.state.expiry_migrate();
                             st.save();
                         }
                         toast(&format!("📥 {} articles importés", count));
@@ -421,7 +421,6 @@ pub fn setup(
             match idx {
                 0 => st.config.tab_menu = val,
                 1 => st.config.tab_stock = val,
-                2 => st.config.tab_expiry = val,
                 _ => st.config.tab_courses = val,
             }
             if let Err(e) = save_cfg(&st.config) {

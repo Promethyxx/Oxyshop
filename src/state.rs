@@ -4,12 +4,9 @@
 use crate::data::{self, cat_color_hex, cat_icon, AppState, CAT_ORDER};
 use crate::expiry;
 use crate::storage::{dav_save, save_local, DavConfig};
-use crate::{
-    CatGroup, CourseCat, CourseItem, ExcludedRow, ExpiryEntry, ExpiryGroup, ExpiryLotRow, MealSlot,
-    StockItem,
-};
+use crate::{CatGroup, CourseCat, CourseItem, ExpiryLotRow, MealSlot, StockItem};
 use slint::{Color, ModelRc, SharedString, VecModel};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 pub struct App {
@@ -18,7 +15,6 @@ pub struct App {
     pub dav_ok: bool,
     pub ctx_target: i32,
     pub meal_target: i32,
-    pub expiry_ctx_key: String,
     pub expiry_edit_key: String,
     pub expiry_edit_lot: i32,
     pub lang_en: bool,
@@ -132,6 +128,8 @@ pub fn make_categories(
                     qty: item.qty,
                     obj: item.obj,
                     global_index: *gi as i32,
+                    expiry_text: SharedString::default(),
+                    expiry_status: 0,
                 })
                 .collect();
 
@@ -197,161 +195,68 @@ pub fn make_course_cats(
     (ModelRc::new(VecModel::from(groups)), total, done, remaining)
 }
 
-pub struct ExpiryModels {
-    pub groups: ModelRc<ExpiryGroup>,
-    pub excluded: ModelRc<ExcludedRow>,
-    pub excluded_count: i32,
-    pub expired: i32,
-    pub soon: i32,
-    pub fill: i32,
-}
-
-pub fn make_expiry(
-    state: &AppState,
-    search: &str,
-    lang_en: bool,
-) -> ExpiryModels {
+/// Products having a date, across all categories, ordered by their first expiry.
+pub fn make_dated(state: &AppState, search: &str, desc: bool, lang_en: bool) -> ModelRc<StockItem> {
     let today = expiry::today();
     let q = search.to_lowercase();
-
-    let mut all: Vec<(&str, &str)> = state
-        .stock
-        .iter()
-        .map(|s| (s.cat.as_str(), s.name.as_str()))
-        .collect();
-    for e in &state.expiry {
-        if !state
-            .stock
-            .iter()
-            .any(|s| s.cat == e.cat && s.name == e.name)
-        {
-            all.push((e.cat.as_str(), e.name.as_str()));
-        }
-    }
-
-    let mut cat_map: BTreeMap<String, Vec<ExpiryEntry>> = BTreeMap::new();
-    let mut alerts: HashMap<String, i32> = HashMap::new();
-    let mut excluded_items: Vec<ExcludedRow> = Vec::new();
-    let (mut expired, mut soon, mut fill) = (0, 0, 0);
-
-    for (cat, name) in &all {
-        if state.expiry_is_excluded(cat, name) {
-            if !state.expiry_excl_cats.iter().any(|c| c == cat) {
-                excluded_items.push(ExcludedRow {
-                    key: AppState::checked_key(cat, name).into(),
-                    label: format!("{} ({})", name, cat).into(),
-                    is_cat: false,
-                    count: 0,
-                });
-            }
-            continue;
-        }
+    let mut rows: Vec<(jiff::civil::Date, String, StockItem)> = Vec::new();
+    for (gi, item) in state.stock.iter().enumerate() {
         if !q.is_empty()
-            && !name.to_lowercase().contains(&q)
-            && !cat.to_lowercase().contains(&q)
+            && !item.name.to_lowercase().contains(&q)
+            && !item.cat.to_lowercase().contains(&q)
         {
             continue;
         }
+        let Some(first) = state.expiry_find(&item.cat, &item.name).and_then(|i| {
+            state.expiry[i].lots.iter().filter_map(|l| l.date.as_deref().and_then(expiry::from_iso)).min()
+        }) else {
+            continue;
+        };
+        let days = expiry::days_until(first, today);
+        rows.push((
+            first,
+            item.name.to_lowercase(),
+            StockItem {
+                name: item.name.clone().into(),
+                cat: item.cat.clone().into(),
+                qty: item.qty,
+                obj: item.obj,
+                global_index: gi as i32,
+                expiry_text: format!("{} · {}", expiry::to_display(first), expiry::rel_text(days, lang_en)).into(),
+                expiry_status: expiry::lot_status(Some(days)),
+            },
+        ));
+    }
+    rows.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    if desc {
+        rows.reverse();
+    }
+    ModelRc::new(VecModel::from(rows.into_iter().map(|(_, _, r)| r).collect::<Vec<_>>()))
+}
 
-        let lots_src: &[data::ExpiryLot] = state
-            .expiry_find(cat, name)
-            .map(|i| state.expiry[i].lots.as_slice())
-            .unwrap_or(&[]);
-
-        let mut rows: Vec<(Option<jiff::civil::Date>, ExpiryLotRow)> = Vec::new();
-        for (li, lot) in lots_src.iter().enumerate() {
-            let date = lot.date.as_deref().and_then(expiry::from_iso);
-            let days = date.map(|d| expiry::days_until(d, today));
-            let status = expiry::lot_status(days);
-            match status {
-                0 => fill += 1,
-                1 => {
-                    expired += 1;
-                    *alerts.entry(cat.to_string()).or_default() += 1;
-                }
-                2 => {
-                    soon += 1;
-                    *alerts.entry(cat.to_string()).or_default() += 1;
-                }
-                _ => {}
-            }
-            let rel = match days {
-                Some(d) => expiry::rel_text(d, lang_en),
-                None if lang_en => "to fill".to_string(),
-                None => "à renseigner".to_string(),
+pub fn make_lots(state: &AppState, cat: &str, name: &str, lang_en: bool) -> ModelRc<ExpiryLotRow> {
+    let today = expiry::today();
+    let mut rows: Vec<(jiff::civil::Date, ExpiryLotRow)> = Vec::new();
+    if let Some(i) = state.expiry_find(cat, name) {
+        for (li, lot) in state.expiry[i].lots.iter().enumerate() {
+            let Some(date) = lot.date.as_deref().and_then(expiry::from_iso) else {
+                continue;
             };
+            let days = expiry::days_until(date, today);
             rows.push((
                 date,
                 ExpiryLotRow {
                     lot_index: li as i32,
                     qty: lot.qty,
-                    date_text: date.map(expiry::to_display).unwrap_or_default().into(),
-                    rel_text: rel.into(),
-                    status,
+                    date_text: expiry::to_display(date).into(),
+                    rel_text: expiry::rel_text(days, lang_en).into(),
+                    status: expiry::lot_status(Some(days)),
                 },
             ));
         }
-        rows.sort_by_key(|(d, _)| *d);
-        let total: i32 = rows.iter().map(|(_, r)| r.qty).sum();
-        let lot_rows: Vec<ExpiryLotRow> = rows.into_iter().map(|(_, r)| r).collect();
-
-        cat_map
-            .entry(cat.to_string())
-            .or_default()
-            .push(ExpiryEntry {
-                key: AppState::checked_key(cat, name).into(),
-                name: name.to_string().into(),
-                lots: ModelRc::new(VecModel::from(lot_rows)),
-                total,
-            });
     }
-
-    for items in cat_map.values_mut() {
-        items.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
-    }
-
-    let mut ordered: Vec<String> = CAT_ORDER.iter().map(|s| s.to_string()).collect();
-    for key in cat_map.keys() {
-        if !ordered.contains(key) {
-            ordered.push(key.clone());
-        }
-    }
-
-    let mut groups: Vec<ExpiryGroup> = Vec::new();
-    for cat_name in &ordered {
-        if let Some(items) = cat_map.remove(cat_name) {
-            groups.push(ExpiryGroup {
-                name: cat_name.clone().into(),
-                icon: cat_icon(cat_name).into(),
-                color: hex_color(cat_color_hex(cat_name)),
-                items: ModelRc::new(VecModel::from(items)),
-                alerts: *alerts.get(cat_name).unwrap_or(&0),
-            });
-        }
-    }
-
-    let mut excluded_rows: Vec<ExcludedRow> = Vec::new();
-    for cat in &state.expiry_excl_cats {
-        let count = all.iter().filter(|(c, _)| *c == cat.as_str()).count() as i32;
-        excluded_rows.push(ExcludedRow {
-            key: cat.clone().into(),
-            label: format!("{} {}", cat_icon(cat), cat).into(),
-            is_cat: true,
-            count,
-        });
-    }
-    excluded_items.sort_by(|a, b| a.label.to_lowercase().cmp(&b.label.to_lowercase()));
-    excluded_rows.extend(excluded_items);
-    let excluded_count = excluded_rows.len() as i32;
-
-    ExpiryModels {
-        groups: ModelRc::new(VecModel::from(groups)),
-        excluded: ModelRc::new(VecModel::from(excluded_rows)),
-        excluded_count,
-        expired,
-        soon,
-        fill,
-    }
+    rows.sort_by_key(|(d, _)| *d);
+    ModelRc::new(VecModel::from(rows.into_iter().map(|(_, r)| r).collect::<Vec<_>>()))
 }
 
 pub fn make_meals(meals: &[data::MealEntry]) -> ModelRc<MealSlot> {

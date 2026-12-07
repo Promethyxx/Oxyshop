@@ -129,8 +129,6 @@ pub struct DavConfig {
     #[serde(default = "default_true")]
     pub tab_stock: bool,
     #[serde(default = "default_true")]
-    pub tab_expiry: bool,
-    #[serde(default = "default_true")]
     pub tab_courses: bool,
     #[serde(default = "default_true")]
     pub notify_enabled: bool,
@@ -155,7 +153,6 @@ impl Default for DavConfig {
             backup_webdav: true,
             tab_menu: true,
             tab_stock: true,
-            tab_expiry: true,
             tab_courses: true,
             notify_enabled: true,
             notify_days: default_notify_days(),

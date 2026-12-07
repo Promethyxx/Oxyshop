@@ -1,4 +1,4 @@
-use crate::data::{AppState, ExpiryItem, ExpiryLot};
+use crate::data::{AppState, ExpiryItem, ExpiryLot, StockItem};
 use jiff::{civil::Date, Span};
 
 pub fn today() -> Date {
@@ -110,13 +110,6 @@ pub fn rel_text(days: i64, en: bool) -> String {
 }
 
 impl AppState {
-    pub fn expiry_is_excluded(&self, cat: &str, name: &str) -> bool {
-        self.expiry_excl_cats.iter().any(|c| c == cat)
-            || self
-                .expiry_excl_items
-                .contains(&AppState::checked_key(cat, name))
-    }
-
     pub fn expiry_find(&self, cat: &str, name: &str) -> Option<usize> {
         self.expiry
             .iter()
@@ -160,60 +153,68 @@ impl AppState {
         self.expiry.retain(|e| !e.lots.is_empty());
     }
 
-    pub fn expiry_seed(&mut self) {
-        if self.expiry_init {
-            return;
+    /// Keep dated lots only, and make sure every dated product exists in the stock.
+    pub fn expiry_migrate(&mut self) {
+        for e in &mut self.expiry {
+            e.lots.retain(|l| l.date.is_some());
         }
-        let seeds: Vec<(String, String, i32)> = self
-            .stock
-            .iter()
-            .filter(|s| s.qty > 0 && !self.expiry_is_excluded(&s.cat, &s.name))
-            .map(|s| (s.cat.clone(), s.name.clone(), s.qty))
-            .collect();
-        for (cat, name, qty) in seeds {
-            if self.expiry_find(&cat, &name).is_none() {
-                self.expiry.push(ExpiryItem {
-                    name,
-                    cat,
-                    lots: vec![ExpiryLot { qty, date: None }],
+        self.expiry_prune();
+        for e in &self.expiry {
+            if !self.stock.iter().any(|s| s.cat == e.cat && s.name == e.name) {
+                self.stock.push(StockItem {
+                    name: e.name.clone(),
+                    cat: e.cat.clone(),
+                    qty: e.lots.iter().map(|l| l.qty).sum(),
+                    obj: 0,
                 });
             }
         }
-        self.expiry_init = true;
     }
 
-    pub fn expiry_on_stock_increase(&mut self, cat: &str, name: &str, n: i32) {
-        if n <= 0 || self.expiry_is_excluded(cat, name) {
-            return;
-        }
-        let lots = &mut self.expiry_entry_mut(cat, name).lots;
-        match lots.iter_mut().find(|l| l.date.is_none()) {
-            Some(l) => l.qty += n,
-            None => lots.push(ExpiryLot { qty: n, date: None }),
-        }
+    pub fn expiry_dated(&self, cat: &str, name: &str) -> i32 {
+        self.expiry_find(cat, name)
+            .map_or(0, |i| self.expiry[i].lots.iter().map(|l| l.qty).sum())
     }
 
-    pub fn expiry_on_stock_undo(&mut self, cat: &str, name: &str, n: i32) {
+    /// Units used up: take them from the lots expiring first.
+    pub fn expiry_consume(&mut self, cat: &str, name: &str, n: i32) {
         let Some(idx) = self.expiry_find(cat, name) else {
             return;
         };
-        let mut left = n;
-        for l in self.expiry[idx].lots.iter_mut().rev() {
-            if l.date.is_none() && left > 0 {
-                let taken = left.min(l.qty);
-                l.qty -= taken;
-                left -= taken;
-            }
-        }
+        let mut lots: Vec<&mut ExpiryLot> = self.expiry[idx].lots.iter_mut().collect();
+        lots.sort_by(|a, b| a.date.cmp(&b.date));
+        take(lots, n);
         self.expiry_prune();
+    }
+
+    /// A purchase was unticked: dated units cannot outnumber the stock.
+    pub fn expiry_trim(&mut self, cat: &str, name: &str, stock_qty: i32) {
+        let extra = self.expiry_dated(cat, name) - stock_qty;
+        let Some(idx) = self.expiry_find(cat, name) else {
+            return;
+        };
+        let mut lots: Vec<&mut ExpiryLot> = self.expiry[idx].lots.iter_mut().collect();
+        lots.sort_by(|a, b| b.date.cmp(&a.date));
+        take(lots, extra);
+        self.expiry_prune();
+    }
+
+    /// Dating more units than the stock holds raises the stock.
+    pub fn expiry_cover(&mut self, cat: &str, name: &str) {
+        let dated = self.expiry_dated(cat, name);
+        if let Some(s) = self.stock.iter_mut().find(|s| s.cat == cat && s.name == name) {
+            s.qty = s.qty.max(dated);
+        }
+    }
+
+    pub fn expiry_remove(&mut self, cat: &str, name: &str) {
+        self.expiry.retain(|e| e.cat != cat || e.name != name);
     }
 
     pub fn expiry_rename(&mut self, old_cat: &str, old_name: &str, new_cat: &str, new_name: &str) {
         if old_cat == new_cat && old_name == new_name {
             return;
         }
-        let old_key = AppState::checked_key(old_cat, old_name);
-        let new_key = AppState::checked_key(new_cat, new_name);
         if let Some(i) = self.expiry_find(old_cat, old_name) {
             let mut moved = self.expiry.remove(i);
             match self.expiry_find(new_cat, new_name) {
@@ -223,11 +224,6 @@ impl AppState {
                     moved.name = new_name.to_string();
                     self.expiry.push(moved);
                 }
-            }
-        }
-        for k in &mut self.expiry_excl_items {
-            if *k == old_key {
-                *k = new_key.clone();
             }
         }
     }
@@ -277,7 +273,7 @@ impl AppState {
         let taken = n.min(l.qty).max(0);
         l.qty -= taken;
         self.expiry_prune();
-        if taken > 0 && !self.expiry_is_excluded(&cat, &name) {
+        if taken > 0 {
             if let Some(s) = self
                 .stock
                 .iter_mut()
@@ -289,44 +285,64 @@ impl AppState {
         Some(taken)
     }
 
-    pub fn expiry_exclude_item(&mut self, cat: &str, name: &str) {
-        let key = AppState::checked_key(cat, name);
-        if !self.expiry_excl_items.contains(&key) {
-            self.expiry_excl_items.push(key);
-        }
+}
+
+fn take(lots: Vec<&mut ExpiryLot>, n: i32) {
+    let mut left = n.max(0);
+    for l in lots {
+        let taken = left.min(l.qty);
+        l.qty -= taken;
+        left -= taken;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn state(qty: i32, lots: &[(i32, Option<&str>)]) -> AppState {
+        let mut s = AppState::with_defaults();
+        s.stock = vec![StockItem { name: "a".into(), cat: "c".into(), qty, obj: 1 }];
+        s.expiry = vec![ExpiryItem {
+            name: "a".into(),
+            cat: "c".into(),
+            lots: lots.iter().map(|(q, d)| ExpiryLot { qty: *q, date: d.map(String::from) }).collect(),
+        }];
+        s
     }
 
-    pub fn expiry_exclude_cat(&mut self, cat: &str) {
-        if !self.expiry_excl_cats.iter().any(|c| c == cat) {
-            self.expiry_excl_cats.push(cat.to_string());
-        }
+    fn lots(s: &AppState) -> Vec<(i32, String)> {
+        s.expiry.iter().flat_map(|e| &e.lots).map(|l| (l.qty, l.date.clone().unwrap_or_default())).collect()
     }
 
-    pub fn expiry_include(&mut self, key: &str, is_cat: bool) {
-        if is_cat {
-            self.expiry_excl_cats.retain(|c| c != key);
-        } else {
-            self.expiry_excl_items.retain(|k| k != key);
-        }
-        let seeds: Vec<(String, String, i32)> = self
-            .stock
-            .iter()
-            .filter(|s| s.qty > 0 && !self.expiry_is_excluded(&s.cat, &s.name))
-            .filter(|s| {
-                if is_cat {
-                    s.cat == key
-                } else {
-                    AppState::checked_key(&s.cat, &s.name) == key
-                }
-            })
-            .filter(|s| {
-                self.expiry_find(&s.cat, &s.name)
-                    .is_none_or(|i| self.expiry[i].lots.is_empty())
-            })
-            .map(|s| (s.cat.clone(), s.name.clone(), s.qty))
-            .collect();
-        for (cat, name, qty) in seeds {
-            self.expiry_add_lot(&cat, &name, qty, None);
-        }
+    #[test]
+    fn consume_takes_soonest_first() {
+        let mut s = state(5, &[(2, Some("2027-03-01")), (2, Some("2027-01-01"))]);
+        s.expiry_consume("c", "a", 3);
+        assert_eq!(lots(&s), vec![(1, "2027-03-01".to_string())]);
+    }
+
+    #[test]
+    fn trim_takes_latest_only_when_over_stock() {
+        let mut s = state(5, &[(2, Some("2027-03-01")), (2, Some("2027-01-01"))]);
+        s.expiry_trim("c", "a", 4);
+        assert_eq!(lots(&s).len(), 2);
+        s.expiry_trim("c", "a", 2);
+        assert_eq!(lots(&s), vec![(2, "2027-01-01".to_string())]);
+    }
+
+    #[test]
+    fn migrate_drops_undated_and_adds_missing_products() {
+        let mut s = state(3, &[(3, None)]);
+        s.expiry.push(ExpiryItem {
+            name: "salad".into(),
+            cat: "c".into(),
+            lots: vec![ExpiryLot { qty: 2, date: Some("2027-01-01".into()) }],
+        });
+        s.expiry_migrate();
+        s.expiry_migrate();
+        assert_eq!(s.expiry.len(), 1);
+        assert_eq!(s.stock.len(), 2);
+        assert_eq!((s.stock[1].qty, s.stock[1].obj), (2, 0));
     }
 }
