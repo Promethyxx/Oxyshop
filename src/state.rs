@@ -58,7 +58,7 @@ impl App {
     }
 
     pub fn save(&mut self) {
-        #[cfg(target_os = "android")]
+        #[cfg(any(target_os = "android", target_os = "windows"))]
         crate::notify::write_snapshot(self);
         if let Err(e) = save_local(&self.config, &self.state) {
             eprintln!("Sauvegarde locale échouée : {e}");

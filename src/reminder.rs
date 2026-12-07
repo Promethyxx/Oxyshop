@@ -54,6 +54,13 @@ impl Snapshot {
         serde_json::from_str(&text).ok()
     }
 
+    pub fn test_message(&self, today: Date) -> Message {
+        self.message(today).unwrap_or_else(|| Message {
+            title: "Oxyshop".to_string(),
+            body: if self.en { "Nothing to report" } else { "Rien à signaler" }.to_string(),
+        })
+    }
+
     pub fn message(&self, today: Date) -> Option<Message> {
         let mut due: Vec<(i64, &str)> = self
             .entries

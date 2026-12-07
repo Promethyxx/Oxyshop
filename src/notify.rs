@@ -53,6 +53,27 @@ pub fn settings_changed(app: &App) {
     apply(app);
 }
 
+pub fn test(app: &App) {
+    let Some(plat) = platform::get() else { return };
+    let en = app.lang_en;
+    let message = Snapshot::new(
+        &app.state,
+        app.config.notify_enabled,
+        app.config.notify_days,
+        app.config.notify_hour,
+        en,
+    )
+    .test_message(crate::expiry::today());
+    let _ = plat.with_activity(|env, activity| {
+        if has_permission(env, activity)? {
+            post(env, activity, &message, en)?;
+        } else {
+            request_permission(env, activity)?;
+        }
+        Ok(())
+    });
+}
+
 fn system_service<'local>(
     env: &mut Env<'local>,
     context: &JObject,

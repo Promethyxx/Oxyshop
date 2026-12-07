@@ -1,6 +1,6 @@
 [package]
 name = "Oxyshop"
-version = "1.2.0"
+version = "2.0.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 
@@ -31,6 +31,11 @@ url = "2.5"
 [target.'cfg(not(target_os = "android"))'.dependencies]
 rfd   = "0.18"
 slint = { version = "1.19", features = ["backend-winit", "renderer-femtovg"] }
+
+# --- Windows ---
+[target.'cfg(target_os = "windows")'.dependencies]
+windows          = { version = "0.101", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_UI_Shell"] }
+windows-registry = "0.101"
 
 # --- Android ---
 [target.'cfg(target_os = "android")'.dependencies]

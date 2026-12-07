@@ -46,6 +46,7 @@ export component ConfigView inherits Rectangle {
     in property <int>        notify-hour:      9;
     callback set-notify(bool);
     callback step-notify(int, int);
+    callback test-notify;
 
     VerticalLayout {
         padding: 20px; spacing: 0px;
@@ -471,6 +472,11 @@ export component ConfigView inherits Rectangle {
                                 horizontal-alignment: center; vertical-alignment: center;
                             }
                             ActionBtn { label: "+"; primary: false; small: true; width: 40px; clicked => { root.step-notify(1, 1); } }
+                        }
+
+                        HorizontalLayout {
+                            alignment: start;
+                            ActionBtn { label: lang-en ? "Test" : "Tester"; primary: false; small: true; width: 80px; clicked => { root.test-notify(); } }
                         }
                     }
                 }

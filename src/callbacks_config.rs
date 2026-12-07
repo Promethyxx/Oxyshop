@@ -33,7 +33,7 @@ pub fn setup(
             {
                 let mut st = lock_app(&app);
                 st.lang_en = new_lang;
-                #[cfg(target_os = "android")]
+                #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::write_snapshot(&st);
             }
             rs();
@@ -134,7 +134,7 @@ pub fn setup(
                 let mut st = lock_app(&app);
                 st.config = DavConfig::default();
                 st.dav_ok = false;
-                #[cfg(target_os = "android")]
+                #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::settings_changed(&st);
                 st.lang_en
             };
@@ -142,7 +142,7 @@ pub fn setup(
             ui.set_cfg_url("".into());
             ui.set_cfg_user("".into());
             ui.set_cfg_pass("".into());
-            ui.set_cfg_notify_enabled(false);
+            ui.set_cfg_notify_enabled(true);
             ui.set_cfg_notify_days(DavConfig::default().notify_days);
             ui.set_cfg_notify_hour(DavConfig::default().notify_hour);
             toast(if lang { "🗑️ Config cleared" } else { "🗑️ Config effacée" });
@@ -440,7 +440,7 @@ pub fn setup(
                 if let Err(e) = save_cfg(&st.config) {
                     eprintln!("Écriture config échouée : {e}");
                 }
-                #[cfg(target_os = "android")]
+                #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::settings_changed(&st);
             }
             if let Some(ui) = ui_weak.upgrade() {
@@ -463,7 +463,7 @@ pub fn setup(
                 if let Err(e) = save_cfg(&st.config) {
                     eprintln!("Écriture config échouée : {e}");
                 }
-                #[cfg(target_os = "android")]
+                #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::settings_changed(&st);
                 (st.config.notify_days, st.config.notify_hour)
             };
@@ -471,6 +471,15 @@ pub fn setup(
                 ui.set_cfg_notify_days(days);
                 ui.set_cfg_notify_hour(hour);
             }
+        }
+    });
+
+    ui.on_cfg_test_notify({
+        let app = app_state.clone();
+        move || {
+            let _st = lock_app(&app);
+            #[cfg(any(target_os = "android", target_os = "windows"))]
+            crate::notify::test(&_st);
         }
     });
 

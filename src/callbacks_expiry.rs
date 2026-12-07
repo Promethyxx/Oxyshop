@@ -294,6 +294,10 @@ pub fn setup(
             }
 
             st.save();
+            #[cfg(target_os = "android")]
+            if date.is_some() {
+                crate::notify::apply(&st);
+            }
             drop(st);
             ui.set_lot_modal_active(false);
             re();

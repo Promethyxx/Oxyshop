@@ -132,7 +132,7 @@ pub struct DavConfig {
     pub tab_expiry: bool,
     #[serde(default = "default_true")]
     pub tab_courses: bool,
-    #[serde(default)]
+    #[serde(default = "default_true")]
     pub notify_enabled: bool,
     #[serde(default = "default_notify_days")]
     pub notify_days: i32,
@@ -157,7 +157,7 @@ impl Default for DavConfig {
             tab_stock: true,
             tab_expiry: true,
             tab_courses: true,
-            notify_enabled: false,
+            notify_enabled: true,
             notify_days: default_notify_days(),
             notify_hour: default_notify_hour(),
         }

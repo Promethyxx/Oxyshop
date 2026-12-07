@@ -177,6 +177,7 @@ export component AppWindow inherits Window {
     in property <int>        cfg-notify-hour:        9;
     callback cfg-set-notify(bool);
     callback cfg-step-notify(int, int);
+    callback cfg-test-notify;
 
     // ── Export / Import ────────────────────────────────────────────────────
     callback cfg-export;
@@ -364,6 +365,7 @@ export component AppWindow inherits Window {
                 notify-hour:         root.cfg-notify-hour;
                 set-notify(v)        => { root.cfg-set-notify(v); }
                 step-notify(f, d)    => { root.cfg-step-notify(f, d); }
+                test-notify          => { root.cfg-test-notify(); }
             }
         }
 

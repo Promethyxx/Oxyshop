@@ -9,11 +9,15 @@ mod dates;
 mod expiry;
 #[cfg(target_os = "android")]
 mod notify;
+#[cfg(target_os = "windows")]
+#[path = "notify_windows.rs"]
+mod notify;
 #[cfg(target_os = "android")]
 mod ocr;
 #[cfg(target_os = "android")]
 mod platform;
-#[cfg(any(target_os = "android", test))]
+#[cfg(any(target_os = "android", target_os = "windows", test))]
+#[cfg_attr(target_os = "windows", allow(dead_code))]
 mod reminder;
 #[cfg(target_os = "android")]
 mod scan;
@@ -116,7 +120,7 @@ fn run() {
     callbacks_config::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &refresh_sync, &toast);
     #[cfg(target_os = "android")]
     scan::setup(&ui);
-    #[cfg(target_os = "android")]
+    #[cfg(any(target_os = "android", target_os = "windows"))]
     {
         ui.set_notify_available(true);
         let app = app_state.clone();
