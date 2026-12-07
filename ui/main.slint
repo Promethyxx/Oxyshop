@@ -232,15 +232,9 @@ export component AppWindow inherits Window {
                 padding-top: root.status-bar-height;
                 padding-left: 12px; padding-right: 10px; spacing: 6px;
                 Text {
-                    text: "Oxyshop";
-                    font-size: Palette.fs-lg; font-weight: 700;
+                    text: "Oxyshop " + root.app-version;
+                    font-size: Palette.fs-lg + 4px; font-weight: 700;
                     color: Palette.text;
-                    vertical-alignment: center;
-                }
-                Text {
-                    text: root.app-version;
-                    font-size: Palette.fs-xs + 0.5px;
-                    color: Palette.text3;
                     vertical-alignment: center;
                 }
                 SyncBadge { state: root.sync-state; label: root.sync-label; }
