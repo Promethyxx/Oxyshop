@@ -14,7 +14,7 @@ struct Geometry {
 }
 
 fn path() -> Option<PathBuf> {
-    Some(std::env::current_exe().ok()?.parent()?.join("oxyshop_config").join("window.json"))
+    Some(crate::storage::app_dir().join("window.json"))
 }
 
 fn load() -> Option<Geometry> {

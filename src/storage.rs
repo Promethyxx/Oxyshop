@@ -29,6 +29,33 @@ fn local_dir() -> PathBuf {
 
 // ── Paths ─────────────────────────────────────────────────────────────────────
 
+/// `oxyshop_config` next to the executable when it is writable (portable use),
+/// otherwise the user's data directory (MSIX, Flatpak, Program Files).
+#[cfg(not(target_os = "android"))]
+pub fn app_dir() -> PathBuf {
+    static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let portable = std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(|p| p.join("oxyshop_config")));
+        match portable {
+            Some(dir) if is_writable(&dir) => dir,
+            _ => dirs::data_local_dir()
+                .unwrap_or_else(|| PathBuf::from("."))
+                .join("oxyshop"),
+        }
+    })
+    .clone()
+}
+
+#[cfg(not(target_os = "android"))]
+fn is_writable(dir: &std::path::Path) -> bool {
+    let probe = dir.join(".write_test");
+    let ok = std::fs::create_dir_all(dir).is_ok() && std::fs::write(&probe, b"").is_ok();
+    let _ = std::fs::remove_file(probe);
+    ok
+}
+
 /// Dossier racine des données. Sur desktop : oxyshop_config/ à côté de l'exe
 /// sauf si data_dir est renseigné.
 fn base_dir(cfg: &DavConfig) -> PathBuf {
@@ -45,10 +72,7 @@ fn base_dir(cfg: &DavConfig) -> PathBuf {
         if !cfg.data_dir.trim().is_empty() {
             return PathBuf::from(cfg.data_dir.trim());
         }
-        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("."));
-        exe.parent()
-            .unwrap_or(std::path::Path::new("."))
-            .join("oxyshop_config")
+        app_dir()
     }
 }
 
@@ -67,11 +91,7 @@ fn config_path() -> PathBuf {
     }
     #[cfg(not(target_os = "android"))]
     {
-        let exe = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("."));
-        exe.parent()
-            .unwrap_or(std::path::Path::new("."))
-            .join("oxyshop_config")
-            .join("config.json")
+        app_dir().join("config.json")
     }
 }
 
