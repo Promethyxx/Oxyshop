@@ -193,10 +193,10 @@ jobs:
         echo "$KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/keystore.jks"
         printf '\n[package.metadata.android.signing.release]\npath = "%s/keystore.jks"\n' "$GITHUB_WORKSPACE" >> Cargo.toml
         printf 'keystore_password = "%s"\n' "$STORE_PASSWORD" >> Cargo.toml
-    - name: Install cargo-apk
-      run: cargo install cargo-apk
+    - name: Install cargo-apk2
+      run: cargo install cargo-apk2 --locked
     - name: Build APK
-      run: cargo apk build --release --lib
+      run: cargo apk2 build --release --lib
       env:
         ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
         ANDROID_NDK_ROOT: ${{ env.ANDROID_NDK_HOME }}

@@ -37,7 +37,7 @@ impl Platform {
         Ok(buf.to_vec())
     }
 
-    fn with_activity<R>(&self, f: impl FnOnce(&mut Env, &JObject) -> jni::errors::Result<R>) -> Option<R> {
+    pub fn with_activity<R>(&self, f: impl FnOnce(&mut Env, &JObject) -> jni::errors::Result<R>) -> Option<R> {
         let vm = unsafe { JavaVM::from_raw(self.app.vm_as_ptr() as *mut _) };
         vm.attach_current_thread(|env| {
             let activity = ManuallyDrop::new(unsafe { JObject::from_raw(env, self.app.activity_as_ptr() as jni::sys::jobject) });

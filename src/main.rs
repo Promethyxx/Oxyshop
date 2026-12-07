@@ -8,9 +8,13 @@ mod data;
 mod dates;
 mod expiry;
 #[cfg(target_os = "android")]
+mod notify;
+#[cfg(target_os = "android")]
 mod ocr;
 #[cfg(target_os = "android")]
 mod platform;
+#[cfg(any(target_os = "android", test))]
+mod reminder;
 #[cfg(target_os = "android")]
 mod scan;
 mod state;
@@ -112,6 +116,14 @@ fn run() {
     callbacks_config::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &refresh_sync, &toast);
     #[cfg(target_os = "android")]
     scan::setup(&ui);
+    #[cfg(target_os = "android")]
+    {
+        ui.set_notify_available(true);
+        let app = app_state.clone();
+        slint::Timer::single_shot(std::time::Duration::from_millis(800), move || {
+            notify::apply(&lock_app(&app));
+        });
+    }
 
     if let Err(e) = ui.run() {
         eprintln!("Erreur lors de l'exécution de l'interface : {e}");
@@ -159,6 +171,9 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     ui.set_cfg_tab_stock(st.config.tab_stock);
     ui.set_cfg_tab_expiry(st.config.tab_expiry);
     ui.set_cfg_tab_courses(st.config.tab_courses);
+    ui.set_cfg_notify_enabled(st.config.notify_enabled);
+    ui.set_cfg_notify_days(st.config.notify_days);
+    ui.set_cfg_notify_hour(st.config.notify_hour);
     ui.set_current_tab(
         if st.config.tab_stock {
             Tab::Stock

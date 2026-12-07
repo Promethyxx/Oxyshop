@@ -40,6 +40,13 @@ export component ConfigView inherits Rectangle {
     callback set-data-dir(string);
     callback set-tab(int, bool);
 
+    in property <bool>       notify-available: false;
+    in-out property <bool>   notify-enabled:   false;
+    in property <int>        notify-days:      7;
+    in property <int>        notify-hour:      9;
+    callback set-notify(bool);
+    callback step-notify(int, int);
+
     VerticalLayout {
         padding: 20px; spacing: 0px;
 
@@ -391,6 +398,79 @@ export component ConfigView inherits Rectangle {
                                 text: (lang-en ? "Backups → " : "Backups → ") + backup-dir-display;
                                 font-size: Palette.fs-xs; color: Palette.text3; wrap: word-wrap;
                             }
+                        }
+                    }
+                }
+
+                if root.notify-available : Rectangle {
+                    max-width: 10000px;
+                    border-radius: 12px;
+                    border-width: 1px;
+                    border-color: Palette.card-border;
+                    background: Palette.card;
+
+                    VerticalLayout {
+                        padding: 14px; spacing: 10px;
+
+                        Text {
+                            text: "🔔  NOTIFICATIONS";
+                            font-size: Palette.fs-xs + 0.5px; font-weight: 600;
+                            color: Palette.text3; letter-spacing: 1px;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: lang-en ? "Expiry reminder" : "Rappel d'expiration";
+                                font-size: Palette.fs - 0.5px; color: Palette.text;
+                                vertical-alignment: center; horizontal-stretch: 1;
+                            }
+                            Rectangle {
+                                width: 50px; height: 26px; border-radius: 13px;
+                                background: notify-enabled ? Palette.gold : Palette.card-border;
+                                animate background { duration: 150ms; }
+                                TouchArea { clicked => { root.notify-enabled = !root.notify-enabled; root.set-notify(root.notify-enabled); } }
+                                Rectangle {
+                                    width: 20px; height: 20px; border-radius: 10px; background: white;
+                                    x: notify-enabled ? parent.width - self.width - 3px : 3px;
+                                    y: (parent.height - self.height) / 2;
+                                    animate x { duration: 150ms; }
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: lang-en ? "Days before" : "Jours avant";
+                                font-size: Palette.fs - 0.5px; color: Palette.text;
+                                vertical-alignment: center; horizontal-stretch: 1;
+                            }
+                            ActionBtn { label: "−"; primary: false; small: true; width: 40px; clicked => { root.step-notify(0, -1); } }
+                            Text {
+                                width: 48px;
+                                text: root.notify-days;
+                                font-size: Palette.fs; color: Palette.text;
+                                horizontal-alignment: center; vertical-alignment: center;
+                            }
+                            ActionBtn { label: "+"; primary: false; small: true; width: 40px; clicked => { root.step-notify(0, 1); } }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: lang-en ? "Time" : "Heure";
+                                font-size: Palette.fs - 0.5px; color: Palette.text;
+                                vertical-alignment: center; horizontal-stretch: 1;
+                            }
+                            ActionBtn { label: "−"; primary: false; small: true; width: 40px; clicked => { root.step-notify(1, -1); } }
+                            Text {
+                                width: 48px;
+                                text: root.notify-hour + "h";
+                                font-size: Palette.fs; color: Palette.text;
+                                horizontal-alignment: center; vertical-alignment: center;
+                            }
+                            ActionBtn { label: "+"; primary: false; small: true; width: 40px; clicked => { root.step-notify(1, 1); } }
                         }
                     }
                 }

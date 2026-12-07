@@ -30,7 +30,12 @@ pub fn setup(
             let Some(ui) = ui_weak.upgrade() else { return };
             let new_lang = !ui.get_lang_en();
             ui.set_lang_en(new_lang);
-            lock_app(&app).lang_en = new_lang;
+            {
+                let mut st = lock_app(&app);
+                st.lang_en = new_lang;
+                #[cfg(target_os = "android")]
+                crate::notify::write_snapshot(&st);
+            }
             rs();
         }
     });
@@ -129,12 +134,17 @@ pub fn setup(
                 let mut st = lock_app(&app);
                 st.config = DavConfig::default();
                 st.dav_ok = false;
+                #[cfg(target_os = "android")]
+                crate::notify::settings_changed(&st);
                 st.lang_en
             };
             let Some(ui) = ui_weak.upgrade() else { return };
             ui.set_cfg_url("".into());
             ui.set_cfg_user("".into());
             ui.set_cfg_pass("".into());
+            ui.set_cfg_notify_enabled(false);
+            ui.set_cfg_notify_days(DavConfig::default().notify_days);
+            ui.set_cfg_notify_hour(DavConfig::default().notify_hour);
             toast(if lang { "🗑️ Config cleared" } else { "🗑️ Config effacée" });
             rsync();
         }
@@ -416,6 +426,50 @@ pub fn setup(
             }
             if let Err(e) = save_cfg(&st.config) {
                 eprintln!("Écriture config échouée : {e}");
+            }
+        }
+    });
+
+    ui.on_cfg_set_notify({
+        let app = app_state.clone();
+        let ui_weak = ui.as_weak();
+        move |val| {
+            {
+                let mut st = lock_app(&app);
+                st.config.notify_enabled = val;
+                if let Err(e) = save_cfg(&st.config) {
+                    eprintln!("Écriture config échouée : {e}");
+                }
+                #[cfg(target_os = "android")]
+                crate::notify::settings_changed(&st);
+            }
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_cfg_notify_enabled(val);
+            }
+        }
+    });
+
+    ui.on_cfg_step_notify({
+        let app = app_state.clone();
+        let ui_weak = ui.as_weak();
+        move |field, delta| {
+            let (days, hour) = {
+                let mut st = lock_app(&app);
+                if field == 0 {
+                    st.config.notify_days = (st.config.notify_days + delta).clamp(0, 60);
+                } else {
+                    st.config.notify_hour = (st.config.notify_hour + delta).rem_euclid(24);
+                }
+                if let Err(e) = save_cfg(&st.config) {
+                    eprintln!("Écriture config échouée : {e}");
+                }
+                #[cfg(target_os = "android")]
+                crate::notify::settings_changed(&st);
+                (st.config.notify_days, st.config.notify_hour)
+            };
+            if let Some(ui) = ui_weak.upgrade() {
+                ui.set_cfg_notify_days(days);
+                ui.set_cfg_notify_hour(hour);
             }
         }
     });
