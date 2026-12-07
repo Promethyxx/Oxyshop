@@ -1,7 +1,8 @@
-use crate::expiry::today;
-use crate::reminder::{Message, Snapshot};
+use crate::expiry::{to_iso, today};
+use crate::reminder::{self, Message, Snapshot};
 use crate::state::App;
 use jiff::Span;
+use std::path::PathBuf;
 use windows::core::HSTRING;
 use windows::Data::Xml::Dom::XmlDocument;
 use windows::Foundation::DateTime;
@@ -18,24 +19,54 @@ const TICKS_PER_SEC: i64 = 10_000_000;
 type Outcome<T> = Result<T, Box<dyn std::error::Error>>;
 
 pub fn apply(app: &App) {
-    if let Err(e) = reschedule(app) {
-        eprintln!("notifications: {e}");
-    }
+    report(catch_up(app));
+    report(reschedule(app));
 }
 
 pub fn write_snapshot(app: &App) {
-    apply(app);
+    report(reschedule(app));
 }
 
 pub fn settings_changed(app: &App) {
-    apply(app);
+    report(reschedule(app));
 }
 
 pub fn test(app: &App) {
     let message = snapshot(app).test_message(today());
-    if let Err(e) = show(&message) {
+    report(show(&message, None));
+}
+
+fn report(outcome: Outcome<()>) {
+    if let Err(e) = outcome {
         eprintln!("notifications: {e}");
     }
+}
+
+fn catch_up(app: &App) -> Outcome<()> {
+    let snapshot = snapshot(app);
+    let now = jiff::ZonedDateTime::now();
+    let date = now.date();
+    let dir = PathBuf::from(app.config.data_dir_display());
+    if !snapshot.enabled || i32::from(now.hour()) < snapshot.hour || reminder::is_done(&dir, date) {
+        return Ok(());
+    }
+    let Some(message) = snapshot.message(date) else { return Ok(()) };
+    let tag = to_iso(date);
+    if !in_action_center(&tag).unwrap_or(false) {
+        show(&message, Some(&tag))?;
+    }
+    reminder::mark_done(&dir, date);
+    Ok(())
+}
+
+fn in_action_center(tag: &str) -> Outcome<bool> {
+    let toasts = ToastNotificationManager::History()?.GetHistoryWithId(&HSTRING::from(APP_ID))?;
+    for index in 0..toasts.Size()? {
+        if toasts.GetAt(index)?.Tag()? == tag {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 fn snapshot(app: &App) -> Snapshot {
@@ -70,8 +101,11 @@ fn toast_xml(message: &Message) -> Outcome<XmlDocument> {
     Ok(xml)
 }
 
-fn show(message: &Message) -> Outcome<()> {
+fn show(message: &Message, tag: Option<&str>) -> Outcome<()> {
     let toast = ToastNotification::CreateToastNotification(&toast_xml(message)?)?;
+    if let Some(tag) = tag {
+        toast.SetTag(&HSTRING::from(tag))?;
+    }
     notifier()?.Show(&toast)?;
     Ok(())
 }
@@ -102,6 +136,7 @@ fn reschedule(app: &App) -> Outcome<()> {
             universal_time: (at + FILETIME_EPOCH_OFFSET_SECS) * TICKS_PER_SEC,
         };
         let toast = ScheduledToastNotification::CreateScheduledToastNotification(&toast_xml(&message)?, delivery)?;
+        toast.SetTag(&HSTRING::from(to_iso(date)))?;
         notifier.AddToSchedule(&toast)?;
     }
     Ok(())
