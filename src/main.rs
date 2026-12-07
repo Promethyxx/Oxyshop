@@ -23,6 +23,8 @@ mod reminder;
 mod scan;
 mod state;
 mod storage;
+#[cfg(not(target_os = "android"))]
+mod window_state;
 
 use data::AppState;
 use state::{lock_app, make_categories, make_course_cats, make_expiry, make_meals, App};
@@ -128,6 +130,9 @@ fn run() {
             notify::apply(&lock_app(&app));
         });
     }
+
+    #[cfg(not(target_os = "android"))]
+    window_state::restore(&ui);
 
     if let Err(e) = ui.run() {
         eprintln!("Erreur lors de l'exécution de l'interface : {e}");

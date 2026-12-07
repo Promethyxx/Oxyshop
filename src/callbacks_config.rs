@@ -487,7 +487,12 @@ pub fn setup(
 
     ui.window().on_close_requested({
         let app = app_state.clone();
+        let ui_weak = ui.as_weak();
         move || {
+            #[cfg(not(target_os = "android"))]
+            if let Some(ui) = ui_weak.upgrade() {
+                crate::window_state::save(ui.window());
+            }
             let st = lock_app(&app);
             backup_on_exit(&st.config, &st.state);
             slint::CloseRequestResponse::HideWindow
