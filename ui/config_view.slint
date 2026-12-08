@@ -1,6 +1,7 @@
 import { Palette } from "palette.slint";
 import { ActionBtn, IconBtn, ToleranceInput } from "components.slint";
 import { CategoryCard, CatRow } from "category_modals.slint";
+import { NextcloudCard } from "nextcloud_card.slint";
 
 export component ConfigView inherits Rectangle {
     background: Palette.bg;
@@ -53,6 +54,11 @@ export component ConfigView inherits Rectangle {
     callback step-notify(int, int);
     callback test-notify;
 
+    in-out property <string> nc-server;
+    in-out property <string> nc-folder;
+    in property <bool>       nc-waiting;
+    callback nc-connect;
+
     in-out property <bool>   auto-remove:      false;
     callback set-auto-remove(bool);
     in-out property <string> tolerance-str:    "0";
@@ -77,6 +83,14 @@ export component ConfigView inherits Rectangle {
 
             cfg-col := VerticalLayout {
                 spacing: 10px;
+
+                NextcloudCard {
+                    lang-en: root.lang-en;
+                    waiting: root.nc-waiting;
+                    server <=> root.nc-server;
+                    folder <=> root.nc-folder;
+                    connect => { root.nc-connect(); }
+                }
 
                 // ── WebDAV primaire ───────────────────────────────────────────
                 Rectangle {

@@ -46,6 +46,34 @@ impl Platform {
         .ok()
     }
 
+    pub fn open_url(&self, url: &str) -> bool {
+        self.with_activity(|env, activity| {
+            let text = env.new_string(url)?;
+            let uri = env
+                .call_static_method(
+                    jni_str!("android/net/Uri"),
+                    jni_str!("parse"),
+                    jni_sig!("(Ljava/lang/String;)Landroid/net/Uri;"),
+                    &[JValue::Object(text.as_ref())],
+                )?
+                .l()?;
+            let action = env.new_string("android.intent.action.VIEW")?;
+            let intent = env.new_object(
+                jni_str!("android/content/Intent"),
+                jni_sig!("(Ljava/lang/String;Landroid/net/Uri;)V"),
+                &[JValue::Object(action.as_ref()), JValue::Object(&uri)],
+            )?;
+            env.call_method(
+                activity,
+                jni_str!("startActivity"),
+                jni_sig!("(Landroid/content/Intent;)V"),
+                &[JValue::Object(&intent)],
+            )?;
+            Ok(())
+        })
+        .is_some()
+    }
+
     pub fn has_camera_permission(&self) -> bool {
         self.with_activity(|env, activity| {
             let perm = env.new_string(CAMERA_PERMISSION)?;

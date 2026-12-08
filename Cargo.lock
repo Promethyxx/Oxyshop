@@ -23,6 +23,7 @@ dependencies = [
  "slint",
  "slint-build",
  "url",
+ "webbrowser",
  "webpki-roots",
  "windows 0.101.0",
  "windows-registry",

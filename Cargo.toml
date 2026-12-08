@@ -30,6 +30,7 @@ url = "2.5"
 # --- Desktop ---
 [target.'cfg(not(target_os = "android"))'.dependencies]
 rfd   = "0.18"
+webbrowser = "1"
 slint = { version = "1.19", features = ["backend-winit", "renderer-femtovg"] }
 
 # --- Windows ---

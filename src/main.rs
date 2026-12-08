@@ -4,12 +4,14 @@ mod callbacks_categories;
 mod callbacks_config;
 mod callbacks_data;
 mod callbacks_expiry;
+mod callbacks_nextcloud;
 mod callbacks_wishlist;
 mod categories;
 mod data;
 #[cfg(target_os = "android")]
 mod dates;
 mod expiry;
+mod nextcloud;
 #[cfg(target_os = "android")]
 mod notify;
 #[cfg(target_os = "windows")]
@@ -125,6 +127,12 @@ fn run() {
     callbacks_config::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &refresh_sync, &toast);
     callbacks_categories::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
     callbacks_wishlist::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
+    callbacks_nextcloud::setup(
+        &ui,
+        &app_state,
+        &[&refresh_stock, &refresh_courses, &refresh_meals, &refresh_sync],
+        &toast,
+    );
     #[cfg(target_os = "android")]
     scan::setup(&ui);
     #[cfg(any(target_os = "android", target_os = "windows"))]

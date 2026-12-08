@@ -160,6 +160,12 @@ export component AppWindow inherits Window {
     in property <int>    sync-state;
     in property <string> sync-label;
 
+    // ── Nextcloud ──────────────────────────────────────────────────────────
+    in-out property <string> nc-server;
+    in-out property <string> nc-folder;
+    in-out property <bool>   nc-waiting;
+    callback nc-connect;
+
     // ── Config DAV1 ────────────────────────────────────────────────────────
     in-out property <string> cfg-url;
     in-out property <string> cfg-user;
@@ -383,6 +389,10 @@ export component AppWindow inherits Window {
                 set-notify(v)        => { root.cfg-set-notify(v); }
                 step-notify(f, d)    => { root.cfg-step-notify(f, d); }
                 test-notify          => { root.cfg-test-notify(); }
+                nc-server        <=> root.nc-server;
+                nc-folder        <=> root.nc-folder;
+                nc-waiting:          root.nc-waiting;
+                nc-connect           => { root.nc-connect(); }
                 auto-remove      <=> root.cfg-auto-remove;
                 set-auto-remove(v)   => { root.cfg-set-auto-remove(v); }
                 tolerance-str    <=> root.cfg-tolerance-str;

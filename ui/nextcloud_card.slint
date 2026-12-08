@@ -1,0 +1,71 @@
+import { Palette } from "palette.slint";
+import { ActionBtn } from "components.slint";
+
+component Field inherits Rectangle {
+    in-out property <string> value <=> ti.text;
+    in property <string> placeholder;
+
+    height: 36px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: ti.has-focus ? rgba(232,168,124,0.3) : Palette.card-border;
+    background: Palette.card;
+    clip: true;
+
+    ti := TextInput {
+        x: 8px; width: parent.width - 16px; height: parent.height;
+        font-size: Palette.fs - 0.5px; color: Palette.text;
+        vertical-alignment: center;
+    }
+    if ti.text == "" && !ti.has-focus : Text {
+        x: 8px; width: parent.width - 16px; height: parent.height;
+        text: root.placeholder;
+        font-size: Palette.fs - 0.5px; color: Palette.text3;
+        vertical-alignment: center; overflow: elide;
+    }
+    TouchArea { clicked => { ti.focus(); } }
+}
+
+export component NextcloudCard inherits Rectangle {
+    in property <bool> lang-en;
+    in property <bool> waiting;
+    in-out property <string> server;
+    in-out property <string> folder;
+    callback connect;
+
+    max-width: 10000px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Palette.card-border;
+    background: Palette.card;
+
+    VerticalLayout {
+        padding: 14px; spacing: 8px;
+
+        Text {
+            text: "☁️  NEXTCLOUD";
+            font-size: Palette.fs-xs + 0.5px; font-weight: 600;
+            color: Palette.text3; letter-spacing: 1px;
+        }
+
+        Text { text: root.lang-en ? "Server address" : "Adresse du serveur"; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+        Field { value <=> root.server; placeholder: "cloud.example.com"; }
+
+        Text { text: root.lang-en ? "Folder" : "Dossier"; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+        Field { value <=> root.folder; placeholder: "Oxyshop"; }
+
+        if root.waiting : Text {
+            text: root.lang-en ? "Approve the connection in your browser, then come back here." : "Autorise la connexion dans le navigateur, puis reviens ici.";
+            font-size: Palette.fs-md - 0.5px; color: Palette.amber; wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            ActionBtn {
+                label: root.waiting ? (root.lang-en ? "Cancel" : "Annuler") : (root.lang-en ? "Sign in" : "Se connecter");
+                primary: !root.waiting; small: true; width: 130px;
+                clicked => { root.connect(); }
+            }
+        }
+    }
+}
