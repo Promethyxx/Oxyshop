@@ -4,6 +4,7 @@ mod callbacks_categories;
 mod callbacks_config;
 mod callbacks_data;
 mod callbacks_expiry;
+mod callbacks_wishlist;
 mod categories;
 mod data;
 #[cfg(target_os = "android")]
@@ -27,9 +28,10 @@ mod state;
 mod storage;
 #[cfg(not(target_os = "android"))]
 mod window_state;
+mod wishlist;
 
 use data::AppState;
-use state::{lock_app, make_cat_rows, make_categories, make_course_cats, make_dated, make_meals, App};
+use state::{lock_app, make_cat_rows, make_categories, make_course_cats, make_dated, make_meals, make_wishes, App};
 use std::sync::{Arc, Mutex};
 use storage::{dav_load, load_config, load_local};
 
@@ -122,6 +124,7 @@ fn run() {
     callbacks_expiry::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
     callbacks_config::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &refresh_sync, &toast);
     callbacks_categories::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
+    callbacks_wishlist::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
     #[cfg(target_os = "android")]
     scan::setup(&ui);
     #[cfg(any(target_os = "android", target_os = "windows"))]
@@ -151,6 +154,7 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
 
     ui.set_categories(cats);
     ui.set_cat_rows(make_cat_rows(&st.state));
+    ui.set_wishes(make_wishes(&st.state));
     ui.set_cfg_tolerance_str(st.state.default_tolerance.value.to_string().into());
     ui.set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
     ui.set_cat_icons(callbacks_categories::icon_model());
@@ -185,6 +189,7 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     ui.set_cfg_tab_menu(st.config.tab_menu);
     ui.set_cfg_tab_stock(st.config.tab_stock);
     ui.set_cfg_tab_courses(st.config.tab_courses);
+    ui.set_cfg_tab_wishlist(st.config.tab_wishlist);
     ui.set_cfg_notify_enabled(st.config.notify_enabled);
     ui.set_cfg_notify_days(st.config.notify_days);
     ui.set_cfg_notify_hour(st.config.notify_hour);
@@ -195,6 +200,8 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
             Tab::Menu
         } else if st.config.tab_courses {
             Tab::Courses
+        } else if st.config.tab_wishlist {
+            Tab::Wishlist
         } else {
             Tab::Config
         },
@@ -214,6 +221,7 @@ fn make_refresh_stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn 
         let cats = make_categories(&st.state, &search);
         ui.set_categories(cats);
         ui.set_cat_rows(make_cat_rows(&st.state));
+        ui.set_wishes(make_wishes(&st.state));
         ui.set_cfg_tolerance_str(st.state.default_tolerance.value.to_string().into());
         ui.set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
         ui.set_stat_total(st.state.stock.len() as i32);

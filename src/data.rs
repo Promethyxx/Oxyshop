@@ -101,6 +101,8 @@ pub struct AppState {
     pub categories: Vec<Category>,
     #[serde(default)]
     pub default_tolerance: Tolerance,
+    #[serde(default)]
+    pub wishlist: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_modified: Option<String>,
 }
@@ -114,6 +116,7 @@ impl AppState {
             expiry: Vec::new(),
             categories: crate::categories::default_categories(),
             default_tolerance: Tolerance::default(),
+            wishlist: Vec::new(),
             last_modified: None,
         }
     }

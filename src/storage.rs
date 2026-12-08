@@ -151,6 +151,8 @@ pub struct DavConfig {
     #[serde(default = "default_true")]
     pub tab_courses: bool,
     #[serde(default = "default_true")]
+    pub tab_wishlist: bool,
+    #[serde(default = "default_true")]
     pub notify_enabled: bool,
     #[serde(default = "default_notify_days")]
     pub notify_days: i32,
@@ -176,6 +178,7 @@ impl Default for DavConfig {
             tab_menu: true,
             tab_stock: true,
             tab_courses: true,
+            tab_wishlist: true,
             notify_enabled: true,
             notify_days: default_notify_days(),
             notify_hour: default_notify_hour(),

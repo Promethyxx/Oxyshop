@@ -20,6 +20,7 @@ export component ConfigView inherits Rectangle {
     in-out property <bool>   tab-menu:            true;
     in-out property <bool>   tab-stock:           true;
     in-out property <bool>   tab-courses:         true;
+    in-out property <bool>   tab-wishlist:        true;
     in-out property <string> data-dir-edit:       "";
     in property <string>     data-dir-display:    "";
     in property <string>     backup-dir-display:  "";
@@ -626,6 +627,27 @@ export component ConfigView inherits Rectangle {
                                 Rectangle {
                                     width: 20px; height: 20px; border-radius: 10px; background: white;
                                     x: tab-courses ? parent.width - self.width - 3px : 3px;
+                                    y: (parent.height - self.height) / 2;
+                                    animate x { duration: 150ms; }
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: lang-en ? "Wishlist" : "Envies";
+                                font-size: Palette.fs - 0.5px; color: Palette.text;
+                                vertical-alignment: center; horizontal-stretch: 1;
+                            }
+                            Rectangle {
+                                width: 50px; height: 26px; border-radius: 13px;
+                                background: tab-wishlist ? Palette.gold : Palette.card-border;
+                                animate background { duration: 150ms; }
+                                TouchArea { clicked => { root.tab-wishlist = !root.tab-wishlist; root.set-tab(4, root.tab-wishlist); } }
+                                Rectangle {
+                                    width: 20px; height: 20px; border-radius: 10px; background: white;
+                                    x: tab-wishlist ? parent.width - self.width - 3px : 3px;
                                     y: (parent.height - self.height) / 2;
                                     animate x { duration: 150ms; }
                                 }

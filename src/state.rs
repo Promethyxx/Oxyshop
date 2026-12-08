@@ -166,6 +166,11 @@ pub fn make_course_cats(state: &AppState, search: &str) -> (ModelRc<CourseCat>, 
     (ModelRc::new(VecModel::from(groups)), total, 0, total)
 }
 
+pub fn make_wishes(state: &AppState) -> ModelRc<SharedString> {
+    let wishes: Vec<SharedString> = state.wishlist.iter().map(|w| w.as_str().into()).collect();
+    ModelRc::new(VecModel::from(wishes))
+}
+
 pub fn make_cat_rows(state: &AppState) -> ModelRc<CatRow> {
     let rows: Vec<CatRow> = state
         .categories

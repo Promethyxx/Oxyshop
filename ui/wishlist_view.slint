@@ -1,0 +1,149 @@
+import { Palette } from "palette.slint";
+import { ActionBtn } from "components.slint";
+import { CategoryPicker, CatRow } from "category_modals.slint";
+
+export component WishlistView inherits Rectangle {
+    background: Palette.bg;
+
+    in property <[string]> wishes;
+    in property <bool> lang-en;
+    in-out property <string> input;
+
+    callback add;
+    callback open(string);
+
+    VerticalLayout {
+        padding: 20px; spacing: 12px;
+
+        VerticalLayout {
+            spacing: 2px;
+            Text { text: root.lang-en ? "Wishlist" : "Envies"; font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
+            Text { text: root.lang-en ? "Tap a wish once bought" : "Touche une envie une fois achetée"; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+        }
+
+        HorizontalLayout {
+            spacing: 8px; height: 38px;
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 10px;
+                border-width: 1px; border-color: Palette.card-border;
+                background: Palette.card; clip: true;
+                ti := TextInput {
+                    x: 10px; width: parent.width - 20px; height: parent.height;
+                    text <=> root.input;
+                    font-size: Palette.fs + 0.5px; color: Palette.text;
+                    vertical-alignment: center;
+                    accepted => { root.add(); }
+                }
+                if ti.text == "" && !ti.has-focus : Text {
+                    x: 10px; height: parent.height;
+                    text: root.lang-en ? "New wish..." : "Nouvelle envie...";
+                    font-size: Palette.fs + 0.5px; color: Palette.text3;
+                    vertical-alignment: center;
+                }
+                TouchArea { clicked => { ti.focus(); } }
+            }
+            ActionBtn {
+                label: root.lang-en ? "+ Add" : "+ Ajouter"; primary: true; small: true;
+                width: 90px; height: 38px;
+                clicked => { root.add(); }
+            }
+        }
+
+        Flickable {
+            vertical-stretch: 1;
+            content-height: col.preferred-height;
+
+            col := VerticalLayout {
+                alignment: start;
+                spacing: 5px;
+
+                if root.wishes.length == 0 : Text {
+                    text: root.lang-en ? "Nothing yet" : "Rien pour l'instant";
+                    font-size: Palette.fs; color: Palette.text3; horizontal-alignment: center;
+                }
+
+                for wish in root.wishes : Rectangle {
+                    height: 50px;
+                    border-radius: 10px;
+                    border-width: 1px; border-color: Palette.card-border;
+                    background: ta.pressed ? Palette.card-border : Palette.card;
+                    Text {
+                        x: 12px; width: parent.width - 24px; height: parent.height;
+                        text: wish;
+                        font-size: Palette.fs + 0.5px; font-weight: 500; color: Palette.text;
+                        vertical-alignment: center; overflow: elide;
+                    }
+                    ta := TouchArea { clicked => { root.open(wish); } }
+                }
+            }
+        }
+    }
+}
+
+export component WishModal inherits Rectangle {
+    in-out property <bool> active: false;
+    in property <bool>     lang-en;
+    in property <string>   name;
+    in property <[CatRow]> categories;
+    callback cancel;
+    callback remove;
+    callback to-stock(string);
+
+    property <bool> choosing;
+    changed active => { self.choosing = false; }
+
+    background: active ? rgba(0,0,0,0.7) : transparent;
+    z: 200;
+
+    if active : TouchArea { z: 0; clicked => { root.cancel(); } }
+
+    sheet := Rectangle {
+        y: root.active ? root.height - self.height : root.height;
+        x: (root.width - self.width) / 2;
+        width: min(root.width, 500px);
+        height: col.preferred-height;
+        border-radius: 16px;
+        background: Palette.bg2;
+
+        TouchArea { z: 0; }
+
+        col := VerticalLayout {
+            z: 1;
+            padding-top: 20px; padding-bottom: 20px;
+            padding-left: 16px; padding-right: 16px;
+            spacing: 12px;
+
+            Text {
+                text: root.name;
+                font-size: Palette.fs-title - 8px; font-weight: 600;
+                color: Palette.text; horizontal-alignment: center; wrap: word-wrap;
+            }
+
+            if !root.choosing : ActionBtn {
+                label: root.lang-en ? "Bought → add to stock" : "Acheté → ajouter au stock";
+                primary: true;
+                clicked => { root.choosing = true; }
+            }
+            if !root.choosing : ActionBtn {
+                label: root.lang-en ? "Remove from the list" : "Retirer de la liste";
+                clicked => { root.remove(); }
+            }
+
+            if root.choosing : Text {
+                text: root.lang-en ? "Category:" : "Catégorie :";
+                font-size: Palette.fs-md; color: Palette.text2;
+            }
+            if root.choosing : CategoryPicker {
+                categories: root.categories;
+                picked(cat) => { root.to-stock(cat); }
+            }
+
+            ActionBtn { label: root.lang-en ? "Cancel" : "Annuler"; clicked => { root.cancel(); } }
+        }
+
+        animate y { duration: 300ms; easing: ease-out; }
+    }
+
+    animate background { duration: 200ms; }
+}

@@ -421,6 +421,7 @@ pub fn setup(
             match idx {
                 0 => st.config.tab_menu = val,
                 1 => st.config.tab_stock = val,
+                4 => st.config.tab_wishlist = val,
                 _ => st.config.tab_courses = val,
             }
             if let Err(e) = save_cfg(&st.config) {

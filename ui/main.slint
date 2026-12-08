@@ -11,7 +11,9 @@ import { CategoryModal, CatRow } from "category_modals.slint";
 export { CatRow }
 import { ScanView } from "scan_view.slint";
 
-export enum Tab { Menu, Stock, Courses, Config }
+import { WishlistView, WishModal } from "wishlist_view.slint";
+
+export enum Tab { Menu, Stock, Courses, Wishlist, Config }
 
 export component AppWindow inherits Window {
     title: "Oxyshop";
@@ -86,6 +88,17 @@ export component AppWindow inherits Window {
     callback course-search-changed(string);
     callback course-toggle(int, bool);
     callback courses-reset;
+
+    // ── Wishlist ───────────────────────────────────────────────────────────
+    in property <[string]>   wishes;
+    in-out property <string> wish-input;
+    in-out property <bool>   wish-modal-active;
+    in-out property <string> wish-modal-name;
+    callback wish-add;
+    callback wish-open(string);
+    callback wish-cancel;
+    callback wish-remove;
+    callback wish-to-stock(string);
 
     // ── Expiry ─────────────────────────────────────────────────────────────
     in property <[StockItem]> stock-dated;
@@ -170,6 +183,7 @@ export component AppWindow inherits Window {
     in-out property <bool>   cfg-tab-menu:           true;
     in-out property <bool>   cfg-tab-stock:          true;
     in-out property <bool>   cfg-tab-courses:        true;
+    in-out property <bool>   cfg-tab-wishlist:       true;
     in-out property <string> cfg-data-dir-edit:      "";
     in property <string>     cfg-data-dir-display:   "";
     in property <string>     cfg-backup-dir-display: "";
@@ -324,6 +338,14 @@ export component AppWindow inherits Window {
                 reset-clicked      => { root.courses-reset(); }
             }
 
+            if current-tab == Tab.Wishlist : WishlistView {
+                wishes:    root.wishes;
+                lang-en:   root.lang-en;
+                input <=>  root.wish-input;
+                add        => { root.wish-add(); }
+                open(n)    => { root.wish-open(n); }
+            }
+
             if current-tab == Tab.Config : ConfigView {
                 dav-url      <=> root.cfg-url;
                 dav-user     <=> root.cfg-user;
@@ -338,6 +360,7 @@ export component AppWindow inherits Window {
                 tab-menu         <=> root.cfg-tab-menu;
                 tab-stock        <=> root.cfg-tab-stock;
                 tab-courses      <=> root.cfg-tab-courses;
+                tab-wishlist     <=> root.cfg-tab-wishlist;
                 data-dir-edit    <=> root.cfg-data-dir-edit;
                 data-dir-display:    root.cfg-data-dir-display;
                 backup-dir-display:  root.cfg-backup-dir-display;
@@ -421,6 +444,20 @@ export component AppWindow inherits Window {
                     TouchArea { clicked => { root.current-tab = Tab.Courses; } }
                 }
 
+                if root.cfg-tab-wishlist : tab-wishlist := Rectangle {
+                    horizontal-stretch: 1; background: transparent;
+                    if current-tab == Tab.Wishlist : Rectangle {
+                        y: 0px; height: 2px; x: parent.width * 0.2; width: parent.width * 0.6;
+                        border-radius: 1px; background: Palette.gold;
+                    }
+                    VerticalLayout {
+                        alignment: center; spacing: 3px;
+                        Text { text: "♡"; font-size: 20px; color: current-tab == Tab.Wishlist ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: root.lang-en ? "Wishlist" : "Envies"; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Wishlist ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                    }
+                    TouchArea { clicked => { root.current-tab = Tab.Wishlist; } }
+                }
+
                 tab-cfg := Rectangle {
                     horizontal-stretch: 1; background: transparent;
                     if current-tab == Tab.Config : Rectangle {
@@ -473,6 +510,17 @@ export component AppWindow inherits Window {
         confirm          => { root.cat-confirm(); }
         cancel           => { root.cat-cancel(); }
         delete(move-to)  => { root.cat-delete(move-to); }
+    }
+
+    WishModal {
+        x: 0; y: 0; width: root.width; height: root.height;
+        active   <=> root.wish-modal-active;
+        lang-en:     root.lang-en;
+        name:        root.wish-modal-name;
+        categories:  root.cat-rows;
+        cancel       => { root.wish-cancel(); }
+        remove       => { root.wish-remove(); }
+        to-stock(c)  => { root.wish-to-stock(c); }
     }
 
     ObjModal {
