@@ -6,7 +6,7 @@ use crate::state::{lock_app, App};
 use crate::storage::export_json;
 #[cfg(not(target_os = "android"))]
 use crate::storage::{export_json_to, import_json};
-use crate::data::{self, accent_idx, AppState, ACCENT_COLORS};
+use crate::data::{self, accent_idx, AppState, Tolerance, ACCENT_COLORS};
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
@@ -51,6 +51,8 @@ fn setup_stock(
             ui.set_item_modal_cat(if cat.is_empty() { first.unwrap_or_default().into() } else { cat });
             ui.set_item_modal_qty_str("0".into());
             ui.set_item_modal_obj_str("0".into());
+            ui.set_item_modal_tolerance_str("".into());
+            ui.set_item_modal_tolerance_unit(0);
             ui.set_item_modal_active(true);
         }
     });
@@ -209,6 +211,10 @@ fn setup_stock(
                 ui.set_item_modal_cat(item.cat.clone().into());
                 ui.set_item_modal_qty_str(item.qty.to_string().into());
                 ui.set_item_modal_obj_str(item.obj.to_string().into());
+                ui.set_item_modal_tolerance_str(
+                    item.tolerance.map(|t| t.value.to_string()).unwrap_or_default().into(),
+                );
+                ui.set_item_modal_tolerance_unit(item.tolerance.map_or(0, |t| t.unit_index()));
                 ui.set_item_modal_active(true);
             }
         }
@@ -301,6 +307,10 @@ fn setup_modals(
             let qty: i32 = ui.get_item_modal_qty_str().parse().unwrap_or(0).max(0);
             let obj: i32 = ui.get_item_modal_obj_str().parse().unwrap_or(0).max(0);
             let is_edit = ui.get_item_modal_is_edit();
+            let tolerance = Tolerance::parse(
+                &ui.get_item_modal_tolerance_str(),
+                ui.get_item_modal_tolerance_unit(),
+            );
 
             let mut st = lock_app(&app);
             let gi = st.ctx_target as usize;
@@ -308,12 +318,12 @@ fn setup_modals(
 
             if is_edit && gi < st.state.stock.len() {
                 let old = st.state.stock[gi].clone();
-                st.state.stock[gi] = data::StockItem { name: name.clone(), cat: cat.clone(), qty, obj };
+                st.state.stock[gi] = data::StockItem { name: name.clone(), cat: cat.clone(), qty, obj, tolerance };
                 st.state.expiry_rename(&old.cat, &old.name, &cat, &name);
                 st.state.expiry_consume(&cat, &name, old.qty - qty);
                 toast(&format!("✓ {} {}", name, if lang { "edited" } else { "modifié" }));
             } else {
-                st.state.stock.push(data::StockItem { name: name.clone(), cat: cat.clone(), qty, obj });
+                st.state.stock.push(data::StockItem { name: name.clone(), cat: cat.clone(), qty, obj, tolerance });
                 toast(&format!("✓ {} {}", name, if lang { "added" } else { "ajouté" }));
             }
             st.save();

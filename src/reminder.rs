@@ -1,5 +1,5 @@
 use crate::data::AppState;
-use crate::expiry::{days_until, from_iso, rel_text};
+use crate::expiry::{days_until, from_iso, rel_text, to_iso};
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -36,8 +36,14 @@ impl Snapshot {
             .expiry
             .iter()
             .filter_map(|e| {
-                let date = e.lots.iter().filter_map(|l| l.date.clone()).min()?;
-                Some(Entry { name: e.name.clone(), date })
+                let tolerance = state.tolerance_for(&e.cat, &e.name);
+                let date = e
+                    .lots
+                    .iter()
+                    .filter_map(|l| l.date.as_deref().and_then(from_iso))
+                    .map(|d| tolerance.last_day(d))
+                    .min()?;
+                Some(Entry { name: e.name.clone(), date: to_iso(date) })
             })
             .collect();
         Self { enabled, days, hour, en, entries }
@@ -94,7 +100,7 @@ pub fn is_done(dir: &Path, today: Date) -> bool {
 }
 
 pub fn mark_done(dir: &Path, today: Date) {
-    let _ = std::fs::write(dir.join(DONE_FILE), crate::expiry::to_iso(today));
+    let _ = std::fs::write(dir.join(DONE_FILE), to_iso(today));
 }
 
 pub fn clear_done(dir: &Path) {
@@ -116,4 +122,33 @@ pub fn next_delay(dir: &Path, hour: i32) -> i64 {
     let now = jiff::ZonedDateTime::now();
     let now_secs = i64::from(now.hour()) * 3600 + i64::from(now.minute()) * 60 + i64::from(now.second());
     delay_secs(now_secs, hour, is_done(dir, now.date()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::{ExpiryItem, ExpiryLot, StockItem, Tolerance};
+
+    #[test]
+    fn entries_use_the_date_plus_tolerance() {
+        let state = AppState {
+            stock: vec![StockItem {
+                name: "eggs".into(),
+                cat: "c".into(),
+                qty: 2,
+                obj: 1,
+                tolerance: Tolerance::parse("28", 0),
+            }],
+            expiry: vec![ExpiryItem {
+                name: "eggs".into(),
+                cat: "c".into(),
+                lots: vec![ExpiryLot { qty: 2, date: Some("2027-01-10".into()) }],
+            }],
+            ..AppState::default()
+        };
+        let snapshot = Snapshot::new(&state, true, 7, 9, false);
+        assert_eq!(snapshot.entries[0].date, "2027-02-07");
+        assert!(snapshot.message(from_iso("2027-01-30").unwrap()).is_none());
+        assert!(snapshot.message(from_iso("2027-01-31").unwrap()).is_some());
+    }
 }

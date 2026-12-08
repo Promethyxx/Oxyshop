@@ -155,9 +155,10 @@ impl AppState {
             .position(|s| s.cat == to && s.name == name)
         {
             Some(dst) => {
-                let StockItem { qty, obj, .. } = self.stock[src];
+                let StockItem { qty, obj, tolerance, .. } = self.stock[src];
                 self.stock[dst].qty += qty;
                 self.stock[dst].obj = self.stock[dst].obj.max(obj);
+                self.stock[dst].tolerance = self.stock[dst].tolerance.or(tolerance);
                 self.stock.remove(src);
             }
             None => self.stock[src].cat = to.to_string(),
@@ -180,6 +181,7 @@ mod tests {
             cat: cat.into(),
             qty,
             obj,
+            tolerance: None,
         }
     }
 

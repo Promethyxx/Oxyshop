@@ -188,6 +188,9 @@ export component AppWindow inherits Window {
 
     in-out property <bool>   cfg-auto-remove:        false;
     callback cfg-set-auto-remove(bool);
+    in-out property <string> cfg-tolerance-str:      "0";
+    in-out property <int>    cfg-tolerance-unit:     0;
+    callback cfg-save-tolerance;
 
     // ── Export / Import ────────────────────────────────────────────────────
     callback cfg-export;
@@ -200,6 +203,8 @@ export component AppWindow inherits Window {
     in-out property <string> item-modal-cat;
     in-out property <string> item-modal-qty-str;
     in-out property <string> item-modal-obj-str;
+    in-out property <string> item-modal-tolerance-str;
+    in-out property <int>    item-modal-tolerance-unit;
     callback item-modal-confirm;
     callback item-modal-cancel;
 
@@ -357,6 +362,9 @@ export component AppWindow inherits Window {
                 test-notify          => { root.cfg-test-notify(); }
                 auto-remove      <=> root.cfg-auto-remove;
                 set-auto-remove(v)   => { root.cfg-set-auto-remove(v); }
+                tolerance-str    <=> root.cfg-tolerance-str;
+                tolerance-unit   <=> root.cfg-tolerance-unit;
+                save-tolerance       => { root.cfg-save-tolerance(); }
                 categories:          root.cat-rows;
                 category-add         => { root.cat-add(); }
                 category-edit(n)     => { root.cat-edit(n); }
@@ -441,6 +449,8 @@ export component AppWindow inherits Window {
         categories:       root.cat-rows;
         field-qty-str <=> root.item-modal-qty-str;
         field-obj-str <=> root.item-modal-obj-str;
+        field-tolerance-str  <=> root.item-modal-tolerance-str;
+        field-tolerance-unit <=> root.item-modal-tolerance-unit;
         confirm => { root.item-modal-confirm(); }
         cancel  => { root.item-modal-cancel(); }
     }

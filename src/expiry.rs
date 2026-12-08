@@ -1,5 +1,34 @@
-use crate::data::{AppState, ExpiryItem, ExpiryLot, StockItem};
+use crate::data::{AppState, ExpiryItem, ExpiryLot, StockItem, Tolerance, ToleranceUnit};
 use jiff::{civil::Date, Span};
+
+const MAX_TOLERANCE: i32 = 999;
+const UNITS: [ToleranceUnit; 3] = [ToleranceUnit::Day, ToleranceUnit::Month, ToleranceUnit::Year];
+
+impl Tolerance {
+    /// An empty or invalid number means no value.
+    pub fn parse(value: &str, unit: i32) -> Option<Self> {
+        let value: i32 = value.trim().parse().ok()?;
+        Some(Self {
+            value: value.clamp(0, MAX_TOLERANCE),
+            unit: UNITS.get(usize::try_from(unit).ok()?).copied()?,
+        })
+    }
+
+    pub fn unit_index(self) -> i32 {
+        UNITS.iter().position(|u| *u == self.unit).unwrap_or(0) as i32
+    }
+
+    /// Last day a product dated `date` is kept.
+    pub fn last_day(self, date: Date) -> Date {
+        let value = self.value.clamp(0, MAX_TOLERANCE);
+        let span = match self.unit {
+            ToleranceUnit::Day => Span::new().days(value),
+            ToleranceUnit::Month => Span::new().months(value),
+            ToleranceUnit::Year => Span::new().years(value),
+        };
+        date.checked_add(span).unwrap_or(Date::MAX)
+    }
+}
 
 pub fn today() -> Date {
     jiff::ZonedDateTime::now().date()
@@ -166,6 +195,7 @@ impl AppState {
                     cat: e.cat.clone(),
                     qty: e.lots.iter().map(|l| l.qty).sum(),
                     obj: 0,
+                    tolerance: None,
                 });
             }
         }
@@ -285,14 +315,31 @@ impl AppState {
         Some(taken)
     }
 
-    /// Remove every lot whose date is past and lower the stock accordingly.
+    pub fn tolerance_for(&self, cat: &str, name: &str) -> Tolerance {
+        self.stock
+            .iter()
+            .find(|s| s.cat == cat && s.name == name)
+            .and_then(|s| s.tolerance)
+            .unwrap_or(self.default_tolerance)
+    }
+
+    /// Remove every lot past its date by more than the tolerance and lower the stock.
     /// Returns the removed quantity per product.
     pub fn expiry_remove_expired(&mut self, today: Date) -> Vec<(String, i32)> {
         let mut removed = Vec::new();
-        for e in &mut self.expiry {
+        let tolerances: Vec<Tolerance> = self
+            .expiry
+            .iter()
+            .map(|e| self.tolerance_for(&e.cat, &e.name))
+            .collect();
+        for (e, tolerance) in self.expiry.iter_mut().zip(tolerances) {
             let mut total = 0;
             e.lots.retain(|l| {
-                let expired = l.date.as_deref().and_then(from_iso).is_some_and(|d| d < today);
+                let expired = l
+                    .date
+                    .as_deref()
+                    .and_then(from_iso)
+                    .is_some_and(|d| today > tolerance.last_day(d));
                 if expired {
                     total += l.qty;
                 }
@@ -326,7 +373,7 @@ mod tests {
 
     fn state(qty: i32, lots: &[(i32, Option<&str>)]) -> AppState {
         let mut s = AppState::with_defaults();
-        s.stock = vec![StockItem { name: "a".into(), cat: "c".into(), qty, obj: 1 }];
+        s.stock = vec![StockItem { name: "a".into(), cat: "c".into(), qty, obj: 1, tolerance: None }];
         s.expiry = vec![ExpiryItem {
             name: "a".into(),
             cat: "c".into(),
@@ -371,6 +418,25 @@ mod tests {
         s.expiry_remove_expired(from_iso("2027-01-01").unwrap());
         assert_eq!(s.stock[0].qty, 0);
         assert!(s.expiry.is_empty());
+    }
+
+    #[test]
+    fn product_tolerance_overrides_default() {
+        let mut s = state(2, &[(2, Some("2027-01-01"))]);
+        s.default_tolerance = Tolerance { value: 1, unit: ToleranceUnit::Year };
+        s.stock[0].tolerance = Tolerance::parse("28", 0);
+        assert!(s.expiry_remove_expired(from_iso("2027-01-29").unwrap()).is_empty());
+        assert_eq!(s.expiry_remove_expired(from_iso("2027-01-30").unwrap()).len(), 1);
+    }
+
+    #[test]
+    fn tolerance_counts_calendar_months_and_years() {
+        let date = from_iso("2027-01-31").unwrap();
+        let last = |v, u| to_iso(Tolerance::parse(v, u).unwrap().last_day(date));
+        assert_eq!(last("1", 1), "2027-02-28");
+        assert_eq!(last("1", 2), "2028-01-31");
+        assert_eq!(Tolerance::parse("", 0), None);
+        assert_eq!(Tolerance::parse("5000", 2).unwrap().value, 999);
     }
 
     #[test]

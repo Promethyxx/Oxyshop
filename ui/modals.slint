@@ -1,5 +1,5 @@
 import { Palette } from "palette.slint";
-import { ActionBtn } from "components.slint";
+import { ActionBtn, ToleranceInput } from "components.slint";
 import { CategoryPicker, CatRow } from "category_modals.slint";
 
 // ── Add / Edit item modal ─────────────────────────────────────────────────────
@@ -12,6 +12,8 @@ export component ItemModal inherits Rectangle {
     in property <[CatRow]>   categories;
     in-out property <string> field-qty-str;
     in-out property <string> field-obj-str;
+    in-out property <string> field-tolerance-str;
+    in-out property <int>    field-tolerance-unit;
     callback confirm;
     callback cancel;
 
@@ -125,6 +127,19 @@ export component ItemModal inherits Rectangle {
                             }
                         }
                     }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 3px;
+                Text {
+                    text: root.lang-en ? "Kept past its date (empty = general setting)" : "Se garde après la date (vide = réglage général)";
+                    font-size: Palette.fs-md; color: Palette.text2; wrap: word-wrap;
+                }
+                ToleranceInput {
+                    lang-en: root.lang-en;
+                    value <=> root.field-tolerance-str;
+                    unit  <=> root.field-tolerance-unit;
                 }
             }
 

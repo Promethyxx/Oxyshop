@@ -7,6 +7,22 @@ pub struct StockItem {
     pub cat: String,
     pub qty: i32,
     pub obj: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tolerance: Option<Tolerance>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct Tolerance {
+    pub value: i32,
+    pub unit: ToleranceUnit,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub enum ToleranceUnit {
+    #[default]
+    Day,
+    Month,
+    Year,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -83,6 +99,8 @@ pub struct AppState {
     pub expiry: Vec<ExpiryItem>,
     #[serde(default)]
     pub categories: Vec<Category>,
+    #[serde(default)]
+    pub default_tolerance: Tolerance,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_modified: Option<String>,
 }
@@ -95,6 +113,7 @@ impl AppState {
             meals: default_meals(),
             expiry: Vec::new(),
             categories: crate::categories::default_categories(),
+            default_tolerance: Tolerance::default(),
             last_modified: None,
         }
     }
@@ -182,7 +201,7 @@ pub fn default_stock() -> Vec<StockItem> {
 }
 
 fn s(name: &str, cat: &str, qty: i32, obj: i32) -> StockItem {
-    StockItem { name: name.into(), cat: cat.into(), qty, obj }
+    StockItem { name: name.into(), cat: cat.into(), qty, obj, tolerance: None }
 }
 
 // ── Category metadata ────────────────────────────────────────────────────────

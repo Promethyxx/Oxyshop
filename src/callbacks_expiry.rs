@@ -1,3 +1,4 @@
+use crate::data::Tolerance;
 use crate::expiry;
 use crate::storage::{backup_local_fn, save_config};
 use crate::state::{lock_app, make_lots, App};
@@ -54,7 +55,13 @@ fn report(ui: &AppWindow, removed: &[(String, i32)], lang_en: bool) {
     });
 }
 
-fn setup_auto_removal(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rs: &RefreshFn, rc: &RefreshFn) {
+fn setup_auto_removal(
+    ui: &AppWindow,
+    app_state: &Arc<Mutex<App>>,
+    rs: &RefreshFn,
+    rc: &RefreshFn,
+    toast: &ToastFn,
+) {
     let check: Arc<dyn Fn()> = {
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
@@ -82,6 +89,24 @@ fn setup_auto_removal(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rs: &RefreshF
     });
 
     ui.set_cfg_auto_remove(lock_app(app_state).config.auto_remove_expired);
+
+    ui.on_cfg_save_tolerance({
+        let app = app_state.clone();
+        let ui_weak = ui.as_weak();
+        let toast = toast.clone();
+        move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let tolerance = Tolerance::parse(&ui.get_cfg_tolerance_str(), ui.get_cfg_tolerance_unit())
+                .unwrap_or_default();
+            let mut st = lock_app(&app);
+            st.state.default_tolerance = tolerance;
+            st.save();
+            let lang = st.lang_en;
+            drop(st);
+            ui.set_cfg_tolerance_str(tolerance.value.to_string().into());
+            toast(if lang { "✓ Tolerance saved" } else { "✓ Tolérance enregistrée" });
+        }
+    });
 
     slint::Timer::single_shot(Duration::from_millis(800), {
         let check = check.clone();
@@ -114,7 +139,7 @@ pub fn setup(
     rc: &RefreshFn,
     toast: &ToastFn,
 ) {
-    setup_auto_removal(ui, app_state, rs, rc);
+    setup_auto_removal(ui, app_state, rs, rc, toast);
 
     ui.on_stock_open({
         let app = app_state.clone();

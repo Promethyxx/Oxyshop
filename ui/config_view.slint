@@ -1,5 +1,5 @@
 import { Palette } from "palette.slint";
-import { ActionBtn, IconBtn } from "components.slint";
+import { ActionBtn, IconBtn, ToleranceInput } from "components.slint";
 import { CategoryCard, CatRow } from "category_modals.slint";
 
 export component ConfigView inherits Rectangle {
@@ -54,6 +54,9 @@ export component ConfigView inherits Rectangle {
 
     in-out property <bool>   auto-remove:      false;
     callback set-auto-remove(bool);
+    in-out property <string> tolerance-str:    "0";
+    in-out property <int>    tolerance-unit:   0;
+    callback save-tolerance;
 
     VerticalLayout {
         padding: 20px; spacing: 0px;
@@ -453,6 +456,20 @@ export component ConfigView inherits Rectangle {
                                     animate x { duration: 150ms; }
                                 }
                             }
+                        }
+
+                        Text {
+                            text: lang-en ? "General tolerance after the date" : "Tolérance générale après la date";
+                            font-size: Palette.fs-md - 0.5px; color: Palette.text2; wrap: word-wrap;
+                        }
+                        ToleranceInput {
+                            lang-en: root.lang-en;
+                            value <=> root.tolerance-str;
+                            unit  <=> root.tolerance-unit;
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            ActionBtn { label: lang-en ? "Save" : "Sauver"; primary: true; small: true; width: 80px; clicked => { root.save-tolerance(); } }
                         }
                     }
                 }

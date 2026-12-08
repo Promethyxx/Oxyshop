@@ -151,6 +151,8 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
 
     ui.set_categories(cats);
     ui.set_cat_rows(make_cat_rows(&st.state));
+    ui.set_cfg_tolerance_str(st.state.default_tolerance.value.to_string().into());
+    ui.set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
     ui.set_cat_icons(callbacks_categories::icon_model());
     ui.set_cat_colors(callbacks_categories::color_model());
     ui.set_stat_total(st.state.stock.len() as i32);
@@ -212,6 +214,8 @@ fn make_refresh_stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn 
         let cats = make_categories(&st.state, &search);
         ui.set_categories(cats);
         ui.set_cat_rows(make_cat_rows(&st.state));
+        ui.set_cfg_tolerance_str(st.state.default_tolerance.value.to_string().into());
+        ui.set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
         ui.set_stat_total(st.state.stock.len() as i32);
         ui.set_stat_ok(st.state.stock.iter().filter(|i| i.qty >= i.obj).count() as i32);
         ui.set_stat_low(st.state.stock.iter().filter(|i| i.qty > 0 && i.qty < i.obj).count() as i32);
