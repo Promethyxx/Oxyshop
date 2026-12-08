@@ -1,4 +1,5 @@
 use crate::data::AppState;
+use crate::secrets::Vault;
 use std::path::{Path, PathBuf};
 use url::Url;
 
@@ -257,12 +258,26 @@ impl DavConfig {
     }
 }
 
+fn secret_accounts() -> [String; 2] {
+    let path = config_path();
+    ["webdav", "webdav2"].map(|name| format!("{name}@{}", path.display()))
+}
+
 pub fn load_config() -> DavConfig {
     let path = config_path();
-    std::fs::read_to_string(&path)
+    let mut cfg: DavConfig = std::fs::read_to_string(&path)
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    let vault = Vault::system();
+    let [first, second] = secret_accounts();
+    let clear_text = [vault.open(&first, &mut cfg.pass), vault.open(&second, &mut cfg.pass2)];
+    if clear_text.contains(&true) {
+        if let Err(e) = save_config(&cfg) {
+            eprintln!("config: {e}");
+        }
+    }
+    cfg
 }
 
 pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
@@ -270,12 +285,20 @@ pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let text = serde_json::to_string_pretty(cfg)
+    let mut stored = cfg.clone();
+    let vault = Vault::system();
+    let [first, second] = secret_accounts();
+    vault.seal(&first, &mut stored.pass);
+    vault.seal(&second, &mut stored.pass2);
+    let text = serde_json::to_string_pretty(&stored)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
     std::fs::write(&path, text)
 }
 
 pub fn clear_config() -> std::io::Result<()> {
+    for account in secret_accounts() {
+        Vault::system().forget(&account);
+    }
     // L'absence du fichier n'est pas une erreur : "pas de config" est un état valide.
     match std::fs::remove_file(config_path()) {
         Ok(()) => Ok(()),

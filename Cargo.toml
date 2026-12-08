@@ -22,6 +22,7 @@ path = "src/lib.rs"
 base64 = "0.23"
 dirs = "7"
 jiff = "1"
+keyring-core = "1"
 rust-i18n = "4"
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "blocking", "json"] }
 serde      = { version = "1.0.2", features = ["derive"] }
@@ -35,13 +36,19 @@ rfd   = "0.18"
 webbrowser = "1"
 slint = { version = "1.19", features = ["backend-winit", "renderer-femtovg"] }
 
+# --- Linux ---
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus-secret-service-keyring-store = { version = "1", features = ["rt-async-io-crypto-rust"] }
+
 # --- Windows ---
 [target.'cfg(target_os = "windows")'.dependencies]
+windows-native-keyring-store = "1"
 windows          = { version = "0.101", features = ["ApplicationModel", "Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_UI_Shell"] }
 windows-registry = "0.101"
 
 # --- Android ---
 [target.'cfg(target_os = "android")'.dependencies]
+android-native-keyring-store = "2"
 slint            = { version = "1.19", features = ["backend-android-activity-06", "renderer-skia"] }
 android-activity = { version = "0.6.1", features = ["native-activity"] }
 image            = { version = "0.25", default-features = false, features = ["jpeg", "png"] }

@@ -214,6 +214,7 @@ jobs:
         finish-args:
           - --share=ipc
           - --share=network
+          - --talk-name=org.freedesktop.secrets
           - --socket=wayland
           - --socket=fallback-x11
           - --device=dri

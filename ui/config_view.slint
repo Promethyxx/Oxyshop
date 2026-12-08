@@ -30,6 +30,8 @@ export component ConfigView inherits Rectangle {
     in property <int>      language-index;
     callback set-language(int);
 
+    in property <string>   keystore-warning;
+
     callback save-config;
     callback test-dav;
     callback clear-config;
@@ -92,6 +94,11 @@ export component ConfigView inherits Rectangle {
                     names: root.language-names;
                     current: root.language-index;
                     chosen(i) => { root.set-language(i); }
+                }
+
+                if root.keystore-warning != "" : Text {
+                    text: root.keystore-warning;
+                    font-size: Palette.fs-md; color: Palette.danger; wrap: word-wrap;
                 }
 
                 NextcloudCard {

@@ -30,6 +30,7 @@ mod platform;
 mod reminder;
 #[cfg(target_os = "android")]
 mod scan;
+mod secrets;
 mod state;
 mod storage;
 #[cfg(not(target_os = "android"))]
@@ -225,6 +226,7 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
 
     ui.set_sync_state(st.sync_state_int());
     ui.set_sync_label(st.sync_label());
+    ui.set_keystore_warning(keystore_warning());
 }
 
 fn make_refresh_stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
@@ -283,7 +285,16 @@ fn make_refresh_sync(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
         let st = lock_app(&app);
         ui.set_sync_state(st.sync_state_int());
         ui.set_sync_label(st.sync_label());
+        ui.set_keystore_warning(keystore_warning());
     })
+}
+
+fn keystore_warning() -> slint::SharedString {
+    if secrets::Vault::system().insecure() {
+        format!("⚠️ {}", t!("keystore_missing")).into()
+    } else {
+        Default::default()
+    }
 }
 
 fn make_toast(ui: &AppWindow) -> ToastFn {

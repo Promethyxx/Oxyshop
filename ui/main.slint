@@ -161,6 +161,8 @@ export component AppWindow inherits Window {
     in property <int>    sync-state;
     in property <string> sync-label;
 
+    in property <string> keystore-warning;
+
     // ── Nextcloud ──────────────────────────────────────────────────────────
     in-out property <string> nc-server;
     in-out property <string> nc-folder;
@@ -336,6 +338,7 @@ export component AppWindow inherits Window {
             }
 
             if current-tab == Tab.Config : ConfigView {
+                keystore-warning:    root.keystore-warning;
                 language-names:      root.language-names;
                 language-index:      root.language-index;
                 set-language(i)      => { root.set-language(i); }
