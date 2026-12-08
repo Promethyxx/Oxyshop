@@ -6,7 +6,6 @@ import { CategoryPicker, CatRow } from "category_modals.slint";
 export component ItemModal inherits Rectangle {
     in-out property <bool>   active: false;
     in property  <bool>      is-edit: false;
-    in property  <bool>      lang-en: false;
     in-out property <string> field-name;
     in-out property <string> field-cat;
     in property <[CatRow]>   categories;
@@ -41,7 +40,7 @@ export component ItemModal inherits Rectangle {
             spacing: 12px;
 
             Text {
-                text: root.is-edit ? (root.lang-en ? "Edit" : "Modifier") : (root.lang-en ? "New Item" : "Nouvel article");
+                text: root.is-edit ? (@tr("Edit")) : (@tr("New Item"));
                 font-size: Palette.fs-title - 8px; font-weight: 600;
                 color: Palette.text;
                 horizontal-alignment: center;
@@ -50,7 +49,7 @@ export component ItemModal inherits Rectangle {
             // Name
             VerticalLayout {
                 spacing: 3px;
-                Text { text: root.lang-en ? "Name" : "Nom"; font-size: Palette.fs-md; color: Palette.text2; }
+                Text { text: @tr("Name"); font-size: Palette.fs-md; color: Palette.text2; }
                 Rectangle {
                     height: 40px; border-radius: 8px;
                     border-width: 1px; border-color: Palette.card-border;
@@ -68,7 +67,7 @@ export component ItemModal inherits Rectangle {
                     if name-ti.text == "" && !name-ti.has-focus : HorizontalLayout {
                         padding-left: 10px; padding-right: 10px; alignment: center;
                         Text {
-                            text: root.lang-en ? "e.g. Milk" : "Ex: Lait"; font-size: Palette.fs + 0.5px; color: Palette.text3;
+                            text: @tr("e.g. Milk"); font-size: Palette.fs + 0.5px; color: Palette.text3;
                         }
                     }
                 }
@@ -77,7 +76,7 @@ export component ItemModal inherits Rectangle {
             // Category
             VerticalLayout {
                 spacing: 3px;
-                Text { text: root.lang-en ? "Category" : "Catégorie"; font-size: Palette.fs-md; color: Palette.text2; }
+                Text { text: @tr("Category"); font-size: Palette.fs-md; color: Palette.text2; }
                 CategoryPicker {
                     categories: root.categories;
                     selected: root.field-cat;
@@ -90,7 +89,7 @@ export component ItemModal inherits Rectangle {
                 spacing: 8px;
                 VerticalLayout {
                     horizontal-stretch: 1; spacing: 3px;
-                    Text { text: root.lang-en ? "Current qty" : "Quantité actuelle"; font-size: Palette.fs-md; color: Palette.text2; }
+                    Text { text: @tr("Current qty"); font-size: Palette.fs-md; color: Palette.text2; }
                     Rectangle {
                         height: 40px; border-radius: 8px;
                         border-width: 1px; border-color: Palette.card-border;
@@ -110,7 +109,7 @@ export component ItemModal inherits Rectangle {
                 }
                 VerticalLayout {
                     horizontal-stretch: 1; spacing: 3px;
-                    Text { text: root.lang-en ? "Target" : "Objectif"; font-size: Palette.fs-md; color: Palette.text2; }
+                    Text { text: @tr("Target"); font-size: Palette.fs-md; color: Palette.text2; }
                     Rectangle {
                         height: 40px; border-radius: 8px;
                         border-width: 1px; border-color: Palette.card-border;
@@ -133,11 +132,10 @@ export component ItemModal inherits Rectangle {
             VerticalLayout {
                 spacing: 3px;
                 Text {
-                    text: root.lang-en ? "Kept past its date (empty = general setting)" : "Se garde après la date (vide = réglage général)";
+                    text: @tr("Kept past its date (empty = general setting)");
                     font-size: Palette.fs-md; color: Palette.text2; wrap: word-wrap;
                 }
                 ToleranceInput {
-                    lang-en: root.lang-en;
                     value <=> root.field-tolerance-str;
                     unit  <=> root.field-tolerance-unit;
                 }
@@ -146,8 +144,8 @@ export component ItemModal inherits Rectangle {
             // Actions
             HorizontalLayout {
                 spacing: 8px;
-                ActionBtn { label: root.lang-en ? "Cancel" : "Annuler"; primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
-                ActionBtn { label: root.is-edit ? "OK" : (root.lang-en ? "Add" : "Ajouter"); primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
+                ActionBtn { label: @tr("Cancel"); primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
+                ActionBtn { label: root.is-edit ? "OK" : (@tr("Add")); primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
             }
         }
 
@@ -161,7 +159,6 @@ export component ItemModal inherits Rectangle {
 export component ObjModal inherits Rectangle {
     in-out property <bool>   active: false;
     in property  <string>    item-name;
-    in property  <bool>      lang-en: false;
     in-out property <string> value-str;
     callback confirm;
     callback cancel;
@@ -189,14 +186,14 @@ export component ObjModal inherits Rectangle {
             spacing: 12px;
 
             Text {
-                text: (root.lang-en ? "Target: " : "Objectif: ") + root.item-name;
+                text: (@tr("Target: ")) + root.item-name;
                 font-size: Palette.fs-title - 8px; font-weight: 600;
                 color: Palette.text; horizontal-alignment: center;
             }
 
             VerticalLayout {
                 spacing: 3px;
-                Text { text: root.lang-en ? "New target" : "Nouvel objectif"; font-size: Palette.fs-md; color: Palette.text2; }
+                Text { text: @tr("New target"); font-size: Palette.fs-md; color: Palette.text2; }
                 Rectangle {
                     height: 40px; border-radius: 8px;
                     border-width: 1px; border-color: Palette.card-border;
@@ -218,7 +215,7 @@ export component ObjModal inherits Rectangle {
 
             HorizontalLayout {
                 spacing: 8px;
-                ActionBtn { label: root.lang-en ? "Cancel" : "Annuler"; primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
+                ActionBtn { label: @tr("Cancel"); primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
                 ActionBtn { label: "OK"; primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
             }
         }
@@ -233,7 +230,6 @@ export component ObjModal inherits Rectangle {
 export component CtxMenu inherits Rectangle {
     in-out property <bool> active: false;
     in property  <int>     target-index: -1;
-    in property  <bool>    lang-en: false;
     callback edit-item;
     callback obj-item;
     callback del-item;
@@ -265,7 +261,7 @@ export component CtxMenu inherits Rectangle {
                 HorizontalLayout {
                     padding-left: 14px; spacing: 10px; alignment: center;
                     Text { text: "✏️"; font-size: 14px; }
-                    Text { text: root.lang-en ? "Edit" : "Modifier"; font-size: Palette.fs; color: Palette.text; horizontal-stretch: 1; }
+                    Text { text: @tr("Edit"); font-size: Palette.fs; color: Palette.text; horizontal-stretch: 1; }
                 }
                 r1 := TouchArea { clicked => { root.edit-item(); root.close(); } }
             }
@@ -276,7 +272,7 @@ export component CtxMenu inherits Rectangle {
                 HorizontalLayout {
                     padding-left: 14px; spacing: 10px; alignment: center;
                     Text { text: "🎯"; font-size: 14px; }
-                    Text { text: root.lang-en ? "Target" : "Objectif"; font-size: Palette.fs; color: Palette.text; horizontal-stretch: 1; }
+                    Text { text: @tr("Target"); font-size: Palette.fs; color: Palette.text; horizontal-stretch: 1; }
                 }
                 r2 := TouchArea { clicked => { root.obj-item(); root.close(); } }
             }
@@ -287,7 +283,7 @@ export component CtxMenu inherits Rectangle {
                 HorizontalLayout {
                     padding-left: 14px; spacing: 10px; alignment: center;
                     Text { text: "🗑️"; font-size: 14px; }
-                    Text { text: root.lang-en ? "Delete" : "Supprimer"; font-size: Palette.fs; color: Palette.danger; horizontal-stretch: 1; }
+                    Text { text: @tr("Delete"); font-size: Palette.fs; color: Palette.danger; horizontal-stretch: 1; }
                 }
                 r3 := TouchArea { clicked => { root.del-item(); root.close(); } }
             }
@@ -299,7 +295,6 @@ export component CtxMenu inherits Rectangle {
 export component MealModal inherits Rectangle {
     in-out property <bool>   active: false;
     in-out property <bool>   is-edit: false;
-    in property  <bool>      lang-en: false;
     in-out property <string> field-time;
     in-out property <string> field-label;
     in-out property <string> field-content;
@@ -332,8 +327,8 @@ export component MealModal inherits Rectangle {
             spacing: 10px;
 
             Text {
-                text: root.is-edit ? (root.lang-en ? "Edit Meal" : "Modifier le repas")
-                                   : (root.lang-en ? "New Meal" : "Nouveau repas");
+                text: root.is-edit ? (@tr("Edit Meal"))
+                                   : (@tr("New Meal"));
                 font-size: Palette.fs-title - 8px; font-weight: 600;
                 color: Palette.text; horizontal-alignment: center;
             }
@@ -343,7 +338,7 @@ export component MealModal inherits Rectangle {
                 spacing: 8px;
                 VerticalLayout {
                     spacing: 3px; width: 72px;
-                    Text { text: lang-en ? "Time" : "Heure"; font-size: Palette.fs-md; color: Palette.text2; }
+                    Text { text: @tr("Time"); font-size: Palette.fs-md; color: Palette.text2; }
                     Rectangle {
                         height: 40px; border-radius: 8px;
                         border-width: 1px; border-color: Palette.card-border;
@@ -362,7 +357,7 @@ export component MealModal inherits Rectangle {
                 }
                 VerticalLayout {
                     spacing: 3px; horizontal-stretch: 1;
-                    Text { text: lang-en ? "Title" : "Titre"; font-size: Palette.fs-md; color: Palette.text2; }
+                    Text { text: @tr("Title"); font-size: Palette.fs-md; color: Palette.text2; }
                     Rectangle {
                         height: 40px; border-radius: 8px;
                         border-width: 1px; border-color: Palette.card-border;
@@ -380,7 +375,7 @@ export component MealModal inherits Rectangle {
                         if lbl-ti.text == "" && !lbl-ti.has-focus : HorizontalLayout {
                             padding-left: 8px; alignment: center;
                             Text {
-                                text: lang-en ? "e.g. Breakfast" : "Ex: Petit-déjeuner";
+                                text: @tr("e.g. Breakfast");
                                 font-size: Palette.fs; color: Palette.text3;
                             }
                         }
@@ -391,7 +386,7 @@ export component MealModal inherits Rectangle {
             // Accent color picker
             VerticalLayout {
                 spacing: 4px;
-                Text { text: lang-en ? "Color" : "Couleur"; font-size: Palette.fs-md; color: Palette.text2; }
+                Text { text: @tr("Color"); font-size: Palette.fs-md; color: Palette.text2; }
                 HorizontalLayout {
                     spacing: 8px;
                     for c[i] in root.accent-colors : Rectangle {
@@ -407,7 +402,7 @@ export component MealModal inherits Rectangle {
             // Content
             VerticalLayout {
                 spacing: 3px;
-                Text { text: lang-en ? "Content" : "Contenu"; font-size: Palette.fs-md; color: Palette.text2; }
+                Text { text: @tr("Content"); font-size: Palette.fs-md; color: Palette.text2; }
                 Rectangle {
                     height: 90px; border-radius: 8px;
                     border-width: 1px; border-color: Palette.card-border;
@@ -428,7 +423,7 @@ export component MealModal inherits Rectangle {
 
             // Delete button (edit mode only)
             if root.is-edit : ActionBtn {
-                label: lang-en ? "🗑️ Delete" : "🗑️ Supprimer";
+                label: @tr("🗑️ Delete");
                 primary: false; small: true;
                 clicked => { root.delete(0); } // index handled by Rust via meal_target
             }
@@ -436,8 +431,8 @@ export component MealModal inherits Rectangle {
             // Actions
             HorizontalLayout {
                 spacing: 8px;
-                ActionBtn { label: root.lang-en ? "Cancel" : "Annuler"; primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
-                ActionBtn { label: root.is-edit ? "OK" : (root.lang-en ? "Add" : "Ajouter"); primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
+                ActionBtn { label: @tr("Cancel"); primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
+                ActionBtn { label: root.is-edit ? "OK" : (@tr("Add")); primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
             }
         }
 
@@ -451,7 +446,6 @@ export component MealModal inherits Rectangle {
 export component QtyModal inherits Rectangle {
     in-out property <bool>   active: false;
     in property  <string>    item-name;
-    in property  <bool>      lang-en: false;
     in-out property <string> value-str;
     callback confirm;
     callback cancel;
@@ -478,14 +472,14 @@ export component QtyModal inherits Rectangle {
             spacing: 12px;
 
             Text {
-                text: (root.lang-en ? "Stock: " : "Stock : ") + root.item-name;
+                text: (@tr("Stock: ")) + root.item-name;
                 font-size: Palette.fs-title - 8px; font-weight: 600;
                 color: Palette.text; horizontal-alignment: center;
             }
 
             VerticalLayout {
                 spacing: 3px;
-                Text { text: root.lang-en ? "New quantity" : "Nouvelle quantité"; font-size: Palette.fs-md; color: Palette.text2; }
+                Text { text: @tr("New quantity"); font-size: Palette.fs-md; color: Palette.text2; }
                 Rectangle {
                     height: 40px; border-radius: 8px;
                     border-width: 1px; border-color: Palette.card-border;
@@ -507,7 +501,7 @@ export component QtyModal inherits Rectangle {
 
             HorizontalLayout {
                 spacing: 8px;
-                ActionBtn { label: root.lang-en ? "Cancel" : "Annuler"; primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
+                ActionBtn { label: @tr("Cancel"); primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
                 ActionBtn { label: "OK"; primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
             }
         }

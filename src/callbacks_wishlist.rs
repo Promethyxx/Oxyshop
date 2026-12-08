@@ -23,13 +23,8 @@ pub fn setup(
             }
             let mut st = lock_app(&app);
             if !st.state.wish_add(&name) {
-                let lang = st.lang_en;
                 drop(st);
-                toast(if lang {
-                    "⚠️ Already in the list"
-                } else {
-                    "⚠️ Déjà dans la liste"
-                });
+                toast(&format!("⚠️ {}", t!("already_listed")));
                 return;
             }
             st.save();

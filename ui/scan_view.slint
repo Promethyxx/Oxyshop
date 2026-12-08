@@ -2,7 +2,6 @@ import { Palette } from "palette.slint";
 
 export component ScanView inherits Rectangle {
     in-out property <bool> active: false;
-    in property <bool> lang-en: false;
     in property <bool> busy: false;
     in property <image> preview;
     in property <string> status;
@@ -88,7 +87,7 @@ export component ScanView inherits Rectangle {
                 border-radius: 28px;
                 background: cancel-ta.pressed ? #3a3a3a : #242424;
                 Text {
-                    text: root.lang-en ? "Cancel" : "Annuler";
+                    text: @tr("Cancel");
                     color: #ffffff;
                     font-size: 17px;
                     font-weight: 600;
@@ -101,7 +100,7 @@ export component ScanView inherits Rectangle {
                 border-radius: 28px;
                 background: root.busy ? #3a3a3a : (shoot-ta.pressed ? #3f9f3f : #5cd65c);
                 Text {
-                    text: root.busy ? "…" : (root.lang-en ? "Scan" : "Scanner");
+                    text: root.busy ? "…" : (@tr("Scan"));
                     color: #101010;
                     font-size: 20px;
                     font-weight: 700;

@@ -39,7 +39,6 @@ component Field inherits Rectangle {
 export component LotModal inherits Rectangle {
     in-out property <bool>   active: false;
     in property  <bool>      is-edit: false;
-    in property  <bool>      lang-en: false;
     in property  <bool>      scan-available: false;
     in property  <string>    title;
     in-out property <string> field-qty-str;
@@ -83,23 +82,23 @@ export component LotModal inherits Rectangle {
                 spacing: 8px;
                 VerticalLayout {
                     width: 90px; spacing: 3px;
-                    Text { text: root.lang-en ? "Qty" : "Quantité"; font-size: Palette.fs-md; color: Palette.text2; }
+                    Text { text: @tr("Qty"); font-size: Palette.fs-md; color: Palette.text2; }
                     Field { text <=> root.field-qty-str; input-type: InputType.number; }
                 }
                 VerticalLayout {
                     horizontal-stretch: 1; spacing: 3px;
                     HorizontalLayout {
                         height: 22px; spacing: 8px;
-                        Text { text: root.lang-en ? "Expiry date" : "Date d'échéance"; font-size: Palette.fs-md; color: Palette.text2; vertical-alignment: center; horizontal-stretch: 1; }
+                        Text { text: @tr("Expiry date"); font-size: Palette.fs-md; color: Palette.text2; vertical-alignment: center; horizontal-stretch: 1; }
                         if root.scan-available : Rectangle {
                             width: scan-lbl.preferred-width;
-                            scan-lbl := Text { text: root.lang-en ? "📷 Scan" : "📷 Scanner"; font-size: Palette.fs-md; font-weight: 600; color: Palette.green; vertical-alignment: center; }
+                            scan-lbl := Text { text: @tr("📷 Scan"); font-size: Palette.fs-md; font-weight: 600; color: Palette.green; vertical-alignment: center; }
                             TouchArea { clicked => { root.scan(); } }
                         }
                     }
                     Field {
                         text <=> root.field-date-str;
-                        placeholder: root.lang-en ? "DD.MM.YYYY" : "JJ.MM.AAAA";
+                        placeholder: @tr("DD.MM.YYYY");
                         accepted => { root.confirm(); }
                     }
                 }
@@ -107,29 +106,27 @@ export component LotModal inherits Rectangle {
 
             HorizontalLayout {
                 spacing: 6px;
-                ActionBtn { label: root.lang-en ? "+3 d" : "+3 j"; primary: false; small: true; horizontal-stretch: 1; clicked => { root.quick(0); } }
-                ActionBtn { label: root.lang-en ? "+1 wk" : "+1 sem"; primary: false; small: true; horizontal-stretch: 1; clicked => { root.quick(1); } }
-                ActionBtn { label: root.lang-en ? "+1 mo" : "+1 mois"; primary: false; small: true; horizontal-stretch: 1; clicked => { root.quick(2); } }
+                ActionBtn { label: @tr("+3 d"); primary: false; small: true; horizontal-stretch: 1; clicked => { root.quick(0); } }
+                ActionBtn { label: @tr("+1 wk"); primary: false; small: true; horizontal-stretch: 1; clicked => { root.quick(1); } }
+                ActionBtn { label: @tr("+1 mo"); primary: false; small: true; horizontal-stretch: 1; clicked => { root.quick(2); } }
             }
 
             Text {
-                text: root.lang-en
-                    ? "15.11.2026 · 15.11 · 11.2026 (end of month)"
-                    : "15.11.2026 · 15.11 · 11.2026 (fin de mois)";
+                text: @tr("15.11.2026 · 15.11 · 11.2026 (end of month)");
                 font-size: Palette.fs-xs; color: Palette.text3;
                 wrap: word-wrap;
             }
 
             if root.is-edit : HorizontalLayout {
                 spacing: 8px;
-                ActionBtn { label: root.lang-en ? "− Used up" : "− Retirer"; primary: false; small: true; horizontal-stretch: 1; clicked => { root.retire(); } }
-                ActionBtn { label: root.lang-en ? "🗑️ Delete date" : "🗑️ Supprimer la date"; primary: false; small: true; horizontal-stretch: 1; clicked => { root.delete-lot(); } }
+                ActionBtn { label: @tr("− Used up"); primary: false; small: true; horizontal-stretch: 1; clicked => { root.retire(); } }
+                ActionBtn { label: @tr("🗑️ Delete date"); primary: false; small: true; horizontal-stretch: 1; clicked => { root.delete-lot(); } }
             }
 
             HorizontalLayout {
                 spacing: 8px;
-                ActionBtn { label: root.lang-en ? "Cancel" : "Annuler"; primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
-                ActionBtn { label: root.is-edit ? "OK" : (root.lang-en ? "Add" : "Ajouter"); primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
+                ActionBtn { label: @tr("Cancel"); primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
+                ActionBtn { label: root.is-edit ? "OK" : (@tr("Add")); primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
             }
         }
 
@@ -141,7 +138,6 @@ export component LotModal inherits Rectangle {
 
 export component DatesModal inherits Rectangle {
     in-out property <bool> active: false;
-    in property <bool>     lang-en: false;
     in property <string>   title;
     in property <[ExpiryLotRow]> lots;
     callback add;
@@ -201,8 +197,8 @@ export component DatesModal inherits Rectangle {
 
             HorizontalLayout {
                 spacing: 8px;
-                ActionBtn { label: root.lang-en ? "Close" : "Fermer"; primary: false; horizontal-stretch: 1; clicked => { root.close(); } }
-                ActionBtn { label: root.lang-en ? "+ Date" : "+ Date"; primary: true; horizontal-stretch: 1; clicked => { root.add(); } }
+                ActionBtn { label: @tr("Close"); primary: false; horizontal-stretch: 1; clicked => { root.close(); } }
+                ActionBtn { label: @tr("+ Date"); primary: true; horizontal-stretch: 1; clicked => { root.add(); } }
             }
         }
     }

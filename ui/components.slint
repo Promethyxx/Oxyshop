@@ -84,7 +84,7 @@ export component StatCard inherits Rectangle {
 // ── Search bar ───────────────────────────────────────────────────────────────
 export component SearchBar inherits Rectangle {
     in-out property <string> text <=> ti.text;
-    in property <string> placeholder: "Chercher...";
+    in property <string> placeholder: @tr("Search...");
     callback edited(string);
 
     height: 38px;
@@ -257,7 +257,6 @@ export component RibbonChip inherits Rectangle {
 export component ToleranceInput inherits HorizontalLayout {
     in-out property <string> value <=> ti.text;
     in-out property <int> unit;
-    in property <bool> lang-en;
     in property <string> placeholder;
 
     spacing: 6px;
@@ -281,7 +280,7 @@ export component ToleranceInput inherits HorizontalLayout {
         TouchArea { clicked => { ti.focus(); } }
     }
 
-    for label[i] in [root.lang-en ? "Days" : "Jours", root.lang-en ? "Months" : "Mois", root.lang-en ? "Years" : "Ans"] : Rectangle {
+    for label[i] in [@tr("Days"), @tr("Months"), @tr("Years")] : Rectangle {
         horizontal-stretch: 1;
         height: 34px; border-radius: 8px;
         border-width: 1px;

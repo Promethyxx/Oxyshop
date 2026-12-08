@@ -27,7 +27,6 @@ component Field inherits Rectangle {
 }
 
 export component NextcloudCard inherits Rectangle {
-    in property <bool> lang-en;
     in property <bool> waiting;
     in-out property <string> server;
     in-out property <string> folder;
@@ -48,21 +47,21 @@ export component NextcloudCard inherits Rectangle {
             color: Palette.text3; letter-spacing: 1px;
         }
 
-        Text { text: root.lang-en ? "Server address" : "Adresse du serveur"; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+        Text { text: @tr("Server address"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
         Field { value <=> root.server; placeholder: "cloud.example.com"; }
 
-        Text { text: root.lang-en ? "Folder" : "Dossier"; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+        Text { text: @tr("Folder"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
         Field { value <=> root.folder; placeholder: "Oxyshop"; }
 
         if root.waiting : Text {
-            text: root.lang-en ? "Approve the connection in your browser, then come back here." : "Autorise la connexion dans le navigateur, puis reviens ici.";
+            text: @tr("Approve the connection in your browser, then come back here.");
             font-size: Palette.fs-md - 0.5px; color: Palette.amber; wrap: word-wrap;
         }
 
         HorizontalLayout {
             alignment: start;
             ActionBtn {
-                label: root.waiting ? (root.lang-en ? "Cancel" : "Annuler") : (root.lang-en ? "Sign in" : "Se connecter");
+                label: root.waiting ? (@tr("Cancel")) : (@tr("Sign in"));
                 primary: !root.waiting; small: true; width: 130px;
                 clicked => { root.connect(); }
             }

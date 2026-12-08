@@ -102,7 +102,6 @@ pub fn setup(
                 .copied()
                 .unwrap_or(CATEGORY_COLORS[0]);
             let mut st = lock_app(&app);
-            let lang = st.lang_en;
             let old = st.category_edit.clone();
             let done = if ui.get_cat_modal_is_edit() {
                 st.state.category_update(&old, &name, &icon, color)
@@ -111,11 +110,7 @@ pub fn setup(
             };
             if !done {
                 drop(st);
-                toast(if lang {
-                    "⚠️ This name already exists"
-                } else {
-                    "⚠️ Ce nom existe déjà"
-                });
+                toast(&format!("⚠️ {}", t!("name_exists")));
                 return;
             }
             st.save();
@@ -136,7 +131,6 @@ pub fn setup(
         move |move_to| {
             let Some(ui) = ui_weak.upgrade() else { return };
             let mut st = lock_app(&app);
-            let lang = st.lang_en;
             let name = st.category_edit.clone();
             let dest = Some(move_to.as_str()).filter(|d| !d.is_empty());
             if !st.state.category_delete(&name, dest) {
@@ -145,11 +139,7 @@ pub fn setup(
             st.save();
             drop(st);
             ui.set_cat_modal_active(false);
-            toast(&if lang {
-                format!("🗑️ {name} deleted")
-            } else {
-                format!("🗑️ {name} supprimée")
-            });
+            toast(&format!("🗑️ {}", t!("category_deleted", name = name)));
             rs();
             rc();
         }

@@ -98,7 +98,6 @@ fn setup_stock(
         let toast = toast.clone();
         move || {
             let st = lock_app(&app);
-            let lang = st.lang_en;
 
             // Sur desktop, on laisse l'utilisateur choisir l'emplacement et le
             // nom du fichier via une boîte de dialogue "Enregistrer sous".
@@ -129,7 +128,7 @@ fn setup_stock(
             match result {
                 Ok(path) => toast(&format!(
                     "📤 {} : {}",
-                    if lang { "Exported" } else { "Exporté" },
+                    t!("exported"),
                     path.file_name().map(|n| n.to_string_lossy().to_string())
                         .unwrap_or_else(|| path.to_string_lossy().to_string())
                 )),
@@ -159,13 +158,8 @@ fn setup_stock(
                             st.state = new_state;
                             st.state.migrate();
                             st.save();
-                            let lang = st.lang_en;
                             drop(st);
-                            toast(&format!(
-                                "📥 {} {}",
-                                count,
-                                if lang { "items imported" } else { "articles importés" }
-                            ));
+                            toast(&format!("📥 {}", t!("imported", count = count)));
                             rs();
                             rc();
                         }
@@ -174,7 +168,7 @@ fn setup_stock(
                 }
             }
             #[cfg(target_os = "android")]
-            toast("📥 Utiliser Config > Import");
+            toast(&format!("📥 {}", t!("use_config_import")));
         }
     });
 
@@ -248,9 +242,8 @@ fn setup_stock(
                 let removed = st.state.stock.remove(gi);
                 st.state.expiry_remove(&removed.cat, &removed.name);
                 st.save();
-                let lang = st.lang_en;
                 drop(st);
-                toast(&format!("🗑️ {}{}", name, if lang { " deleted" } else { "" }));
+                toast(&format!("🗑️ {}", t!("deleted", name = name)));
                 rs();
                 rc();
             }
@@ -314,17 +307,16 @@ fn setup_modals(
 
             let mut st = lock_app(&app);
             let gi = st.ctx_target as usize;
-            let lang = st.lang_en;
 
             if is_edit && gi < st.state.stock.len() {
                 let old = st.state.stock[gi].clone();
                 st.state.stock[gi] = data::StockItem { name: name.clone(), cat: cat.clone(), qty, obj, tolerance };
                 st.state.expiry_rename(&old.cat, &old.name, &cat, &name);
                 st.state.expiry_consume(&cat, &name, old.qty - qty);
-                toast(&format!("✓ {} {}", name, if lang { "edited" } else { "modifié" }));
+                toast(&format!("✓ {}", t!("edited", name = name)));
             } else {
                 st.state.stock.push(data::StockItem { name: name.clone(), cat: cat.clone(), qty, obj, tolerance });
-                toast(&format!("✓ {} {}", name, if lang { "added" } else { "ajouté" }));
+                toast(&format!("✓ {}", t!("added", name = name)));
             }
             st.save();
             drop(st);
@@ -360,9 +352,8 @@ fn setup_modals(
             if gi < st.state.stock.len() {
                 st.state.stock[gi].obj = val;
                 st.save();
-                let lang = st.lang_en;
                 drop(st);
-                toast(if lang { "✓ Target updated" } else { "✓ Objectif mis à jour" });
+                toast(&format!("✓ {}", t!("target_updated")));
                 rs();
                 rc();
             }
@@ -414,9 +405,8 @@ fn setup_modals(
                 st.state.stock[gi].qty = val;
                 st.state.expiry_consume(&cat, &name, old_qty - val);
                 st.save();
-                let lang = st.lang_en;
                 drop(st);
-                toast(if lang { "✓ Quantity updated" } else { "✓ Quantité mise à jour" });
+                toast(&format!("✓ {}", t!("quantity_updated")));
                 rs();
                 rc();
             }
@@ -481,9 +471,8 @@ fn setup_courses(
             let mut st = lock_app(&app);
             st.state.checked.clear();
             st.save();
-            let lang = st.lang_en;
             drop(st);
-            toast(if lang { "🔄 Reset" } else { "🔄 Réinitialisé" });
+            toast(&format!("🔄 {}", t!("reset")));
             rc();
         }
     });
@@ -555,7 +544,6 @@ fn setup_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rm: &RefreshFn, toas
             let is_edit = ui.get_meal_modal_is_edit();
 
             let mut st = lock_app(&app);
-            let lang = st.lang_en;
             let entry = data::MealEntry { time, label: label.clone(), accent, content };
             let msg;
             if is_edit {
@@ -563,10 +551,10 @@ fn setup_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rm: &RefreshFn, toas
                 if i < st.state.meals.len() {
                     st.state.meals[i] = entry;
                 }
-                msg = if lang { format!("✓ {} updated", label) } else { format!("✓ {} modifié", label) };
+                msg = format!("✓ {}", t!("edited", name = label));
             } else {
                 st.state.meals.push(entry);
-                msg = if lang { format!("✓ {} added", label) } else { format!("✓ {} ajouté", label) };
+                msg = format!("✓ {}", t!("added", name = label));
             }
             st.save();
             drop(st);
@@ -588,11 +576,10 @@ fn setup_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rm: &RefreshFn, toas
                 let name = st.state.meals[i].label.clone();
                 st.state.meals.remove(i);
                 st.save();
-                let lang = st.lang_en;
                 drop(st);
                 let Some(ui) = ui_weak.upgrade() else { return };
                 ui.set_meal_modal_active(false);
-                let msg = if lang { format!("🗑️ {} deleted", name) } else { format!("🗑️ {} supprimé", name) };
+                let msg = format!("🗑️ {}", t!("deleted", name = name));
                 toast(&msg);
                 rm();
             }

@@ -1,0 +1,351 @@
+msgid ""
+msgstr ""
+"Language: nl\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Delete {}"
+msgstr "{} verwijderen"
+
+msgid "Products in this category: {}. Move them to:"
+msgstr "Producten in deze categorie: {}. Verplaatsen naar:"
+
+msgid "Delete"
+msgstr "Verwijderen"
+
+msgid "Delete category AND products ({})"
+msgstr "Categorie EN producten verwijderen ({})"
+
+msgid "15.11.2026 · 15.11 · 11.2026 (end of month)"
+msgstr "15.11.2026 · 15.11 · 11.2026 (einde maand)"
+
+msgctxt "meal-breakfast"
+msgid "Breakfast"
+msgstr "Ontbijt"
+
+msgctxt "meal-morning"
+msgid "Morning snack"
+msgstr "Tussendoortje"
+
+msgctxt "meal-dejeuner"
+msgid "Lunch"
+msgstr "Lunch"
+
+msgctxt "meal-diner"
+msgid "Lunch"
+msgstr "Lunch"
+
+msgctxt "meal-afternoon"
+msgid "Afternoon snack"
+msgstr "Vieruurtje"
+
+msgctxt "meal-dinner"
+msgid "Dinner"
+msgstr "Avondeten"
+
+msgctxt "meal-evening"
+msgid "Evening"
+msgstr "Avond"
+
+msgid "🏷️  CATEGORIES"
+msgstr "🏷️  CATEGORIEËN"
+
+msgid "+ Add"
+msgstr "+ Nieuw"
+
+msgid "Edit category"
+msgstr "Categorie bewerken"
+
+msgid "New category"
+msgstr "Nieuwe categorie"
+
+msgid "Name"
+msgstr "Naam"
+
+msgid "Icon"
+msgstr "Pictogram"
+
+msgid "Color"
+msgstr "Kleur"
+
+msgid "🗑️ Delete category"
+msgstr "🗑️ Categorie verwijderen"
+
+msgid "Cancel"
+msgstr "Annuleren"
+
+msgid "Move and delete category"
+msgstr "Verplaatsen en categorie verwijderen"
+
+msgid "Days"
+msgstr "Dagen"
+
+msgid "Months"
+msgstr "Maanden"
+
+msgid "Years"
+msgstr "Jaren"
+
+msgid "WebDAV connection for sync"
+msgstr "WebDAV-verbinding voor synchronisatie"
+
+msgid "WebDAV folder URL"
+msgstr "URL van de WebDAV-map"
+
+msgid "Username"
+msgstr "Gebruikersnaam"
+
+msgid "Password (or app password)"
+msgstr "Wachtwoord (of app-wachtwoord)"
+
+msgid "Save"
+msgstr "Opslaan"
+
+msgid "Test"
+msgstr "Testen"
+
+msgid "Clear"
+msgstr "Wissen"
+
+msgid "☁️  WEBDAV 2 (OPTIONAL BACKUP)"
+msgstr "☁️  WEBDAV 2 (OPTIONELE BACK-UP)"
+
+msgid "💾  BACKUP"
+msgstr "💾  BACK-UP"
+
+msgid "Local backup"
+msgstr "Lokale back-up"
+
+msgid "WebDAV backup"
+msgstr "WebDAV-back-up"
+
+msgid "Data folder"
+msgstr "Gegevensmap"
+
+msgid "Backups → "
+msgstr "Back-ups → "
+
+msgid "Remove expired from stock"
+msgstr "Verlopen uit voorraad halen"
+
+msgid "General tolerance after the date"
+msgstr "Algemene marge na de datum"
+
+msgid "Expiry reminder"
+msgstr "Houdbaarheidsmelding"
+
+msgid "Days before"
+msgstr "Dagen van tevoren"
+
+msgid "Time"
+msgstr "Tijd"
+
+msgid "🗂️  TABS"
+msgstr "🗂️  TABBLADEN"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Stock"
+msgstr "Voorraad"
+
+msgid "Shopping"
+msgstr "Boodschappen"
+
+msgid "Wishlist"
+msgstr "Wensen"
+
+msgid "💾  MANUAL IMPORT / EXPORT"
+msgstr "💾  HANDMATIG IMPORT / EXPORT"
+
+msgid "📤 Export"
+msgstr "📤 Export"
+
+msgid "📂 Browse..."
+msgstr "📂 Bladeren..."
+
+msgid "Check = purchased (auto stock +qty)"
+msgstr "Afvinken = gekocht (voorraad +aantal)"
+
+msgid "TO BUY"
+msgstr "TE KOPEN"
+
+msgid "DONE"
+msgstr "KLAAR"
+
+msgid "LEFT"
+msgstr "RESTEREND"
+
+msgid "Search..."
+msgstr "Zoeken..."
+
+msgid "All done!"
+msgstr "Alles in huis!"
+
+msgid "Qty"
+msgstr "Aantal"
+
+msgid "Expiry date"
+msgstr "Houdbaarheidsdatum"
+
+msgid "📷 Scan"
+msgstr "📷 Scannen"
+
+msgid "DD.MM.YYYY"
+msgstr "DD.MM.JJJJ"
+
+msgid "+3 d"
+msgstr "+3 d"
+
+msgid "+1 wk"
+msgstr "+1 wk"
+
+msgid "+1 mo"
+msgstr "+1 mnd"
+
+msgid "− Used up"
+msgstr "− Opgebruikt"
+
+msgid "🗑️ Delete date"
+msgstr "🗑️ Datum wissen"
+
+msgid "Add"
+msgstr "Toevoegen"
+
+msgid "Close"
+msgstr "Sluiten"
+
+msgid "+ Date"
+msgstr "+ Datum"
+
+msgid "Today's Meals"
+msgstr "Maaltijden vandaag"
+
+msgid "Reference nutrition plan"
+msgstr "Referentie-voedingsplan"
+
+msgid "Edit"
+msgstr "Bewerken"
+
+msgid "New Item"
+msgstr "Nieuw product"
+
+msgid "e.g. Milk"
+msgstr "Bijv. Melk"
+
+msgid "Category"
+msgstr "Categorie"
+
+msgid "Current qty"
+msgstr "Huidig aantal"
+
+msgid "Target"
+msgstr "Doel"
+
+msgid "Kept past its date (empty = general setting)"
+msgstr "Houdbaar na de datum (leeg = algemeen)"
+
+msgid "Target: "
+msgstr "Doel: "
+
+msgid "New target"
+msgstr "Nieuw doel"
+
+msgid "Edit Meal"
+msgstr "Maaltijd bewerken"
+
+msgid "New Meal"
+msgstr "Nieuwe maaltijd"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "e.g. Breakfast"
+msgstr "Bijv. Ontbijt"
+
+msgid "Content"
+msgstr "Inhoud"
+
+msgid "🗑️ Delete"
+msgstr "🗑️ Verwijderen"
+
+msgid "Stock: "
+msgstr "Voorraad: "
+
+msgid "New quantity"
+msgstr "Nieuw aantal"
+
+msgid "Server address"
+msgstr "Serveradres"
+
+msgid "Folder"
+msgstr "Map"
+
+msgid "Approve the connection in your browser, then come back here."
+msgstr "Keur de verbinding goed in je browser en kom hier terug."
+
+msgid "Sign in"
+msgstr "Aanmelden"
+
+msgid "Scan"
+msgstr "Scannen"
+
+msgid "missing "
+msgstr "tekort "
+
+msgid "My Stock"
+msgstr "Mijn voorraad"
+
+msgid "Tap = date · Long press = edit · Tap target = change"
+msgstr "Tik = datum · Lang = bewerken · Doel = wijzigen"
+
+msgid "ITEMS"
+msgstr "PRODUCTEN"
+
+msgid "LOW"
+msgstr "LAAG"
+
+msgid "MISSING"
+msgstr "OP"
+
+msgid "Search item..."
+msgstr "Product zoeken..."
+
+msgid "No dated product"
+msgstr "Geen product met datum"
+
+msgid "Tap a wish once bought"
+msgstr "Tik op een wens na aankoop"
+
+msgid "New wish..."
+msgstr "Nieuwe wens..."
+
+msgid "Nothing yet"
+msgstr "Nog niets"
+
+msgid "Bought → add to stock"
+msgstr "Gekocht → naar voorraad"
+
+msgid "Remove from the list"
+msgstr "Van de lijst halen"
+
+msgid "Category:"
+msgstr "Categorie:"
+
+msgid "Config"
+msgstr "Opties"
+
+msgid "Configuration"
+msgstr "Instellingen"
+
+msgid "⏳  EXPIRY"
+msgstr "⏳  HOUDBAARHEID"
+
+msgid "🔔  NOTIFICATIONS"
+msgstr "🔔  MELDINGEN"
+
+msgid "🌐  LANGUAGE"
+msgstr "🌐  TAAL"
+
+msgid "Automatic"
+msgstr "Automatisch"

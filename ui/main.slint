@@ -29,8 +29,9 @@ export component AppWindow inherits Window {
     in-out property <bool> dark-mode <=> Palette.dark;
 
     // ── Language ───────────────────────────────────────────────────────────
-    in-out property <bool> lang-en: false;
-    callback lang-toggle;
+    in property <[string]> language-names;
+    in-out property <int>  language-index;
+    callback set-language(int);
 
     // ── Version ────────────────────────────────────────────────────────────
     in property <string> app-version;
@@ -276,20 +277,6 @@ export component AppWindow inherits Window {
                 Rectangle { horizontal-stretch: 1; }
                 IconBtn { label: "A−"; clicked => { Palette.font-scale = max(Palette.font-scale - 2px, -4px); } }
                 IconBtn { label: "A+"; clicked => { Palette.font-scale = min(Palette.font-scale + 2px,  6px); } }
-                Rectangle {
-                    width: 34px; height: 34px; border-radius: 17px;
-                    border-width: 1px;
-                    border-color: root.lang-en ? Palette.gold : Palette.card-border;
-                    background: lang-ta.pressed ? Palette.card : transparent;
-                    Text {
-                        text: root.lang-en ? "FR" : "EN";
-                        font-size: Palette.fs-xs + 0.5px; font-weight: 700;
-                        color: root.lang-en ? Palette.gold : Palette.text2;
-                        horizontal-alignment: center; vertical-alignment: center;
-                    }
-                    lang-ta := TouchArea { clicked => { root.lang-toggle(); } }
-                    animate background { duration: 150ms; }
-                }
                 IconBtn { label: Palette.dark ? "🌙" : "☀️"; clicked => { Palette.dark = !Palette.dark; } }
             }
         }
@@ -301,7 +288,6 @@ export component AppWindow inherits Window {
 
             if current-tab == Tab.Menu : MenuView {
                 meals: root.meals;
-                lang-en: root.lang-en;
                 meal-add => { root.meal-add(); }
                 meal-edit-open(i) => { root.meal-edit-open(i); }
             }
@@ -312,7 +298,6 @@ export component AppWindow inherits Window {
                 stat-low:   root.stat-low;
                 stat-empty: root.stat-empty;
                 categories: root.categories;
-                lang-en:    root.lang-en;
                 search-text <=> root.stock-search;
                 dated:      root.stock-dated;
                 sort   <=> root.stock-sort;
@@ -337,7 +322,6 @@ export component AppWindow inherits Window {
                 stat-remaining: root.course-remaining;
                 categories:     root.course-cats;
                 is-empty:       root.courses-empty;
-                lang-en:        root.lang-en;
                 search-text <=> root.course-search;
                 search-changed(t)  => { root.course-search-changed(t); }
                 toggle-course(i,c) => { root.course-toggle(i, c); }
@@ -346,13 +330,15 @@ export component AppWindow inherits Window {
 
             if current-tab == Tab.Wishlist : WishlistView {
                 wishes:    root.wishes;
-                lang-en:   root.lang-en;
                 input <=>  root.wish-input;
                 add        => { root.wish-add(); }
                 open(n)    => { root.wish-open(n); }
             }
 
             if current-tab == Tab.Config : ConfigView {
+                language-names:      root.language-names;
+                language-index:      root.language-index;
+                set-language(i)      => { root.set-language(i); }
                 dav-url      <=> root.cfg-url;
                 dav-user     <=> root.cfg-user;
                 dav-pass     <=> root.cfg-pass;
@@ -360,7 +346,6 @@ export component AppWindow inherits Window {
                 dav2-user    <=> root.cfg2-user;
                 dav2-pass    <=> root.cfg2-pass;
                 dav2-enabled <=> root.cfg2-enabled;
-                lang-en:         root.lang-en;
                 backup-local     <=> root.cfg-backup-local;
                 backup-webdav    <=> root.cfg-backup-webdav;
                 tab-menu         <=> root.cfg-tab-menu;
@@ -421,7 +406,7 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         alignment: center; spacing: 3px;
                         Text { text: "≡"; font-size: 20px; color: current-tab == Tab.Menu ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: "Menu"; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Menu ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: @tr("Menu"); font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Menu ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.current-tab = Tab.Menu; } }
                 }
@@ -435,7 +420,7 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         alignment: center; spacing: 3px;
                         Text { text: "⬡"; font-size: 20px; color: current-tab == Tab.Stock ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: "Stock"; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Stock ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: @tr("Stock"); font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Stock ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.current-tab = Tab.Stock; } }
                 }
@@ -449,7 +434,7 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         alignment: center; spacing: 3px;
                         Text { text: "🛒"; font-size: 20px; color: current-tab == Tab.Courses ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: root.lang-en ? "Shopping" : "Courses"; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Courses ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: @tr("Shopping"); font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Courses ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.current-tab = Tab.Courses; } }
                 }
@@ -463,7 +448,7 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         alignment: center; spacing: 3px;
                         Text { text: "♡"; font-size: 20px; color: current-tab == Tab.Wishlist ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: root.lang-en ? "Wishlist" : "Envies"; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Wishlist ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: @tr("Wishlist"); font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Wishlist ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.current-tab = Tab.Wishlist; } }
                 }
@@ -477,7 +462,7 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         alignment: center; spacing: 3px;
                         Text { text: "⚙"; font-size: 20px; color: current-tab == Tab.Config ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: "Config"; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Config ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: @tr("Config"); font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Config ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.current-tab = Tab.Config; } }
                 }
@@ -490,7 +475,6 @@ export component AppWindow inherits Window {
         x: 0; y: 0; width: root.width; height: root.height;
         active <=> root.item-modal-active;
         is-edit: root.item-modal-is-edit;
-        lang-en: root.lang-en;
         field-name    <=> root.item-modal-name;
         field-cat     <=> root.item-modal-cat;
         categories:       root.cat-rows;
@@ -507,7 +491,6 @@ export component AppWindow inherits Window {
         active     <=> root.cat-modal-active;
         deleting   <=> root.cat-modal-deleting;
         is-edit:       root.cat-modal-is-edit;
-        lang-en:       root.lang-en;
         original:      root.cat-modal-original;
         count:         root.cat-modal-count;
         categories:    root.cat-rows;
@@ -525,7 +508,6 @@ export component AppWindow inherits Window {
     WishModal {
         x: 0; y: 0; width: root.width; height: root.height;
         active   <=> root.wish-modal-active;
-        lang-en:     root.lang-en;
         name:        root.wish-modal-name;
         categories:  root.cat-rows;
         cancel       => { root.wish-cancel(); }
@@ -537,7 +519,6 @@ export component AppWindow inherits Window {
         x: 0; y: 0; width: root.width; height: root.height;
         active    <=> root.obj-modal-active;
         item-name:    root.obj-modal-item-name;
-        lang-en:      root.lang-en;
         value-str <=> root.obj-modal-value-str;
         confirm => { root.obj-modal-confirm(); }
         cancel  => { root.obj-modal-cancel(); }
@@ -547,7 +528,6 @@ export component AppWindow inherits Window {
         x: 0; y: 0; width: root.width; height: root.height;
         active    <=> root.qty-modal-active;
         item-name:    root.qty-modal-item-name;
-        lang-en:      root.lang-en;
         value-str <=> root.qty-modal-value-str;
         confirm => { root.qty-modal-confirm(); }
         cancel  => { root.qty-modal-cancel(); }
@@ -557,7 +537,6 @@ export component AppWindow inherits Window {
         x: 0; y: 0; width: root.width; height: root.height;
         active       <=> root.ctx-active;
         target-index:    root.ctx-target;
-        lang-en:         root.lang-en;
         edit-item => { root.ctx-edit(); }
         obj-item  => { root.ctx-obj(); }
         del-item  => { root.ctx-delete(); }
@@ -568,7 +547,6 @@ export component AppWindow inherits Window {
         x: 0; y: 0; width: root.width; height: root.height;
         active        <=> root.meal-modal-active;
         is-edit       <=> root.meal-modal-is-edit;
-        lang-en:          root.lang-en;
         field-time    <=> root.meal-modal-time;
         field-label   <=> root.meal-modal-label;
         field-content <=> root.meal-modal-content;
@@ -581,7 +559,6 @@ export component AppWindow inherits Window {
     DatesModal {
         x: 0; y: 0; width: root.width; height: root.height;
         active <=> root.dates-active;
-        lang-en:   root.lang-en;
         title:     root.dates-title;
         lots:      root.dates-lots;
         add     => { root.dates-add(); }
@@ -593,7 +570,6 @@ export component AppWindow inherits Window {
         x: 0; y: 0; width: root.width; height: root.height;
         active         <=> root.lot-modal-active;
         is-edit:           root.lot-modal-is-edit;
-        lang-en:           root.lang-en;
         scan-available:    root.scan-available;
         title:             root.lot-modal-title;
         field-qty-str  <=> root.lot-modal-qty-str;
@@ -609,7 +585,6 @@ export component AppWindow inherits Window {
     ScanView {
         x: 0; y: 0; width: root.width; height: root.height;
         active    <=> root.scan-active;
-        lang-en:      root.lang-en;
         busy:         root.scan-busy;
         preview:      root.scan-preview;
         status:       root.scan-status;

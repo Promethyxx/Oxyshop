@@ -58,7 +58,6 @@ export component CategoryPicker inherits Rectangle {
 
 export component CategoryCard inherits Rectangle {
     in property <[CatRow]> categories;
-    in property <bool> lang-en;
     callback add;
     callback edit(string);
 
@@ -72,7 +71,7 @@ export component CategoryCard inherits Rectangle {
         padding: 14px; spacing: 6px;
 
         Text {
-            text: root.lang-en ? "🏷️  CATEGORIES" : "🏷️  CATÉGORIES";
+            text: @tr("🏷️  CATEGORIES");
             font-size: Palette.fs-xs + 0.5px; font-weight: 600;
             color: Palette.text3; letter-spacing: 1px;
         }
@@ -101,7 +100,7 @@ export component CategoryCard inherits Rectangle {
 
         HorizontalLayout {
             alignment: start;
-            ActionBtn { label: root.lang-en ? "+ Add" : "+ Ajouter"; primary: true; small: true; width: 100px; clicked => { root.add(); } }
+            ActionBtn { label: @tr("+ Add"); primary: true; small: true; width: 100px; clicked => { root.add(); } }
         }
     }
 }
@@ -110,7 +109,6 @@ export component CategoryModal inherits Rectangle {
     in-out property <bool>   active: false;
     in-out property <bool>   deleting: false;
     in property <bool>       is-edit;
-    in property <bool>       lang-en;
     in property <string>     original;
     in property <int>        count;
     in property <[CatRow]>   categories;
@@ -154,9 +152,9 @@ export component CategoryModal inherits Rectangle {
                 spacing: 12px;
 
                 Text {
-                    text: root.deleting ? (root.lang-en ? "Delete " : "Supprimer ") + root.original
-                        : root.is-edit ? (root.lang-en ? "Edit category" : "Modifier la catégorie")
-                        : (root.lang-en ? "New category" : "Nouvelle catégorie");
+                    text: root.deleting ? @tr("Delete {}", root.original)
+                        : root.is-edit ? (@tr("Edit category"))
+                        : (@tr("New category"));
                     font-size: Palette.fs-title - 8px; font-weight: 600;
                     color: Palette.text; horizontal-alignment: center; wrap: word-wrap;
                 }
@@ -166,7 +164,7 @@ export component CategoryModal inherits Rectangle {
 
                     VerticalLayout {
                         spacing: 3px;
-                        Text { text: root.lang-en ? "Name" : "Nom"; font-size: Palette.fs-md; color: Palette.text2; }
+                        Text { text: @tr("Name"); font-size: Palette.fs-md; color: Palette.text2; }
                         Rectangle {
                             height: 40px; border-radius: 8px;
                             border-width: 1px; border-color: Palette.card-border;
@@ -187,7 +185,7 @@ export component CategoryModal inherits Rectangle {
 
                     VerticalLayout {
                         spacing: 3px;
-                        Text { text: root.lang-en ? "Icon" : "Icône"; font-size: Palette.fs-md; color: Palette.text2; }
+                        Text { text: @tr("Icon"); font-size: Palette.fs-md; color: Palette.text2; }
                         Rectangle {
                             property <int> columns: max(1, floor((self.width + 4px) / 44px));
                             height: ceil(root.icons.length / columns) * 44px - 4px;
@@ -207,7 +205,7 @@ export component CategoryModal inherits Rectangle {
 
                     VerticalLayout {
                         spacing: 3px;
-                        Text { text: root.lang-en ? "Color" : "Couleur"; font-size: Palette.fs-md; color: Palette.text2; }
+                        Text { text: @tr("Color"); font-size: Palette.fs-md; color: Palette.text2; }
                         HorizontalLayout {
                             spacing: 8px; alignment: start;
                             for c[i] in root.colors : Rectangle {
@@ -221,13 +219,13 @@ export component CategoryModal inherits Rectangle {
                     }
 
                     if root.is-edit && root.categories.length > 1 : ActionBtn {
-                        label: root.lang-en ? "🗑️ Delete category" : "🗑️ Supprimer la catégorie";
+                        label: @tr("🗑️ Delete category");
                         clicked => { root.deleting = true; }
                     }
 
                     HorizontalLayout {
                         spacing: 8px;
-                        ActionBtn { label: root.lang-en ? "Cancel" : "Annuler"; horizontal-stretch: 1; clicked => { root.cancel(); } }
+                        ActionBtn { label: @tr("Cancel"); horizontal-stretch: 1; clicked => { root.cancel(); } }
                         ActionBtn { label: "OK"; primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
                     }
                 }
@@ -236,9 +234,7 @@ export component CategoryModal inherits Rectangle {
                     spacing: 12px;
 
                     if root.count > 0 : Text {
-                        text: root.lang-en
-                            ? "Products in this category: " + root.count + ". Move them to:"
-                            : "Articles dans cette catégorie : " + root.count + ". Les déplacer vers :";
+                        text: @tr("Products in this category: {}. Move them to:", root.count);
                         font-size: Palette.fs-md; color: Palette.text2; wrap: word-wrap;
                     }
                     if root.count > 0 : CategoryPicker {
@@ -247,7 +243,7 @@ export component CategoryModal inherits Rectangle {
                         picked(name) => { root.move-to = name; }
                     }
                     if root.count > 0 : ActionBtn {
-                        label: root.lang-en ? "Move and delete category" : "Déplacer et supprimer la catégorie";
+                        label: @tr("Move and delete category");
                         primary: root.move-to != "";
                         opacity: root.move-to != "" ? 1 : 0.4;
                         clicked => { if root.move-to != "" { root.delete(root.move-to); } }
@@ -257,16 +253,15 @@ export component CategoryModal inherits Rectangle {
                         height: 40px; border-radius: 10px;
                         background: del-ta.pressed ? Palette.red : Palette.danger;
                         Text {
-                            text: root.count == 0 ? (root.lang-en ? "Delete" : "Supprimer")
-                                : root.lang-en ? "Delete category AND products (" + root.count + ")"
-                                : "Supprimer catégorie ET articles (" + root.count + ")";
+                            text: root.count == 0 ? @tr("Delete")
+                                : @tr("Delete category AND products ({})", root.count);
                             font-size: Palette.fs; font-weight: 600; color: #1a1a1a;
                             horizontal-alignment: center; vertical-alignment: center;
                         }
                         del-ta := TouchArea { clicked => { root.delete(""); } }
                     }
 
-                    ActionBtn { label: root.lang-en ? "Cancel" : "Annuler"; clicked => { root.deleting = false; } }
+                    ActionBtn { label: @tr("Cancel"); clicked => { root.deleting = false; } }
                 }
             }
         }

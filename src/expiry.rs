@@ -125,17 +125,14 @@ pub fn lot_status(days: Option<i64>) -> i32 {
     }
 }
 
-pub fn rel_text(days: i64, en: bool) -> String {
-    match (days, en) {
-        (d, false) if d < 0 => format!("expiré depuis {} j", -d),
-        (d, true) if d < 0 => format!("expired {}d ago", -d),
-        (0, false) => "aujourd'hui".to_string(),
-        (0, true) => "today".to_string(),
-        (1, false) => "demain".to_string(),
-        (1, true) => "tomorrow".to_string(),
-        (d, false) => format!("dans {} j", d),
-        (d, true) => format!("in {}d", d),
+pub fn rel_text(days: i64, locale: &str) -> String {
+    match days {
+        d if d < 0 => t!("expired_ago", locale = locale, count = -d),
+        0 => t!("today", locale = locale),
+        1 => t!("tomorrow", locale = locale),
+        d => t!("in_days", locale = locale, count = d),
     }
+    .into_owned()
 }
 
 impl AppState {

@@ -81,7 +81,7 @@ fn snapshot(app: &App) -> Snapshot {
         app.config.notify_enabled,
         app.config.notify_days,
         app.config.notify_hour,
-        app.lang_en,
+        &rust_i18n::locale(),
     )
 }
 

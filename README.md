@@ -7,6 +7,11 @@
 ## Languages supported
 - English
 - French
+- German
+- Spanish
+- Italian
+- Dutch
+- Portuguese
 ---
 ## Platforms
 | Oxyshop | |

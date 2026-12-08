@@ -17,7 +17,6 @@ pub struct App {
     pub category_edit: String,
     pub expiry_edit_key: String,
     pub expiry_edit_lot: i32,
-    pub lang_en: bool,
 }
 
 impl App {
@@ -35,11 +34,7 @@ impl App {
         if self.dav_ok {
             "☁️ WebDAV".into()
         } else if self.config.is_complete() || self.config.has_dav2() {
-            if self.lang_en {
-                "⚠️ Disconnected".into()
-            } else {
-                "⚠️ Déconnecté".into()
-            }
+            format!("⚠️ {}", t!("disconnected")).into()
         } else {
             "💾 Local".into()
         }
@@ -186,7 +181,7 @@ pub fn make_cat_rows(state: &AppState) -> ModelRc<CatRow> {
 }
 
 /// Products having a date, across all categories, ordered by their first expiry.
-pub fn make_dated(state: &AppState, search: &str, desc: bool, lang_en: bool) -> ModelRc<StockItem> {
+pub fn make_dated(state: &AppState, search: &str, desc: bool) -> ModelRc<StockItem> {
     let today = expiry::today();
     let q = search.to_lowercase();
     let mut rows: Vec<(jiff::civil::Date, String, StockItem)> = Vec::new();
@@ -212,7 +207,7 @@ pub fn make_dated(state: &AppState, search: &str, desc: bool, lang_en: bool) -> 
                 qty: item.qty,
                 obj: item.obj,
                 global_index: gi as i32,
-                expiry_text: format!("{} · {}", expiry::to_display(first), expiry::rel_text(days, lang_en)).into(),
+                expiry_text: format!("{} · {}", expiry::to_display(first), expiry::rel_text(days, &rust_i18n::locale())).into(),
                 expiry_status: expiry::lot_status(Some(days)),
             },
         ));
@@ -224,7 +219,7 @@ pub fn make_dated(state: &AppState, search: &str, desc: bool, lang_en: bool) -> 
     ModelRc::new(VecModel::from(rows.into_iter().map(|(_, _, r)| r).collect::<Vec<_>>()))
 }
 
-pub fn make_lots(state: &AppState, cat: &str, name: &str, lang_en: bool) -> ModelRc<ExpiryLotRow> {
+pub fn make_lots(state: &AppState, cat: &str, name: &str) -> ModelRc<ExpiryLotRow> {
     let today = expiry::today();
     let mut rows: Vec<(jiff::civil::Date, ExpiryLotRow)> = Vec::new();
     if let Some(i) = state.expiry_find(cat, name) {
@@ -239,7 +234,7 @@ pub fn make_lots(state: &AppState, cat: &str, name: &str, lang_en: bool) -> Mode
                     lot_index: li as i32,
                     qty: lot.qty,
                     date_text: expiry::to_display(date).into(),
-                    rel_text: expiry::rel_text(days, lang_en).into(),
+                    rel_text: expiry::rel_text(days, &rust_i18n::locale()).into(),
                     status: expiry::lot_status(Some(days)),
                 },
             ));

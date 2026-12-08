@@ -160,6 +160,8 @@ pub struct DavConfig {
     pub notify_hour: i32,
     #[serde(default)]
     pub auto_remove_expired: bool,
+    #[serde(default)]
+    pub language: String,
 }
 
 impl Default for DavConfig {
@@ -183,6 +185,7 @@ impl Default for DavConfig {
             notify_days: default_notify_days(),
             notify_hour: default_notify_hour(),
             auto_remove_expired: false,
+            language: String::new(),
         }
     }
 }
@@ -291,15 +294,12 @@ pub fn clear_config() -> std::io::Result<()> {
 pub fn validate_dav_url(raw: &str) -> Result<Url, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
-        return Err("URL WebDAV vide".to_string());
+        return Err(t!("url_empty").into_owned());
     }
     let url = Url::parse(trimmed).map_err(|e| format!("URL invalide : {}", e))?;
     match url.scheme() {
         "http" | "https" => Ok(url),
-        other => Err(format!(
-            "URL invalide : schéma '{}' non autorisé (http/https requis)",
-            other
-        )),
+        other => Err(t!("bad_scheme", scheme = other).into_owned()),
     }
 }
 
@@ -445,7 +445,7 @@ pub fn dav_load(cfg: &DavConfig) -> Result<AppState, String> {
         if dav2_ok { sources.push((cfg.file_url2(), cfg.user2.clone(), cfg.pass2.clone())); }
     }
 
-    let mut last_err = String::from("aucune source WebDAV valide configurée");
+    let mut last_err = t!("no_source").into_owned();
     for (url, user, pass) in &sources {
         let resp = match client.get(url).basic_auth(user, Some(pass)).send() {
             Ok(r) => r, Err(e) => { last_err = format!("{} — {}", url, e); continue; }
@@ -515,7 +515,7 @@ pub fn dav_test(cfg: &DavConfig) -> Result<(), String> {
 }
 
 pub fn dav_test2(cfg: &DavConfig) -> Result<(), String> {
-    if !cfg.has_dav2() { return Err("WebDAV2 non configuré".into()); }
+    if !cfg.has_dav2() { return Err(t!("dav2_missing").into_owned()); }
     validate_dav_url(&cfg.url2)?;
     let client = make_client()?;
     let resp = client.head(&cfg.file_url2())

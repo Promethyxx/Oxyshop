@@ -81,7 +81,6 @@ fn apply(ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected, refresh: &
     }
     st.dav_ok = true;
     st.save();
-    let lang = st.lang_en;
     ui.set_cfg_url(st.config.url.clone().into());
     ui.set_cfg_user(st.config.user.clone().into());
     ui.set_cfg_pass(st.config.pass.clone().into());
@@ -89,12 +88,8 @@ fn apply(ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected, refresh: &
     for f in &refresh.all {
         f();
     }
-    (refresh.toast)(match (loaded, lang) {
-        (true, false) => "✅ Connecté, données du cloud chargées",
-        (true, true) => "✅ Connected, cloud data loaded",
-        (false, false) => "✅ Connecté, données envoyées",
-        (false, true) => "✅ Connected, data uploaded",
-    });
+    let message = if loaded { t!("connected_loaded") } else { t!("connected_uploaded") };
+    (refresh.toast)(&format!("✅ {message}"));
 }
 
 pub fn setup(
@@ -124,9 +119,8 @@ pub fn setup(
                 ui.set_nc_waiting(false);
                 return;
             }
-            let lang = lock_app(&app).lang_en;
             let Some(server) = nextcloud::normalize_server(&ui.get_nc_server()) else {
-                (refresh.toast)(if lang { "⚠️ Invalid server address" } else { "⚠️ Adresse du serveur invalide" });
+                (refresh.toast)(&format!("⚠️ {}", t!("invalid_server")));
                 return;
             };
             let folder = ui.get_nc_folder().trim().trim_matches('/').to_string();

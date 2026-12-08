@@ -21,7 +21,8 @@ pub struct Snapshot {
     pub enabled: bool,
     pub days: i32,
     pub hour: i32,
-    pub en: bool,
+    #[serde(default)]
+    pub lang: String,
     pub entries: Vec<Entry>,
 }
 
@@ -31,7 +32,7 @@ pub struct Message {
 }
 
 impl Snapshot {
-    pub fn new(state: &AppState, enabled: bool, days: i32, hour: i32, en: bool) -> Self {
+    pub fn new(state: &AppState, enabled: bool, days: i32, hour: i32, lang: &str) -> Self {
         let entries = state
             .expiry
             .iter()
@@ -46,7 +47,7 @@ impl Snapshot {
                 Some(Entry { name: e.name.clone(), date: to_iso(date) })
             })
             .collect();
-        Self { enabled, days, hour, en, entries }
+        Self { enabled, days, hour, lang: lang.to_string(), entries }
     }
 
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
@@ -62,7 +63,7 @@ impl Snapshot {
     pub fn test_message(&self, today: Date) -> Message {
         self.message(today).unwrap_or_else(|| Message {
             title: "Oxyshop".to_string(),
-            body: if self.en { "Nothing to report" } else { "Rien à signaler" }.to_string(),
+            body: t!("nothing_to_report", locale = &self.lang).into_owned(),
         })
     }
 
@@ -77,16 +78,15 @@ impl Snapshot {
             return None;
         }
         due.sort();
-        let title = match (due.len(), self.en) {
-            (1, false) => "1 produit à vérifier".to_string(),
-            (1, true) => "1 product to check".to_string(),
-            (n, false) => format!("{n} produits à vérifier"),
-            (n, true) => format!("{n} products to check"),
-        };
+        let title = match due.len() {
+            1 => t!("check_one", locale = &self.lang),
+            n => t!("check_many", locale = &self.lang, count = n),
+        }
+        .into_owned();
         let mut lines: Vec<String> = due
             .iter()
             .take(MAX_LINES)
-            .map(|(d, name)| format!("{name} : {}", rel_text(*d, self.en)))
+            .map(|(d, name)| format!("{name} : {}", rel_text(*d, &self.lang)))
             .collect();
         if due.len() > MAX_LINES {
             lines.push(format!("+{}", due.len() - MAX_LINES));
@@ -146,7 +146,7 @@ mod tests {
             }],
             ..AppState::default()
         };
-        let snapshot = Snapshot::new(&state, true, 7, 9, false);
+        let snapshot = Snapshot::new(&state, true, 7, 9, "fr");
         assert_eq!(snapshot.entries[0].date, "2027-02-07");
         assert!(snapshot.message(from_iso("2027-01-30").unwrap()).is_none());
         assert!(snapshot.message(from_iso("2027-01-31").unwrap()).is_some());

@@ -1,6 +1,7 @@
 //! Callbacks Slint pour la configuration (WebDAV 1/2, backup, export/import
 //! des données depuis l'écran Config, langue, fermeture de l'application).
 
+use crate::language;
 use crate::state::{lock_app, App};
 use crate::storage::{
     backup_on_exit, clear_config, dav_test, dav_test2, import_json, save_config as save_cfg,
@@ -22,21 +23,28 @@ pub fn setup(
 ) {
     // ── Thème / langue ───────────────────────────────────────────────────
 
-    ui.on_lang_toggle({
+    ui.on_set_language({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rs = rs.clone();
-        move || {
+        let rc = rc.clone();
+        let rsync = rsync.clone();
+        move |index| {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let new_lang = !ui.get_lang_en();
-            ui.set_lang_en(new_lang);
             {
                 let mut st = lock_app(&app);
-                st.lang_en = new_lang;
+                st.config.language = language::code(index).to_string();
+                if let Err(e) = save_cfg(&st.config) {
+                    eprintln!("Écriture config échouée : {e}");
+                }
+                language::apply(&st.config.language);
                 #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::write_snapshot(&st);
             }
+            ui.set_language_index(index);
             rs();
+            rc();
+            rsync();
         }
     });
 
@@ -49,7 +57,6 @@ pub fn setup(
         let toast = toast.clone();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let lang;
             {
                 let mut st = lock_app(&app);
                 st.config.url = ui.get_cfg_url().to_string();
@@ -58,9 +65,8 @@ pub fn setup(
                 if let Err(e) = save_cfg(&st.config) {
                     eprintln!("Écriture config échouée : {e}");
                 }
-                lang = st.lang_en;
             }
-            toast(if lang { "✅ Config saved" } else { "✅ Config sauvée" });
+            toast(&format!("✅ {}", t!("config_saved")));
             rsync();
         }
     });
@@ -81,12 +87,9 @@ pub fn setup(
                     eprintln!("Écriture config échouée : {e}");
                 }
             }
-            let (cfg, lang) = {
-                let st = lock_app(&app);
-                (st.config.clone(), st.lang_en)
-            };
+            let cfg = lock_app(&app).config.clone();
             if !cfg.is_complete() {
-                toast(if lang { "⚠️ Fill all 3 fields" } else { "⚠️ Remplis les 3 champs" });
+                toast(&format!("⚠️ {}", t!("fill_fields")));
                 return;
             }
             let app2 = app.clone();
@@ -130,14 +133,17 @@ pub fn setup(
             if let Err(e) = clear_config() {
                 eprintln!("Suppression config échouée : {e}");
             }
-            let lang = {
+            {
                 let mut st = lock_app(&app);
-                st.config = DavConfig::default();
+                let language = std::mem::take(&mut st.config.language);
+                st.config = DavConfig { language, ..DavConfig::default() };
+                if let Err(e) = save_cfg(&st.config) {
+                    eprintln!("Écriture config échouée : {e}");
+                }
                 st.dav_ok = false;
                 #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::settings_changed(&st);
-                st.lang_en
-            };
+            }
             let Some(ui) = ui_weak.upgrade() else { return };
             ui.set_cfg_url("".into());
             ui.set_cfg_user("".into());
@@ -145,7 +151,7 @@ pub fn setup(
             ui.set_cfg_notify_enabled(true);
             ui.set_cfg_notify_days(DavConfig::default().notify_days);
             ui.set_cfg_notify_hour(DavConfig::default().notify_hour);
-            toast(if lang { "🗑️ Config cleared" } else { "🗑️ Config effacée" });
+            toast(&format!("🗑️ {}", t!("config_cleared")));
             rsync();
         }
     });
@@ -159,7 +165,6 @@ pub fn setup(
         let toast = toast.clone();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let lang;
             {
                 let mut st = lock_app(&app);
                 st.config.url2 = ui.get_cfg2_url().to_string();
@@ -169,9 +174,8 @@ pub fn setup(
                 if let Err(e) = save_cfg(&st.config) {
                     eprintln!("Écriture config échouée : {e}");
                 }
-                lang = st.lang_en;
             }
-            toast(if lang { "✅ WebDAV2 saved" } else { "✅ WebDAV2 sauvé" });
+            toast(&format!("✅ {}", t!("dav2_saved")));
             rsync();
         }
     });
@@ -192,12 +196,9 @@ pub fn setup(
                     eprintln!("Écriture config échouée : {e}");
                 }
             }
-            let (cfg, lang) = {
-                let st = lock_app(&app);
-                (st.config.clone(), st.lang_en)
-            };
+            let cfg = lock_app(&app).config.clone();
             if !cfg.has_dav2() {
-                toast(if lang { "⚠️ Fill all 3 DAV2 fields and enable" } else { "⚠️ Remplis les 3 champs DAV2 et active" });
+                toast(&format!("⚠️ {}", t!("dav2_fill")));
                 return;
             }
             let ui_weak2 = ui_weak.clone();
@@ -234,7 +235,7 @@ pub fn setup(
         let rsync = rsync.clone();
         let toast = toast.clone();
         move || {
-            let lang = {
+            {
                 let mut st = lock_app(&app);
                 st.config.url2 = String::new();
                 st.config.user2 = String::new();
@@ -243,14 +244,13 @@ pub fn setup(
                 if let Err(e) = save_cfg(&st.config) {
                     eprintln!("Écriture config échouée : {e}");
                 }
-                st.lang_en
-            };
+            }
             let Some(ui) = ui_weak.upgrade() else { return };
             ui.set_cfg2_url("".into());
             ui.set_cfg2_user("".into());
             ui.set_cfg2_pass("".into());
             ui.set_cfg2_enabled(false);
-            toast(if lang { "🗑️ DAV2 cleared" } else { "🗑️ DAV2 effacé" });
+            toast(&format!("🗑️ {}", t!("dav2_cleared")));
             rsync();
         }
     });
@@ -262,7 +262,6 @@ pub fn setup(
         let toast = toast.clone();
         move || {
             let st = lock_app(&app);
-            let lang = st.lang_en;
 
             #[cfg(not(target_os = "android"))]
             let result = {
@@ -291,7 +290,7 @@ pub fn setup(
             match result {
                 Ok(p) => toast(&format!(
                     "📤 {} : {}",
-                    if lang { "Exported" } else { "Exporté" },
+                    t!("exported"),
                     p.file_name().map(|n| n.to_string_lossy().to_string())
                         .unwrap_or_else(|| p.to_string_lossy().to_string())
                 )),
@@ -314,18 +313,13 @@ pub fn setup(
                     match import_json(&path_str) {
                         Ok(new_state) => {
                             let count = new_state.stock.len();
-                            let lang = {
+                            {
                                 let mut st = lock_app(&app);
                                 st.state = new_state;
                                 st.state.migrate();
                                 st.save();
-                                st.lang_en
-                            };
-                            toast(&format!(
-                                "📥 {} {}",
-                                count,
-                                if lang { "items imported" } else { "articles importés" }
-                            ));
+            }
+                            toast(&format!("📥 {}", t!("imported", count = count)));
                             rs();
                             rc();
                         }
@@ -348,11 +342,11 @@ pub fn setup(
                             st.state.migrate();
                             st.save();
                         }
-                        toast(&format!("📥 {} articles importés", count));
+                        toast(&format!("📥 {}", t!("imported", count = count)));
                         rs();
                         rc();
                     }
-                    Err(_) => toast("📥 Placer oxyshop-import.json dans le dossier app"),
+                    Err(_) => toast(&format!("📥 {}", t!("place_import_file"))),
                 }
             }
         }
@@ -399,18 +393,18 @@ pub fn setup(
         let ui_weak = ui.as_weak();
         let toast = toast.clone();
         move |path| {
-            let (display, backup_display, lang) = {
+            let (display, backup_display) = {
                 let mut st = lock_app(&app);
                 st.config.data_dir = path.to_string();
                 if let Err(e) = save_cfg(&st.config) {
                     eprintln!("Écriture config échouée : {e}");
                 }
-                (st.config.data_dir_display(), st.config.backup_dir_display(), st.lang_en)
+                (st.config.data_dir_display(), st.config.backup_dir_display())
             };
             let Some(ui) = ui_weak.upgrade() else { return };
             ui.set_cfg_data_dir_display(display.into());
             ui.set_cfg_backup_dir_display(backup_display.into());
-            toast(if lang { "📁 Folder saved" } else { "📁 Dossier sauvegardé" });
+            toast(&format!("📁 {}", t!("folder_saved")));
         }
     });
 

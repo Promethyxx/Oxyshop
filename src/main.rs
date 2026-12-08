@@ -1,3 +1,6 @@
+#[macro_use]
+extern crate rust_i18n;
+
 #[cfg(target_os = "android")]
 mod camera;
 mod callbacks_categories;
@@ -11,6 +14,7 @@ mod data;
 #[cfg(target_os = "android")]
 mod dates;
 mod expiry;
+mod language;
 mod nextcloud;
 #[cfg(target_os = "android")]
 mod notify;
@@ -38,6 +42,7 @@ use std::sync::{Arc, Mutex};
 use storage::{dav_load, load_config, load_local};
 
 slint::include_modules!();
+rust_i18n::i18n!("locales", fallback = "en");
 
 /// Fonction de rafraîchissement d'une vue (recalcule un modèle Slint à partir
 /// de l'état applicatif courant et le pousse dans l'UI).
@@ -98,7 +103,6 @@ fn run() {
         category_edit: String::new(),
         expiry_edit_key: String::new(),
         expiry_edit_lot: -1,
-        lang_en: false,
     }));
 
     let ui = match AppWindow::new() {
@@ -113,6 +117,10 @@ fn run() {
     ui.set_status_bar_height(48.0);
 
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
+
+    language::apply(&config.language);
+    ui.set_language_names(language::names());
+    ui.set_language_index(language::index(&config.language));
 
     populate_initial(&ui, &app_state);
 
@@ -237,7 +245,7 @@ fn make_refresh_stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn 
         ui.set_stat_low(st.state.stock.iter().filter(|i| i.qty > 0 && i.qty < i.obj).count() as i32);
         ui.set_stat_empty(st.state.stock.iter().filter(|i| i.qty <= 0 && i.obj > 0).count() as i32);
         let desc = ui.get_stock_sort() == 2;
-        ui.set_stock_dated(make_dated(&st.state, &search, desc, st.lang_en));
+        ui.set_stock_dated(make_dated(&st.state, &search, desc));
     })
 }
 

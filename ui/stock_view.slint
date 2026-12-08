@@ -21,7 +21,6 @@ export struct CatGroup {
 
 component StockRow inherits Rectangle {
     in property <StockItem> item;
-    in property <bool> lang-en;
     property <bool> long-pressed;
 
     callback open(int);
@@ -78,7 +77,7 @@ component StockRow inherits Rectangle {
                     horizontal-alignment: left;
                 }
                 if item.expiry-text == "" && item.obj > 0 && item.qty < item.obj : Text {
-                    text: (root.lang-en ? "missing " : "manque ") + (item.obj - item.qty);
+                    text: (@tr("missing ")) + (item.obj - item.qty);
                     font-size: Palette.fs-xs;
                     font-weight: 600; color: Palette.danger;
                     vertical-alignment: center;
@@ -135,7 +134,6 @@ export component StockView inherits Rectangle {
     in property <[CatGroup]> categories;
     in property <[StockItem]> dated;
     in-out property <int> sort: 0;
-    in property <bool> lang-en;
     in-out property <string> search-text;
     in-out property <int> sel: 0;
     property <int> eff: min(root.sel, max(root.categories.length - 1, 0));
@@ -166,8 +164,8 @@ export component StockView inherits Rectangle {
         // Header
         VerticalLayout {
             spacing: 2px;
-            Text { text: lang-en ? "My Stock" : "Mon Stock"; font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
-            Text { text: lang-en ? "Tap = date · Long press = edit · Tap target = change" : "Tap = date · Tap long = éditer · Tap objectif = modifier"; font-size: Palette.fs-xs; color: Palette.text2; }
+            Text { text: @tr("My Stock"); font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
+            Text { text: @tr("Tap = date · Long press = edit · Tap target = change"); font-size: Palette.fs-xs; color: Palette.text2; }
         }
 
         Rectangle { height: 12px; }
@@ -193,10 +191,10 @@ export component StockView inherits Rectangle {
         // Stats
         HorizontalLayout {
             spacing: 8px; height: 64px;
-            StatCard { num: root.stat-total; lbl: lang-en ? "ITEMS" : "ARTICLES";   horizontal-stretch: 1; }
+            StatCard { num: root.stat-total; lbl: @tr("ITEMS");   horizontal-stretch: 1; }
             StatCard { num: root.stat-ok;    lbl: "OK";                              num-color: Palette.green;  horizontal-stretch: 1; }
-            StatCard { num: root.stat-low;   lbl: lang-en ? "LOW" : "BAS";          num-color: Palette.amber;  horizontal-stretch: 1; }
-            StatCard { num: root.stat-empty; lbl: lang-en ? "MISSING" : "MANQUANTS"; num-color: Palette.danger; horizontal-stretch: 1; }
+            StatCard { num: root.stat-low;   lbl: @tr("LOW");          num-color: Palette.amber;  horizontal-stretch: 1; }
+            StatCard { num: root.stat-empty; lbl: @tr("MISSING"); num-color: Palette.danger; horizontal-stretch: 1; }
         }
 
         Rectangle { height: 12px; }
@@ -207,7 +205,7 @@ export component StockView inherits Rectangle {
             SearchBar {
                 horizontal-stretch: 1;
                 text <=> root.search-text;
-                placeholder: lang-en ? "Search item..." : "Chercher un article...";
+                placeholder: @tr("Search item...");
                 edited(t) => { root.search-changed(t); }
             }
             ActionBtn {
@@ -217,7 +215,7 @@ export component StockView inherits Rectangle {
                 clicked => { root.sort = Math.mod(root.sort + 1, 3); root.sort-changed(); }
             }
             ActionBtn {
-                label: lang-en ? "+ Add" : "+ Ajouter"; primary: true; small: true;
+                label: @tr("+ Add"); primary: true; small: true;
                 width: 90px;
                 clicked => { root.add-clicked(root.sort == 0 && root.categories.length > 0 ? root.categories[root.eff].name : ""); }
             }
@@ -238,7 +236,6 @@ export component StockView inherits Rectangle {
                     spacing: 5px; padding-top: 4px;
                     for item in root.dated : StockRow {
                         item: item;
-                        lang-en: root.lang-en;
                         open(i) => { root.open(i); }
                         inc(i) => { root.inc(i); }
                         dec(i) => { root.dec(i); }
@@ -247,7 +244,7 @@ export component StockView inherits Rectangle {
                         ctx-edit(i) => { root.ctx-edit(i); }
                     }
                     if root.dated.length == 0 : Text {
-                        text: lang-en ? "No dated product" : "Aucun produit daté";
+                        text: @tr("No dated product");
                         font-size: Palette.fs; color: Palette.text3; horizontal-alignment: center;
                     }
                 }
@@ -260,7 +257,6 @@ export component StockView inherits Rectangle {
 
                         for item in grp.items : StockRow {
                             item: item;
-                            lang-en: root.lang-en;
                             open(i) => { root.open(i); }
                             inc(i) => { root.inc(i); }
                             dec(i) => { root.dec(i); }

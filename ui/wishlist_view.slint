@@ -6,7 +6,6 @@ export component WishlistView inherits Rectangle {
     background: Palette.bg;
 
     in property <[string]> wishes;
-    in property <bool> lang-en;
     in-out property <string> input;
 
     callback add;
@@ -17,8 +16,8 @@ export component WishlistView inherits Rectangle {
 
         VerticalLayout {
             spacing: 2px;
-            Text { text: root.lang-en ? "Wishlist" : "Envies"; font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
-            Text { text: root.lang-en ? "Tap a wish once bought" : "Touche une envie une fois achetée"; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+            Text { text: @tr("Wishlist"); font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
+            Text { text: @tr("Tap a wish once bought"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
         }
 
         HorizontalLayout {
@@ -37,14 +36,14 @@ export component WishlistView inherits Rectangle {
                 }
                 if ti.text == "" && !ti.has-focus : Text {
                     x: 10px; height: parent.height;
-                    text: root.lang-en ? "New wish..." : "Nouvelle envie...";
+                    text: @tr("New wish...");
                     font-size: Palette.fs + 0.5px; color: Palette.text3;
                     vertical-alignment: center;
                 }
                 TouchArea { clicked => { ti.focus(); } }
             }
             ActionBtn {
-                label: root.lang-en ? "+ Add" : "+ Ajouter"; primary: true; small: true;
+                label: @tr("+ Add"); primary: true; small: true;
                 width: 90px; height: 38px;
                 clicked => { root.add(); }
             }
@@ -59,7 +58,7 @@ export component WishlistView inherits Rectangle {
                 spacing: 5px;
 
                 if root.wishes.length == 0 : Text {
-                    text: root.lang-en ? "Nothing yet" : "Rien pour l'instant";
+                    text: @tr("Nothing yet");
                     font-size: Palette.fs; color: Palette.text3; horizontal-alignment: center;
                 }
 
@@ -83,7 +82,6 @@ export component WishlistView inherits Rectangle {
 
 export component WishModal inherits Rectangle {
     in-out property <bool> active: false;
-    in property <bool>     lang-en;
     in property <string>   name;
     in property <[CatRow]> categories;
     callback cancel;
@@ -121,17 +119,17 @@ export component WishModal inherits Rectangle {
             }
 
             if !root.choosing : ActionBtn {
-                label: root.lang-en ? "Bought → add to stock" : "Acheté → ajouter au stock";
+                label: @tr("Bought → add to stock");
                 primary: true;
                 clicked => { root.choosing = true; }
             }
             if !root.choosing : ActionBtn {
-                label: root.lang-en ? "Remove from the list" : "Retirer de la liste";
+                label: @tr("Remove from the list");
                 clicked => { root.remove(); }
             }
 
             if root.choosing : Text {
-                text: root.lang-en ? "Category:" : "Catégorie :";
+                text: @tr("Category:");
                 font-size: Palette.fs-md; color: Palette.text2;
             }
             if root.choosing : CategoryPicker {
@@ -139,7 +137,7 @@ export component WishModal inherits Rectangle {
                 picked(cat) => { root.to-stock(cat); }
             }
 
-            ActionBtn { label: root.lang-en ? "Cancel" : "Annuler"; clicked => { root.cancel(); } }
+            ActionBtn { label: @tr("Cancel"); clicked => { root.cancel(); } }
         }
 
         animate y { duration: 300ms; easing: ease-out; }

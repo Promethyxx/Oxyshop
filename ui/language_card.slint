@@ -1,0 +1,67 @@
+import { Palette } from "palette.slint";
+
+export component LanguageCard inherits Rectangle {
+    in property <[string]> names;
+    in property <int> current;
+    callback chosen(int);
+
+    property <bool> open;
+
+    max-width: 10000px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Palette.card-border;
+    background: Palette.card;
+
+    VerticalLayout {
+        padding: 14px;
+        spacing: 8px;
+
+        Text {
+            text: @tr("🌐  LANGUAGE");
+            font-size: Palette.fs-sm; font-weight: 700; color: Palette.text2;
+        }
+
+        Rectangle {
+            height: 40px; border-radius: 10px;
+            border-width: 1px;
+            border-color: root.open ? Palette.gold : Palette.card-border;
+            background: head.pressed ? Palette.card : Palette.bg2;
+            HorizontalLayout {
+                padding-left: 12px; padding-right: 12px; spacing: 8px;
+                Text {
+                    text: root.current == 0 ? @tr("Automatic") : root.names[root.current];
+                    font-size: Palette.fs + 0.5px; color: Palette.text;
+                    vertical-alignment: center; horizontal-stretch: 1;
+                }
+                Text {
+                    text: root.open ? "▲" : "▼";
+                    font-size: Palette.fs-xs; color: Palette.text2;
+                    vertical-alignment: center;
+                }
+            }
+            head := TouchArea { clicked => { root.open = !root.open; } }
+        }
+
+        if root.open : VerticalLayout {
+            spacing: 2px;
+            for name[i] in root.names : Rectangle {
+                height: 36px; border-radius: 8px;
+                background: row.pressed ? Palette.bg2 : transparent;
+                Text {
+                    x: 12px; width: parent.width - 24px; height: parent.height;
+                    text: i == 0 ? @tr("Automatic") : name;
+                    font-size: Palette.fs + 0.5px;
+                    color: i == root.current ? Palette.gold : Palette.text;
+                    vertical-alignment: center;
+                }
+                row := TouchArea {
+                    clicked => {
+                        root.open = false;
+                        root.chosen(i);
+                    }
+                }
+            }
+        }
+    }
+}

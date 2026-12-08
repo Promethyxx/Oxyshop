@@ -23,7 +23,7 @@ pub fn write_snapshot(app: &App) {
         app.config.notify_enabled,
         app.config.notify_days,
         app.config.notify_hour,
-        app.lang_en,
+        &rust_i18n::locale(),
     );
     if let Err(e) = snapshot.save(&android_data_dir()) {
         eprintln!("notify snapshot: {e}");
@@ -55,18 +55,18 @@ pub fn settings_changed(app: &App) {
 
 pub fn test(app: &App) {
     let Some(plat) = platform::get() else { return };
-    let en = app.lang_en;
+    let lang = rust_i18n::locale().to_string();
     let message = Snapshot::new(
         &app.state,
         app.config.notify_enabled,
         app.config.notify_days,
         app.config.notify_hour,
-        en,
+        &lang,
     )
     .test_message(crate::expiry::today());
     let _ = plat.with_activity(|env, activity| {
         if has_permission(env, activity)? {
-            post(env, activity, &message, en)?;
+            post(env, activity, &message, &lang)?;
         } else {
             request_permission(env, activity)?;
         }
@@ -210,7 +210,7 @@ fn launch_intent<'local>(env: &mut Env<'local>, context: &JObject) -> jni::error
     .l()
 }
 
-fn post(env: &mut Env, context: &JObject, message: &Message, en: bool) -> jni::errors::Result<bool> {
+fn post(env: &mut Env, context: &JObject, message: &Message, lang: &str) -> jni::errors::Result<bool> {
     let manager = system_service(env, context, "notification")?;
     let enabled = env
         .call_method(&manager, jni_str!("areNotificationsEnabled"), jni_sig!("()Z"), &[])?
@@ -219,7 +219,7 @@ fn post(env: &mut Env, context: &JObject, message: &Message, en: bool) -> jni::e
         return Ok(false);
     }
     let channel_id = env.new_string(CHANNEL)?;
-    let channel_name = env.new_string(if en { "Expiry" } else { "Expiration" })?;
+    let channel_name = env.new_string(t!("channel_expiry", locale = lang))?;
     let channel = env.new_object(
         jni_str!("android/app/NotificationChannel"),
         jni_sig!("(Ljava/lang/String;Ljava/lang/CharSequence;I)V"),
@@ -310,7 +310,7 @@ fn run_job(env: &mut Env, context: &JObject, job_id: i32) -> jni::errors::Result
     }
     let today = crate::expiry::today();
     let delivered = match snapshot.message(today) {
-        Some(message) => post(env, context, &message, snapshot.en)?,
+        Some(message) => post(env, context, &message, &snapshot.lang)?,
         None => true,
     };
     if delivered {

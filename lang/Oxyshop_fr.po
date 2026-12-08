@@ -1,0 +1,351 @@
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Delete {}"
+msgstr "Supprimer {}"
+
+msgid "Products in this category: {}. Move them to:"
+msgstr "Articles dans cette catégorie : {}. Les déplacer vers :"
+
+msgid "Delete"
+msgstr "Supprimer"
+
+msgid "Delete category AND products ({})"
+msgstr "Supprimer catégorie ET articles ({})"
+
+msgid "15.11.2026 · 15.11 · 11.2026 (end of month)"
+msgstr "15.11.2026 · 15.11 · 11.2026 (fin de mois)"
+
+msgctxt "meal-breakfast"
+msgid "Breakfast"
+msgstr "Petit-déjeuner"
+
+msgctxt "meal-morning"
+msgid "Morning snack"
+msgstr "Collation"
+
+msgctxt "meal-dejeuner"
+msgid "Lunch"
+msgstr "Déjeuner"
+
+msgctxt "meal-diner"
+msgid "Lunch"
+msgstr "Dîner"
+
+msgctxt "meal-afternoon"
+msgid "Afternoon snack"
+msgstr "Goûter"
+
+msgctxt "meal-dinner"
+msgid "Dinner"
+msgstr "Souper"
+
+msgctxt "meal-evening"
+msgid "Evening"
+msgstr "Soir"
+
+msgid "🏷️  CATEGORIES"
+msgstr "🏷️  CATÉGORIES"
+
+msgid "+ Add"
+msgstr "+ Ajouter"
+
+msgid "Edit category"
+msgstr "Modifier la catégorie"
+
+msgid "New category"
+msgstr "Nouvelle catégorie"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "Icon"
+msgstr "Icône"
+
+msgid "Color"
+msgstr "Couleur"
+
+msgid "🗑️ Delete category"
+msgstr "🗑️ Supprimer la catégorie"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Move and delete category"
+msgstr "Déplacer et supprimer la catégorie"
+
+msgid "Days"
+msgstr "Jours"
+
+msgid "Months"
+msgstr "Mois"
+
+msgid "Years"
+msgstr "Ans"
+
+msgid "WebDAV connection for sync"
+msgstr "Connexion WebDAV pour la synchronisation"
+
+msgid "WebDAV folder URL"
+msgstr "URL du dossier WebDAV"
+
+msgid "Username"
+msgstr "Nom d'utilisateur"
+
+msgid "Password (or app password)"
+msgstr "Mot de passe (ou app password)"
+
+msgid "Save"
+msgstr "Sauver"
+
+msgid "Test"
+msgstr "Tester"
+
+msgid "Clear"
+msgstr "Effacer"
+
+msgid "☁️  WEBDAV 2 (OPTIONAL BACKUP)"
+msgstr "☁️  WEBDAV 2 (SAUVEGARDE OPTIONNELLE)"
+
+msgid "💾  BACKUP"
+msgstr "💾  BACKUP"
+
+msgid "Local backup"
+msgstr "Backup local"
+
+msgid "WebDAV backup"
+msgstr "Backup WebDAV"
+
+msgid "Data folder"
+msgstr "Dossier de données"
+
+msgid "Backups → "
+msgstr "Backups → "
+
+msgid "Remove expired from stock"
+msgstr "Retirer les périmés du stock"
+
+msgid "General tolerance after the date"
+msgstr "Tolérance générale après la date"
+
+msgid "Expiry reminder"
+msgstr "Rappel d'expiration"
+
+msgid "Days before"
+msgstr "Jours avant"
+
+msgid "Time"
+msgstr "Heure"
+
+msgid "🗂️  TABS"
+msgstr "🗂️  ONGLETS"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Stock"
+msgstr "Stock"
+
+msgid "Shopping"
+msgstr "Courses"
+
+msgid "Wishlist"
+msgstr "Envies"
+
+msgid "💾  MANUAL IMPORT / EXPORT"
+msgstr "💾  IMPORT / EXPORT MANUEL"
+
+msgid "📤 Export"
+msgstr "📤 Exporter"
+
+msgid "📂 Browse..."
+msgstr "📂 Parcourir..."
+
+msgid "Check = purchased (auto stock +qty)"
+msgstr "Cocher = acheté (stock +quantité auto)"
+
+msgid "TO BUY"
+msgstr "À ACHETER"
+
+msgid "DONE"
+msgstr "FAIT"
+
+msgid "LEFT"
+msgstr "RESTANT"
+
+msgid "Search..."
+msgstr "Chercher..."
+
+msgid "All done!"
+msgstr "Stock complet !"
+
+msgid "Qty"
+msgstr "Quantité"
+
+msgid "Expiry date"
+msgstr "Date d'échéance"
+
+msgid "📷 Scan"
+msgstr "📷 Scanner"
+
+msgid "DD.MM.YYYY"
+msgstr "JJ.MM.AAAA"
+
+msgid "+3 d"
+msgstr "+3 j"
+
+msgid "+1 wk"
+msgstr "+1 sem"
+
+msgid "+1 mo"
+msgstr "+1 mois"
+
+msgid "− Used up"
+msgstr "− Retirer"
+
+msgid "🗑️ Delete date"
+msgstr "🗑️ Supprimer la date"
+
+msgid "Add"
+msgstr "Ajouter"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "+ Date"
+msgstr "+ Date"
+
+msgid "Today's Meals"
+msgstr "Repas du Jour"
+
+msgid "Reference nutrition plan"
+msgstr "Plan nutritionnel de référence"
+
+msgid "Edit"
+msgstr "Modifier"
+
+msgid "New Item"
+msgstr "Nouvel article"
+
+msgid "e.g. Milk"
+msgstr "Ex: Lait"
+
+msgid "Category"
+msgstr "Catégorie"
+
+msgid "Current qty"
+msgstr "Quantité actuelle"
+
+msgid "Target"
+msgstr "Objectif"
+
+msgid "Kept past its date (empty = general setting)"
+msgstr "Se garde après la date (vide = réglage général)"
+
+msgid "Target: "
+msgstr "Objectif: "
+
+msgid "New target"
+msgstr "Nouvel objectif"
+
+msgid "Edit Meal"
+msgstr "Modifier le repas"
+
+msgid "New Meal"
+msgstr "Nouveau repas"
+
+msgid "Title"
+msgstr "Titre"
+
+msgid "e.g. Breakfast"
+msgstr "Ex: Petit-déjeuner"
+
+msgid "Content"
+msgstr "Contenu"
+
+msgid "🗑️ Delete"
+msgstr "🗑️ Supprimer"
+
+msgid "Stock: "
+msgstr "Stock : "
+
+msgid "New quantity"
+msgstr "Nouvelle quantité"
+
+msgid "Server address"
+msgstr "Adresse du serveur"
+
+msgid "Folder"
+msgstr "Dossier"
+
+msgid "Approve the connection in your browser, then come back here."
+msgstr "Autorise la connexion dans le navigateur, puis reviens ici."
+
+msgid "Sign in"
+msgstr "Se connecter"
+
+msgid "Scan"
+msgstr "Scanner"
+
+msgid "missing "
+msgstr "manque "
+
+msgid "My Stock"
+msgstr "Mon Stock"
+
+msgid "Tap = date · Long press = edit · Tap target = change"
+msgstr "Tap = date · Tap long = éditer · Tap objectif = modifier"
+
+msgid "ITEMS"
+msgstr "ARTICLES"
+
+msgid "LOW"
+msgstr "BAS"
+
+msgid "MISSING"
+msgstr "MANQUANTS"
+
+msgid "Search item..."
+msgstr "Chercher un article..."
+
+msgid "No dated product"
+msgstr "Aucun produit daté"
+
+msgid "Tap a wish once bought"
+msgstr "Touche une envie une fois achetée"
+
+msgid "New wish..."
+msgstr "Nouvelle envie..."
+
+msgid "Nothing yet"
+msgstr "Rien pour l'instant"
+
+msgid "Bought → add to stock"
+msgstr "Acheté → ajouter au stock"
+
+msgid "Remove from the list"
+msgstr "Retirer de la liste"
+
+msgid "Category:"
+msgstr "Catégorie :"
+
+msgid "Config"
+msgstr "Config"
+
+msgid "Configuration"
+msgstr "Configuration"
+
+msgid "⏳  EXPIRY"
+msgstr "⏳  EXPIRATION"
+
+msgid "🔔  NOTIFICATIONS"
+msgstr "🔔  NOTIFICATIONS"
+
+msgid "🌐  LANGUAGE"
+msgstr "🌐  LANGUE"
+
+msgid "Automatic"
+msgstr "Automatique"

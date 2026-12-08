@@ -13,18 +13,17 @@ export component MenuView inherits Rectangle {
     background: Palette.bg;
 
     in property <[MealSlot]> meals;
-    in property <bool> lang-en;
     callback meal-add;
     callback meal-edit-open(int);
 
     pure function tr-label(l: string) -> string {
-        if (!lang-en) { return l; }
-        if (l == "Petit-déjeuner" || l == "Petit-dejeuner") { return "Breakfast"; }
-        if (l == "Collation") { return "Morning snack"; }
-        if (l == "Déjeuner" || l == "Dejeuner" || l == "Dîner" || l == "Diner") { return "Lunch"; }
-        if (l == "Goûter" || l == "Gouter") { return "Afternoon snack"; }
-        if (l == "Souper") { return "Dinner"; }
-        if (l == "Soir") { return "Evening"; }
+        if (l == "Petit-déjeuner" || l == "Petit-dejeuner") { return @tr("meal-breakfast" => "Breakfast"); }
+        if (l == "Collation") { return @tr("meal-morning" => "Morning snack"); }
+        if (l == "Déjeuner" || l == "Dejeuner") { return @tr("meal-dejeuner" => "Lunch"); }
+        if (l == "Dîner" || l == "Diner") { return @tr("meal-diner" => "Lunch"); }
+        if (l == "Goûter" || l == "Gouter") { return @tr("meal-afternoon" => "Afternoon snack"); }
+        if (l == "Souper") { return @tr("meal-dinner" => "Dinner"); }
+        if (l == "Soir") { return @tr("meal-evening" => "Evening"); }
         return l;
     }
 
@@ -36,8 +35,8 @@ export component MenuView inherits Rectangle {
             alignment: stretch; spacing: 8px;
             VerticalLayout {
                 spacing: 2px; horizontal-stretch: 1;
-                Text { text: lang-en ? "Today's Meals" : "Repas du Jour"; font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
-                Text { text: lang-en ? "Reference nutrition plan" : "Plan nutritionnel de référence"; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+                Text { text: @tr("Today's Meals"); font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
+                Text { text: @tr("Reference nutrition plan"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
             }
             // Add meal button
             ActionBtn {

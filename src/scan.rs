@@ -38,10 +38,6 @@ struct State {
     scan_rx: mpsc::Receiver<ScanOutput>,
 }
 
-fn tr(ui: &AppWindow, en: &str, fr: &str) -> SharedString {
-    if ui.get_lang_en() { en.into() } else { fr.into() }
-}
-
 fn load_scanner(plat: &Platform) -> Result<Scanner, String> {
     let read = |stem: &str| {
         plat.read_asset(&format!("{stem}.rten"))
@@ -133,7 +129,7 @@ pub fn setup(ui: &AppWindow) {
                 match res {
                     Ok(s) => {
                         st.scanner = Some(Arc::new(s));
-                        ui.set_scan_status(tr(&ui, "Aim the date inside the green frame", "Cadre la date dans le cadre vert"));
+                        ui.set_scan_status(t!("scan_aim").as_ref().into());
                     }
                     Err(e) => ui.set_scan_status(format!("OCR: {e}").into()),
                 }
@@ -153,7 +149,7 @@ pub fn setup(ui: &AppWindow) {
                     } else if !st.asked_permission {
                         st.asked_permission = true;
                         plat.request_camera_permission();
-                        ui.set_scan_status(tr(&ui, "Camera permission needed", "Autorisation caméra nécessaire"));
+                        ui.set_scan_status(t!("scan_permission").as_ref().into());
                     }
                 }
             }
@@ -170,11 +166,11 @@ pub fn setup(ui: &AppWindow) {
                     st.waiting_still = false;
                     st.scanning = false;
                     ui.set_scan_busy(false);
-                    ui.set_scan_status(tr(&ui, "No image received from the camera", "Aucune image reçue de la caméra"));
+                    ui.set_scan_status(t!("scan_no_image").as_ref().into());
                 }
                 if let (Some((jpegs, rotation)), Some(scanner)) = (still, st.scanner.clone()) {
                     st.waiting_still = false;
-                    ui.set_scan_status(tr(&ui, "Reading the date…", "Lecture de la date…"));
+                    ui.set_scan_status(t!("scan_reading").as_ref().into());
                     let tx = st.scan_tx.clone();
                     let generation = st.generation;
                     thread::spawn(move || {
@@ -196,14 +192,14 @@ pub fn setup(ui: &AppWindow) {
                         let dates = list.iter().take(MAX_CHOICES).map(|c| c.date.strftime("%d.%m.%Y").to_string()).collect();
                         set_results(&ui, dates);
                         ui.set_scan_status(if weak {
-                            tr(&ui, "Uncertain, please check the date", "Incertain, vérifie la date")
+                            t!("scan_uncertain").as_ref().into()
                         } else {
-                            tr(&ui, "Tap the right date to use it", "Touche la bonne date pour l'utiliser")
+                            t!("scan_pick").as_ref().into()
                         });
                     }
                     Ok(_) => {
                         set_results(&ui, Vec::new());
-                        ui.set_scan_status(tr(&ui, "No date found: get closer or hold steadier", "Aucune date trouvée : rapproche-toi ou stabilise"));
+                        ui.set_scan_status(t!("scan_none").as_ref().into());
                     }
                     Err(e) => ui.set_scan_status(format!("Scan: {e}").into()),
                 }
@@ -260,9 +256,9 @@ pub fn setup(ui: &AppWindow) {
             set_results(&ui, Vec::new());
             ui.set_scan_busy(false);
             ui.set_scan_status(if ready {
-                tr(&ui, "Aim the date inside the green frame", "Cadre la date dans le cadre vert")
+                t!("scan_aim").as_ref().into()
             } else {
-                tr(&ui, "Loading OCR models…", "Chargement des modèles OCR…")
+                t!("scan_loading").as_ref().into()
             });
             ui.set_scan_active(true);
             let tick = tick.clone();
@@ -280,11 +276,11 @@ pub fn setup(ui: &AppWindow) {
                 return;
             }
             if st.scanner.is_none() {
-                ui.set_scan_status(tr(&ui, "OCR models not ready yet", "Modèles OCR pas encore prêts"));
+                ui.set_scan_status(t!("scan_not_ready").as_ref().into());
                 return;
             }
             let Some(cam) = st.camera.as_mut() else {
-                ui.set_scan_status(tr(&ui, "Camera not ready", "Caméra pas prête"));
+                ui.set_scan_status(t!("camera_not_ready").as_ref().into());
                 return;
             };
             match cam.capture() {
@@ -294,7 +290,7 @@ pub fn setup(ui: &AppWindow) {
                     st.scanning = true;
                     ui.set_scan_busy(true);
                     set_results(&ui, Vec::new());
-                    ui.set_scan_status(tr(&ui, "Capturing…", "Capture…"));
+                    ui.set_scan_status(t!("scan_capturing").as_ref().into());
                 }
                 Err(e) => ui.set_scan_status(format!("Capture: {e}").into()),
             }

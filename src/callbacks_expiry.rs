@@ -28,14 +28,13 @@ fn remove_expired(ui: &AppWindow, app: &Arc<Mutex<App>>, rs: &RefreshFn, rc: &Re
     }
     backup_local_fn(&st.config, &before);
     st.save();
-    let lang = st.lang_en;
     drop(st);
     rs();
     rc();
-    report(ui, &removed, lang);
+    report(ui, &removed);
 }
 
-fn report(ui: &AppWindow, removed: &[(String, i32)], lang_en: bool) {
+fn report(ui: &AppWindow, removed: &[(String, i32)]) {
     let mut lines: Vec<String> = removed
         .iter()
         .take(REPORT_MAX)
@@ -44,7 +43,7 @@ fn report(ui: &AppWindow, removed: &[(String, i32)], lang_en: bool) {
     if removed.len() > REPORT_MAX {
         lines.push(format!("+{}", removed.len() - REPORT_MAX));
     }
-    let title = if lang_en { "Expired, removed from stock" } else { "Périmés, retirés du stock" };
+    let title = t!("expired_removed");
     ui.set_toast_msg(format!("⏳ {title} :\n{}", lines.join("\n")).into());
     ui.set_toast_show(true);
     let ui_weak = ui.as_weak();
@@ -101,10 +100,9 @@ fn setup_auto_removal(
             let mut st = lock_app(&app);
             st.state.default_tolerance = tolerance;
             st.save();
-            let lang = st.lang_en;
             drop(st);
             ui.set_cfg_tolerance_str(tolerance.value.to_string().into());
-            toast(if lang { "✓ Tolerance saved" } else { "✓ Tolérance enregistrée" });
+            toast(&format!("✓ {}", t!("tolerance_saved")));
         }
     });
 
@@ -155,7 +153,7 @@ pub fn setup(
                 open_add_lot(&ui, &mut st);
             } else {
                 ui.set_dates_title(item.name.clone().into());
-                ui.set_dates_lots(make_lots(&st.state, &item.cat, &item.name, st.lang_en));
+                ui.set_dates_lots(make_lots(&st.state, &item.cat, &item.name));
                 ui.set_dates_active(true);
             }
         }
@@ -238,7 +236,6 @@ pub fn setup(
         let toast = toast.clone();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let lang = lock_app(&app).lang_en;
             let is_edit = ui.get_lot_modal_is_edit();
             let date_raw = ui.get_lot_modal_date_str().to_string();
             if !is_edit && date_raw.trim().is_empty() {
@@ -248,12 +245,12 @@ pub fn setup(
 
             let qty: i32 = ui.get_lot_modal_qty_str().trim().parse().unwrap_or(0);
             if qty < 1 {
-                toast(if lang { "⚠️ Quantity must be at least 1" } else { "⚠️ Quantité minimum : 1" });
+                toast(&format!("⚠️ {}", t!("quantity_min")));
                 return;
             }
 
             let Some(date) = expiry::parse_date(&date_raw, expiry::today()) else {
-                toast(if lang { "⚠️ Invalid date" } else { "⚠️ Date invalide" });
+                toast(&format!("⚠️ {}", t!("invalid_date")));
                 return;
             };
 
@@ -322,7 +319,6 @@ pub fn setup(
             let mut st = lock_app(&app);
             let key = st.expiry_edit_key.clone();
             let lot = st.expiry_edit_lot;
-            let lang = st.lang_en;
             let removed = lot >= 0 && st.state.expiry_delete_lot(&key, lot as usize);
             if removed {
                 st.save();
@@ -330,7 +326,7 @@ pub fn setup(
             drop(st);
             ui.set_lot_modal_active(false);
             if removed {
-                toast(if lang { "🗑️ Date deleted" } else { "🗑️ Date supprimée" });
+                toast(&format!("🗑️ {}", t!("date_deleted")));
             }
             rs();
         }
