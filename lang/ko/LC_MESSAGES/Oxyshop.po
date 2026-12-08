@@ -1,0 +1,351 @@
+msgid ""
+msgstr ""
+"Language: ko\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Delete {}"
+msgstr "{} 삭제"
+
+msgid "Products in this category: {}. Move them to:"
+msgstr "이 카테고리의 상품: {}. 이동 위치:"
+
+msgid "Delete"
+msgstr "삭제"
+
+msgid "Delete category AND products ({})"
+msgstr "카테고리와 상품 삭제 ({})"
+
+msgid "15.11.2026 · 15.11 · 11.2026 (end of month)"
+msgstr "15.11.2026 · 15.11 · 11.2026 (월말)"
+
+msgctxt "meal-breakfast"
+msgid "Breakfast"
+msgstr "아침"
+
+msgctxt "meal-morning"
+msgid "Morning snack"
+msgstr "오전 간식"
+
+msgctxt "meal-dejeuner"
+msgid "Lunch"
+msgstr "점심"
+
+msgctxt "meal-diner"
+msgid "Lunch"
+msgstr "점심"
+
+msgctxt "meal-afternoon"
+msgid "Afternoon snack"
+msgstr "오후 간식"
+
+msgctxt "meal-dinner"
+msgid "Dinner"
+msgstr "저녁"
+
+msgctxt "meal-evening"
+msgid "Evening"
+msgstr "야식"
+
+msgid "🏷️  CATEGORIES"
+msgstr "🏷️  카테고리"
+
+msgid "+ Add"
+msgstr "+ 추가"
+
+msgid "Edit category"
+msgstr "카테고리 편집"
+
+msgid "New category"
+msgstr "새 카테고리"
+
+msgid "Name"
+msgstr "이름"
+
+msgid "Icon"
+msgstr "아이콘"
+
+msgid "Color"
+msgstr "색상"
+
+msgid "🗑️ Delete category"
+msgstr "🗑️ 카테고리 삭제"
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Move and delete category"
+msgstr "이동 후 카테고리 삭제"
+
+msgid "Days"
+msgstr "일"
+
+msgid "Months"
+msgstr "개월"
+
+msgid "Years"
+msgstr "년"
+
+msgid "WebDAV connection for sync"
+msgstr "동기화용 WebDAV 연결"
+
+msgid "WebDAV folder URL"
+msgstr "WebDAV 폴더 URL"
+
+msgid "Username"
+msgstr "사용자 이름"
+
+msgid "Password (or app password)"
+msgstr "비밀번호 (또는 앱 비밀번호)"
+
+msgid "Save"
+msgstr "저장"
+
+msgid "Test"
+msgstr "테스트"
+
+msgid "Clear"
+msgstr "지우기"
+
+msgid "☁️  WEBDAV 2 (OPTIONAL BACKUP)"
+msgstr "☁️  WEBDAV 2 (선택 백업)"
+
+msgid "💾  BACKUP"
+msgstr "💾  백업"
+
+msgid "Local backup"
+msgstr "로컬 백업"
+
+msgid "WebDAV backup"
+msgstr "WebDAV 백업"
+
+msgid "Data folder"
+msgstr "데이터 폴더"
+
+msgid "Backups → "
+msgstr "백업 → "
+
+msgid "Remove expired from stock"
+msgstr "만료 상품을 재고에서 제거"
+
+msgid "General tolerance after the date"
+msgstr "날짜 이후 기본 허용 기간"
+
+msgid "Expiry reminder"
+msgstr "유통기한 알림"
+
+msgid "Days before"
+msgstr "며칠 전"
+
+msgid "Time"
+msgstr "시간"
+
+msgid "🗂️  TABS"
+msgstr "🗂️  탭"
+
+msgid "Menu"
+msgstr "식단"
+
+msgid "Stock"
+msgstr "재고"
+
+msgid "Shopping"
+msgstr "장보기"
+
+msgid "Wishlist"
+msgstr "위시"
+
+msgid "💾  MANUAL IMPORT / EXPORT"
+msgstr "💾  수동 가져오기 / 내보내기"
+
+msgid "📤 Export"
+msgstr "📤 내보내기"
+
+msgid "📂 Browse..."
+msgstr "📂 찾아보기..."
+
+msgid "Check = purchased (auto stock +qty)"
+msgstr "체크 = 구매 완료 (재고 자동 증가)"
+
+msgid "TO BUY"
+msgstr "살 것"
+
+msgid "DONE"
+msgstr "완료"
+
+msgid "LEFT"
+msgstr "남음"
+
+msgid "Search..."
+msgstr "검색..."
+
+msgid "All done!"
+msgstr "모두 완료!"
+
+msgid "Qty"
+msgstr "수량"
+
+msgid "Expiry date"
+msgstr "유통기한"
+
+msgid "📷 Scan"
+msgstr "📷 스캔"
+
+msgid "DD.MM.YYYY"
+msgstr "일.월.년"
+
+msgid "+3 d"
+msgstr "+3일"
+
+msgid "+1 wk"
+msgstr "+1주"
+
+msgid "+1 mo"
+msgstr "+1개월"
+
+msgid "− Used up"
+msgstr "− 소진"
+
+msgid "🗑️ Delete date"
+msgstr "🗑️ 날짜 삭제"
+
+msgid "Add"
+msgstr "추가"
+
+msgid "Close"
+msgstr "닫기"
+
+msgid "+ Date"
+msgstr "+ 날짜"
+
+msgid "Today's Meals"
+msgstr "오늘의 식사"
+
+msgid "Reference nutrition plan"
+msgstr "기준 식단"
+
+msgid "Edit"
+msgstr "편집"
+
+msgid "New Item"
+msgstr "새 상품"
+
+msgid "e.g. Milk"
+msgstr "예: 우유"
+
+msgid "Category"
+msgstr "카테고리"
+
+msgid "Current qty"
+msgstr "현재 수량"
+
+msgid "Target"
+msgstr "목표"
+
+msgid "Kept past its date (empty = general setting)"
+msgstr "날짜 이후 보관 (비움 = 기본값)"
+
+msgid "Target: "
+msgstr "목표: "
+
+msgid "New target"
+msgstr "새 목표"
+
+msgid "Edit Meal"
+msgstr "식사 편집"
+
+msgid "New Meal"
+msgstr "새 식사"
+
+msgid "Title"
+msgstr "제목"
+
+msgid "e.g. Breakfast"
+msgstr "예: 아침"
+
+msgid "Content"
+msgstr "내용"
+
+msgid "🗑️ Delete"
+msgstr "🗑️ 삭제"
+
+msgid "Stock: "
+msgstr "재고: "
+
+msgid "New quantity"
+msgstr "새 수량"
+
+msgid "Server address"
+msgstr "서버 주소"
+
+msgid "Folder"
+msgstr "폴더"
+
+msgid "Approve the connection in your browser, then come back here."
+msgstr "브라우저에서 연결을 승인한 뒤 여기로 돌아오세요."
+
+msgid "Sign in"
+msgstr "로그인"
+
+msgid "Scan"
+msgstr "스캔"
+
+msgid "missing "
+msgstr "부족 "
+
+msgid "My Stock"
+msgstr "내 재고"
+
+msgid "Tap = date · Long press = edit · Tap target = change"
+msgstr "탭 = 날짜 · 길게 = 편집 · 목표 = 변경"
+
+msgid "ITEMS"
+msgstr "상품"
+
+msgid "LOW"
+msgstr "적음"
+
+msgid "MISSING"
+msgstr "없음"
+
+msgid "Search item..."
+msgstr "상품 검색..."
+
+msgid "No dated product"
+msgstr "날짜가 있는 상품 없음"
+
+msgid "Tap a wish once bought"
+msgstr "구매하면 탭하세요"
+
+msgid "New wish..."
+msgstr "새 위시..."
+
+msgid "Nothing yet"
+msgstr "아직 없음"
+
+msgid "Bought → add to stock"
+msgstr "구매함 → 재고에 추가"
+
+msgid "Remove from the list"
+msgstr "목록에서 삭제"
+
+msgid "Category:"
+msgstr "카테고리:"
+
+msgid "Config"
+msgstr "설정"
+
+msgid "Configuration"
+msgstr "설정"
+
+msgid "⏳  EXPIRY"
+msgstr "⏳  유통기한"
+
+msgid "🔔  NOTIFICATIONS"
+msgstr "🔔  알림"
+
+msgid "🌐  LANGUAGE"
+msgstr "🌐  언어"
+
+msgid "Automatic"
+msgstr "자동"

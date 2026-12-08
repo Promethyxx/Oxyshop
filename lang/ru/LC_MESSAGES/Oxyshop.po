@@ -1,0 +1,351 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "Delete {}"
+msgstr "Удалить {}"
+
+msgid "Products in this category: {}. Move them to:"
+msgstr "Товаров в категории: {}. Переместить в:"
+
+msgid "Delete"
+msgstr "Удалить"
+
+msgid "Delete category AND products ({})"
+msgstr "Удалить категорию И товары ({})"
+
+msgid "15.11.2026 · 15.11 · 11.2026 (end of month)"
+msgstr "15.11.2026 · 15.11 · 11.2026 (конец месяца)"
+
+msgctxt "meal-breakfast"
+msgid "Breakfast"
+msgstr "Завтрак"
+
+msgctxt "meal-morning"
+msgid "Morning snack"
+msgstr "Перекус"
+
+msgctxt "meal-dejeuner"
+msgid "Lunch"
+msgstr "Обед"
+
+msgctxt "meal-diner"
+msgid "Lunch"
+msgstr "Обед"
+
+msgctxt "meal-afternoon"
+msgid "Afternoon snack"
+msgstr "Полдник"
+
+msgctxt "meal-dinner"
+msgid "Dinner"
+msgstr "Ужин"
+
+msgctxt "meal-evening"
+msgid "Evening"
+msgstr "Вечер"
+
+msgid "🏷️  CATEGORIES"
+msgstr "🏷️  КАТЕГОРИИ"
+
+msgid "+ Add"
+msgstr "+ Добавить"
+
+msgid "Edit category"
+msgstr "Изменить категорию"
+
+msgid "New category"
+msgstr "Новая категория"
+
+msgid "Name"
+msgstr "Название"
+
+msgid "Icon"
+msgstr "Значок"
+
+msgid "Color"
+msgstr "Цвет"
+
+msgid "🗑️ Delete category"
+msgstr "🗑️ Удалить категорию"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Move and delete category"
+msgstr "Переместить и удалить категорию"
+
+msgid "Days"
+msgstr "Дни"
+
+msgid "Months"
+msgstr "Месяцы"
+
+msgid "Years"
+msgstr "Годы"
+
+msgid "WebDAV connection for sync"
+msgstr "Подключение WebDAV для синхронизации"
+
+msgid "WebDAV folder URL"
+msgstr "URL папки WebDAV"
+
+msgid "Username"
+msgstr "Имя пользователя"
+
+msgid "Password (or app password)"
+msgstr "Пароль (или пароль приложения)"
+
+msgid "Save"
+msgstr "Сохранить"
+
+msgid "Test"
+msgstr "Проверить"
+
+msgid "Clear"
+msgstr "Очистить"
+
+msgid "☁️  WEBDAV 2 (OPTIONAL BACKUP)"
+msgstr "☁️  WEBDAV 2 (ДОП. КОПИЯ)"
+
+msgid "💾  BACKUP"
+msgstr "💾  РЕЗЕРВНАЯ КОПИЯ"
+
+msgid "Local backup"
+msgstr "Локальная копия"
+
+msgid "WebDAV backup"
+msgstr "Копия WebDAV"
+
+msgid "Data folder"
+msgstr "Папка данных"
+
+msgid "Backups → "
+msgstr "Копии → "
+
+msgid "Remove expired from stock"
+msgstr "Убирать просроченное из запасов"
+
+msgid "General tolerance after the date"
+msgstr "Общий допуск после даты"
+
+msgid "Expiry reminder"
+msgstr "Напоминание о сроке"
+
+msgid "Days before"
+msgstr "Дней заранее"
+
+msgid "Time"
+msgstr "Время"
+
+msgid "🗂️  TABS"
+msgstr "🗂️  ВКЛАДКИ"
+
+msgid "Menu"
+msgstr "Меню"
+
+msgid "Stock"
+msgstr "Запасы"
+
+msgid "Shopping"
+msgstr "Покупки"
+
+msgid "Wishlist"
+msgstr "Желания"
+
+msgid "💾  MANUAL IMPORT / EXPORT"
+msgstr "💾  РУЧНОЙ ИМПОРТ / ЭКСПОРТ"
+
+msgid "📤 Export"
+msgstr "📤 Экспорт"
+
+msgid "📂 Browse..."
+msgstr "📂 Обзор..."
+
+msgid "Check = purchased (auto stock +qty)"
+msgstr "Отметить = куплено (запас +кол-во)"
+
+msgid "TO BUY"
+msgstr "КУПИТЬ"
+
+msgid "DONE"
+msgstr "ГОТОВО"
+
+msgid "LEFT"
+msgstr "ОСТАЛОСЬ"
+
+msgid "Search..."
+msgstr "Поиск..."
+
+msgid "All done!"
+msgstr "Всё готово!"
+
+msgid "Qty"
+msgstr "Кол-во"
+
+msgid "Expiry date"
+msgstr "Срок годности"
+
+msgid "📷 Scan"
+msgstr "📷 Сканировать"
+
+msgid "DD.MM.YYYY"
+msgstr "ДД.ММ.ГГГГ"
+
+msgid "+3 d"
+msgstr "+3 д"
+
+msgid "+1 wk"
+msgstr "+1 нед"
+
+msgid "+1 mo"
+msgstr "+1 мес"
+
+msgid "− Used up"
+msgstr "− Израсходовано"
+
+msgid "🗑️ Delete date"
+msgstr "🗑️ Удалить дату"
+
+msgid "Add"
+msgstr "Добавить"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "+ Date"
+msgstr "+ Дата"
+
+msgid "Today's Meals"
+msgstr "Меню на сегодня"
+
+msgid "Reference nutrition plan"
+msgstr "Базовый план питания"
+
+msgid "Edit"
+msgstr "Изменить"
+
+msgid "New Item"
+msgstr "Новый товар"
+
+msgid "e.g. Milk"
+msgstr "Напр.: Молоко"
+
+msgid "Category"
+msgstr "Категория"
+
+msgid "Current qty"
+msgstr "Текущее кол-во"
+
+msgid "Target"
+msgstr "Цель"
+
+msgid "Kept past its date (empty = general setting)"
+msgstr "Хранится после даты (пусто = общее)"
+
+msgid "Target: "
+msgstr "Цель: "
+
+msgid "New target"
+msgstr "Новая цель"
+
+msgid "Edit Meal"
+msgstr "Изменить приём пищи"
+
+msgid "New Meal"
+msgstr "Новый приём пищи"
+
+msgid "Title"
+msgstr "Заголовок"
+
+msgid "e.g. Breakfast"
+msgstr "Напр.: Завтрак"
+
+msgid "Content"
+msgstr "Состав"
+
+msgid "🗑️ Delete"
+msgstr "🗑️ Удалить"
+
+msgid "Stock: "
+msgstr "Запас: "
+
+msgid "New quantity"
+msgstr "Новое количество"
+
+msgid "Server address"
+msgstr "Адрес сервера"
+
+msgid "Folder"
+msgstr "Папка"
+
+msgid "Approve the connection in your browser, then come back here."
+msgstr "Подтвердите вход в браузере и вернитесь сюда."
+
+msgid "Sign in"
+msgstr "Войти"
+
+msgid "Scan"
+msgstr "Сканировать"
+
+msgid "missing "
+msgstr "не хватает "
+
+msgid "My Stock"
+msgstr "Мои запасы"
+
+msgid "Tap = date · Long press = edit · Tap target = change"
+msgstr "Нажатие = дата · Долгое = изменить · Цель = задать"
+
+msgid "ITEMS"
+msgstr "ТОВАРЫ"
+
+msgid "LOW"
+msgstr "МАЛО"
+
+msgid "MISSING"
+msgstr "НЕТ"
+
+msgid "Search item..."
+msgstr "Найти товар..."
+
+msgid "No dated product"
+msgstr "Нет товаров с датой"
+
+msgid "Tap a wish once bought"
+msgstr "Нажмите на желание после покупки"
+
+msgid "New wish..."
+msgstr "Новое желание..."
+
+msgid "Nothing yet"
+msgstr "Пока пусто"
+
+msgid "Bought → add to stock"
+msgstr "Куплено → в запасы"
+
+msgid "Remove from the list"
+msgstr "Убрать из списка"
+
+msgid "Category:"
+msgstr "Категория:"
+
+msgid "Config"
+msgstr "Настройки"
+
+msgid "Configuration"
+msgstr "Настройки"
+
+msgid "⏳  EXPIRY"
+msgstr "⏳  СРОК ГОДНОСТИ"
+
+msgid "🔔  NOTIFICATIONS"
+msgstr "🔔  УВЕДОМЛЕНИЯ"
+
+msgid "🌐  LANGUAGE"
+msgstr "🌐  ЯЗЫК"
+
+msgid "Automatic"
+msgstr "Автоматически"

@@ -1,0 +1,351 @@
+msgid ""
+msgstr ""
+"Language: hi\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Delete {}"
+msgstr "{} हटाएँ"
+
+msgid "Products in this category: {}. Move them to:"
+msgstr "इस श्रेणी में उत्पाद: {}। यहाँ ले जाएँ:"
+
+msgid "Delete"
+msgstr "हटाएँ"
+
+msgid "Delete category AND products ({})"
+msgstr "श्रेणी और उत्पाद हटाएँ ({})"
+
+msgid "15.11.2026 · 15.11 · 11.2026 (end of month)"
+msgstr "15.11.2026 · 15.11 · 11.2026 (महीने का अंत)"
+
+msgctxt "meal-breakfast"
+msgid "Breakfast"
+msgstr "नाश्ता"
+
+msgctxt "meal-morning"
+msgid "Morning snack"
+msgstr "सुबह का अल्पाहार"
+
+msgctxt "meal-dejeuner"
+msgid "Lunch"
+msgstr "दोपहर का भोजन"
+
+msgctxt "meal-diner"
+msgid "Lunch"
+msgstr "दोपहर का भोजन"
+
+msgctxt "meal-afternoon"
+msgid "Afternoon snack"
+msgstr "शाम का नाश्ता"
+
+msgctxt "meal-dinner"
+msgid "Dinner"
+msgstr "रात का भोजन"
+
+msgctxt "meal-evening"
+msgid "Evening"
+msgstr "रात"
+
+msgid "🏷️  CATEGORIES"
+msgstr "🏷️  श्रेणियाँ"
+
+msgid "+ Add"
+msgstr "+ जोड़ें"
+
+msgid "Edit category"
+msgstr "श्रेणी बदलें"
+
+msgid "New category"
+msgstr "नई श्रेणी"
+
+msgid "Name"
+msgstr "नाम"
+
+msgid "Icon"
+msgstr "आइकन"
+
+msgid "Color"
+msgstr "रंग"
+
+msgid "🗑️ Delete category"
+msgstr "🗑️ श्रेणी हटाएँ"
+
+msgid "Cancel"
+msgstr "रद्द करें"
+
+msgid "Move and delete category"
+msgstr "ले जाकर श्रेणी हटाएँ"
+
+msgid "Days"
+msgstr "दिन"
+
+msgid "Months"
+msgstr "महीने"
+
+msgid "Years"
+msgstr "साल"
+
+msgid "WebDAV connection for sync"
+msgstr "सिंक के लिए WebDAV कनेक्शन"
+
+msgid "WebDAV folder URL"
+msgstr "WebDAV फ़ोल्डर URL"
+
+msgid "Username"
+msgstr "उपयोगकर्ता नाम"
+
+msgid "Password (or app password)"
+msgstr "पासवर्ड (या ऐप पासवर्ड)"
+
+msgid "Save"
+msgstr "सहेजें"
+
+msgid "Test"
+msgstr "जाँचें"
+
+msgid "Clear"
+msgstr "मिटाएँ"
+
+msgid "☁️  WEBDAV 2 (OPTIONAL BACKUP)"
+msgstr "☁️  WEBDAV 2 (वैकल्पिक बैकअप)"
+
+msgid "💾  BACKUP"
+msgstr "💾  बैकअप"
+
+msgid "Local backup"
+msgstr "स्थानीय बैकअप"
+
+msgid "WebDAV backup"
+msgstr "WebDAV बैकअप"
+
+msgid "Data folder"
+msgstr "डेटा फ़ोल्डर"
+
+msgid "Backups → "
+msgstr "बैकअप → "
+
+msgid "Remove expired from stock"
+msgstr "समाप्त सामान स्टॉक से हटाएँ"
+
+msgid "General tolerance after the date"
+msgstr "तारीख के बाद सामान्य छूट"
+
+msgid "Expiry reminder"
+msgstr "समाप्ति रिमाइंडर"
+
+msgid "Days before"
+msgstr "कितने दिन पहले"
+
+msgid "Time"
+msgstr "समय"
+
+msgid "🗂️  TABS"
+msgstr "🗂️  टैब"
+
+msgid "Menu"
+msgstr "मेनू"
+
+msgid "Stock"
+msgstr "स्टॉक"
+
+msgid "Shopping"
+msgstr "खरीदारी"
+
+msgid "Wishlist"
+msgstr "इच्छा"
+
+msgid "💾  MANUAL IMPORT / EXPORT"
+msgstr "💾  मैनुअल आयात / निर्यात"
+
+msgid "📤 Export"
+msgstr "📤 निर्यात"
+
+msgid "📂 Browse..."
+msgstr "📂 चुनें..."
+
+msgid "Check = purchased (auto stock +qty)"
+msgstr "टिक = खरीदा (स्टॉक अपने आप बढ़े)"
+
+msgid "TO BUY"
+msgstr "खरीदना"
+
+msgid "DONE"
+msgstr "हो गया"
+
+msgid "LEFT"
+msgstr "बाकी"
+
+msgid "Search..."
+msgstr "खोजें..."
+
+msgid "All done!"
+msgstr "सब हो गया!"
+
+msgid "Qty"
+msgstr "मात्रा"
+
+msgid "Expiry date"
+msgstr "समाप्ति तारीख"
+
+msgid "📷 Scan"
+msgstr "📷 स्कैन"
+
+msgid "DD.MM.YYYY"
+msgstr "DD.MM.YYYY"
+
+msgid "+3 d"
+msgstr "+3 दिन"
+
+msgid "+1 wk"
+msgstr "+1 सप्ता."
+
+msgid "+1 mo"
+msgstr "+1 माह"
+
+msgid "− Used up"
+msgstr "− खत्म"
+
+msgid "🗑️ Delete date"
+msgstr "🗑️ तारीख हटाएँ"
+
+msgid "Add"
+msgstr "जोड़ें"
+
+msgid "Close"
+msgstr "बंद करें"
+
+msgid "+ Date"
+msgstr "+ तारीख"
+
+msgid "Today's Meals"
+msgstr "आज का भोजन"
+
+msgid "Reference nutrition plan"
+msgstr "संदर्भ आहार योजना"
+
+msgid "Edit"
+msgstr "बदलें"
+
+msgid "New Item"
+msgstr "नया सामान"
+
+msgid "e.g. Milk"
+msgstr "जैसे: दूध"
+
+msgid "Category"
+msgstr "श्रेणी"
+
+msgid "Current qty"
+msgstr "मौजूदा मात्रा"
+
+msgid "Target"
+msgstr "लक्ष्य"
+
+msgid "Kept past its date (empty = general setting)"
+msgstr "तारीख के बाद टिकता है (खाली = सामान्य)"
+
+msgid "Target: "
+msgstr "लक्ष्य: "
+
+msgid "New target"
+msgstr "नया लक्ष्य"
+
+msgid "Edit Meal"
+msgstr "भोजन बदलें"
+
+msgid "New Meal"
+msgstr "नया भोजन"
+
+msgid "Title"
+msgstr "शीर्षक"
+
+msgid "e.g. Breakfast"
+msgstr "जैसे: नाश्ता"
+
+msgid "Content"
+msgstr "सामग्री"
+
+msgid "🗑️ Delete"
+msgstr "🗑️ हटाएँ"
+
+msgid "Stock: "
+msgstr "स्टॉक: "
+
+msgid "New quantity"
+msgstr "नई मात्रा"
+
+msgid "Server address"
+msgstr "सर्वर का पता"
+
+msgid "Folder"
+msgstr "फ़ोल्डर"
+
+msgid "Approve the connection in your browser, then come back here."
+msgstr "ब्राउज़र में कनेक्शन स्वीकारें, फिर यहाँ लौटें।"
+
+msgid "Sign in"
+msgstr "साइन इन"
+
+msgid "Scan"
+msgstr "स्कैन"
+
+msgid "missing "
+msgstr "कम "
+
+msgid "My Stock"
+msgstr "मेरा स्टॉक"
+
+msgid "Tap = date · Long press = edit · Tap target = change"
+msgstr "टैप = तारीख · देर तक = बदलें · लक्ष्य = सेट करें"
+
+msgid "ITEMS"
+msgstr "सामान"
+
+msgid "LOW"
+msgstr "कम"
+
+msgid "MISSING"
+msgstr "खत्म"
+
+msgid "Search item..."
+msgstr "सामान खोजें..."
+
+msgid "No dated product"
+msgstr "तारीख वाला कोई सामान नहीं"
+
+msgid "Tap a wish once bought"
+msgstr "खरीदने पर इच्छा को टैप करें"
+
+msgid "New wish..."
+msgstr "नई इच्छा..."
+
+msgid "Nothing yet"
+msgstr "अभी कुछ नहीं"
+
+msgid "Bought → add to stock"
+msgstr "खरीदा → स्टॉक में जोड़ें"
+
+msgid "Remove from the list"
+msgstr "सूची से हटाएँ"
+
+msgid "Category:"
+msgstr "श्रेणी:"
+
+msgid "Config"
+msgstr "सेटिंग"
+
+msgid "Configuration"
+msgstr "सेटिंग्स"
+
+msgid "⏳  EXPIRY"
+msgstr "⏳  समाप्ति"
+
+msgid "🔔  NOTIFICATIONS"
+msgstr "🔔  सूचनाएँ"
+
+msgid "🌐  LANGUAGE"
+msgstr "🌐  भाषा"
+
+msgid "Automatic"
+msgstr "स्वचालित"

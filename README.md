@@ -12,6 +12,14 @@
 - Italian
 - Dutch
 - Portuguese
+- Turkish
+- Russian
+- Ukrainian
+- Polish
+- Chinese (Simplified)
+- Japanese
+- Korean
+- Hindi
 ---
 ## Platforms
 | Oxyshop | |

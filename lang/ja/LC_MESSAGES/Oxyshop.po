@@ -1,0 +1,351 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Delete {}"
+msgstr "{} を削除"
+
+msgid "Products in this category: {}. Move them to:"
+msgstr "このカテゴリの商品：{}。移動先："
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete category AND products ({})"
+msgstr "カテゴリと商品を削除（{}）"
+
+msgid "15.11.2026 · 15.11 · 11.2026 (end of month)"
+msgstr "15.11.2026 · 15.11 · 11.2026（月末）"
+
+msgctxt "meal-breakfast"
+msgid "Breakfast"
+msgstr "朝食"
+
+msgctxt "meal-morning"
+msgid "Morning snack"
+msgstr "午前の間食"
+
+msgctxt "meal-dejeuner"
+msgid "Lunch"
+msgstr "昼食"
+
+msgctxt "meal-diner"
+msgid "Lunch"
+msgstr "昼食"
+
+msgctxt "meal-afternoon"
+msgid "Afternoon snack"
+msgstr "おやつ"
+
+msgctxt "meal-dinner"
+msgid "Dinner"
+msgstr "夕食"
+
+msgctxt "meal-evening"
+msgid "Evening"
+msgstr "夜食"
+
+msgid "🏷️  CATEGORIES"
+msgstr "🏷️  カテゴリ"
+
+msgid "+ Add"
+msgstr "+ 追加"
+
+msgid "Edit category"
+msgstr "カテゴリを編集"
+
+msgid "New category"
+msgstr "新しいカテゴリ"
+
+msgid "Name"
+msgstr "名前"
+
+msgid "Icon"
+msgstr "アイコン"
+
+msgid "Color"
+msgstr "色"
+
+msgid "🗑️ Delete category"
+msgstr "🗑️ カテゴリを削除"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Move and delete category"
+msgstr "移動してカテゴリを削除"
+
+msgid "Days"
+msgstr "日"
+
+msgid "Months"
+msgstr "か月"
+
+msgid "Years"
+msgstr "年"
+
+msgid "WebDAV connection for sync"
+msgstr "同期用の WebDAV 接続"
+
+msgid "WebDAV folder URL"
+msgstr "WebDAV フォルダの URL"
+
+msgid "Username"
+msgstr "ユーザー名"
+
+msgid "Password (or app password)"
+msgstr "パスワード（またはアプリパスワード）"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Test"
+msgstr "テスト"
+
+msgid "Clear"
+msgstr "消去"
+
+msgid "☁️  WEBDAV 2 (OPTIONAL BACKUP)"
+msgstr "☁️  WEBDAV 2（任意のバックアップ）"
+
+msgid "💾  BACKUP"
+msgstr "💾  バックアップ"
+
+msgid "Local backup"
+msgstr "ローカルバックアップ"
+
+msgid "WebDAV backup"
+msgstr "WebDAV バックアップ"
+
+msgid "Data folder"
+msgstr "データフォルダ"
+
+msgid "Backups → "
+msgstr "バックアップ → "
+
+msgid "Remove expired from stock"
+msgstr "期限切れを在庫から削除"
+
+msgid "General tolerance after the date"
+msgstr "日付後の共通の猶予"
+
+msgid "Expiry reminder"
+msgstr "期限のお知らせ"
+
+msgid "Days before"
+msgstr "何日前"
+
+msgid "Time"
+msgstr "時刻"
+
+msgid "🗂️  TABS"
+msgstr "🗂️  タブ"
+
+msgid "Menu"
+msgstr "献立"
+
+msgid "Stock"
+msgstr "在庫"
+
+msgid "Shopping"
+msgstr "買い物"
+
+msgid "Wishlist"
+msgstr "欲しい物"
+
+msgid "💾  MANUAL IMPORT / EXPORT"
+msgstr "💾  手動インポート / エクスポート"
+
+msgid "📤 Export"
+msgstr "📤 書き出し"
+
+msgid "📂 Browse..."
+msgstr "📂 参照..."
+
+msgid "Check = purchased (auto stock +qty)"
+msgstr "チェック = 購入済み（在庫に自動追加）"
+
+msgid "TO BUY"
+msgstr "購入予定"
+
+msgid "DONE"
+msgstr "完了"
+
+msgid "LEFT"
+msgstr "残り"
+
+msgid "Search..."
+msgstr "検索..."
+
+msgid "All done!"
+msgstr "すべて完了！"
+
+msgid "Qty"
+msgstr "数量"
+
+msgid "Expiry date"
+msgstr "期限日"
+
+msgid "📷 Scan"
+msgstr "📷 スキャン"
+
+msgid "DD.MM.YYYY"
+msgstr "日.月.年"
+
+msgid "+3 d"
+msgstr "+3日"
+
+msgid "+1 wk"
+msgstr "+1週"
+
+msgid "+1 mo"
+msgstr "+1か月"
+
+msgid "− Used up"
+msgstr "− 使い切り"
+
+msgid "🗑️ Delete date"
+msgstr "🗑️ 日付を削除"
+
+msgid "Add"
+msgstr "追加"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "+ Date"
+msgstr "+ 日付"
+
+msgid "Today's Meals"
+msgstr "今日の食事"
+
+msgid "Reference nutrition plan"
+msgstr "基本の食事プラン"
+
+msgid "Edit"
+msgstr "編集"
+
+msgid "New Item"
+msgstr "新しい商品"
+
+msgid "e.g. Milk"
+msgstr "例：牛乳"
+
+msgid "Category"
+msgstr "カテゴリ"
+
+msgid "Current qty"
+msgstr "現在の数量"
+
+msgid "Target"
+msgstr "目標"
+
+msgid "Kept past its date (empty = general setting)"
+msgstr "日付後も保存可（空欄 = 共通設定）"
+
+msgid "Target: "
+msgstr "目標："
+
+msgid "New target"
+msgstr "新しい目標"
+
+msgid "Edit Meal"
+msgstr "食事を編集"
+
+msgid "New Meal"
+msgstr "新しい食事"
+
+msgid "Title"
+msgstr "タイトル"
+
+msgid "e.g. Breakfast"
+msgstr "例：朝食"
+
+msgid "Content"
+msgstr "内容"
+
+msgid "🗑️ Delete"
+msgstr "🗑️ 削除"
+
+msgid "Stock: "
+msgstr "在庫："
+
+msgid "New quantity"
+msgstr "新しい数量"
+
+msgid "Server address"
+msgstr "サーバーアドレス"
+
+msgid "Folder"
+msgstr "フォルダ"
+
+msgid "Approve the connection in your browser, then come back here."
+msgstr "ブラウザで接続を許可してから、ここに戻ってください。"
+
+msgid "Sign in"
+msgstr "サインイン"
+
+msgid "Scan"
+msgstr "スキャン"
+
+msgid "missing "
+msgstr "不足 "
+
+msgid "My Stock"
+msgstr "マイ在庫"
+
+msgid "Tap = date · Long press = edit · Tap target = change"
+msgstr "タップ = 日付 · 長押し = 編集 · 目標 = 変更"
+
+msgid "ITEMS"
+msgstr "商品"
+
+msgid "LOW"
+msgstr "少ない"
+
+msgid "MISSING"
+msgstr "不足"
+
+msgid "Search item..."
+msgstr "商品を検索..."
+
+msgid "No dated product"
+msgstr "日付のある商品はありません"
+
+msgid "Tap a wish once bought"
+msgstr "購入したらタップ"
+
+msgid "New wish..."
+msgstr "新しい欲しい物..."
+
+msgid "Nothing yet"
+msgstr "まだありません"
+
+msgid "Bought → add to stock"
+msgstr "購入済み → 在庫へ"
+
+msgid "Remove from the list"
+msgstr "リストから削除"
+
+msgid "Category:"
+msgstr "カテゴリ："
+
+msgid "Config"
+msgstr "設定"
+
+msgid "Configuration"
+msgstr "設定"
+
+msgid "⏳  EXPIRY"
+msgstr "⏳  期限"
+
+msgid "🔔  NOTIFICATIONS"
+msgstr "🔔  通知"
+
+msgid "🌐  LANGUAGE"
+msgstr "🌐  言語"
+
+msgid "Automatic"
+msgstr "自動"

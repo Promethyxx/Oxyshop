@@ -1,0 +1,351 @@
+msgid ""
+msgstr ""
+"Language: tr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Delete {}"
+msgstr "{} öğesini sil"
+
+msgid "Products in this category: {}. Move them to:"
+msgstr "Bu kategorideki ürün: {}. Şuraya taşı:"
+
+msgid "Delete"
+msgstr "Sil"
+
+msgid "Delete category AND products ({})"
+msgstr "Kategoriyi VE ürünleri sil ({})"
+
+msgid "15.11.2026 · 15.11 · 11.2026 (end of month)"
+msgstr "15.11.2026 · 15.11 · 11.2026 (ay sonu)"
+
+msgctxt "meal-breakfast"
+msgid "Breakfast"
+msgstr "Kahvaltı"
+
+msgctxt "meal-morning"
+msgid "Morning snack"
+msgstr "Ara öğün"
+
+msgctxt "meal-dejeuner"
+msgid "Lunch"
+msgstr "Öğle yemeği"
+
+msgctxt "meal-diner"
+msgid "Lunch"
+msgstr "Öğle yemeği"
+
+msgctxt "meal-afternoon"
+msgid "Afternoon snack"
+msgstr "İkindi atıştırması"
+
+msgctxt "meal-dinner"
+msgid "Dinner"
+msgstr "Akşam yemeği"
+
+msgctxt "meal-evening"
+msgid "Evening"
+msgstr "Gece"
+
+msgid "🏷️  CATEGORIES"
+msgstr "🏷️  KATEGORİLER"
+
+msgid "+ Add"
+msgstr "+ Ekle"
+
+msgid "Edit category"
+msgstr "Kategoriyi düzenle"
+
+msgid "New category"
+msgstr "Yeni kategori"
+
+msgid "Name"
+msgstr "Ad"
+
+msgid "Icon"
+msgstr "Simge"
+
+msgid "Color"
+msgstr "Renk"
+
+msgid "🗑️ Delete category"
+msgstr "🗑️ Kategoriyi sil"
+
+msgid "Cancel"
+msgstr "İptal"
+
+msgid "Move and delete category"
+msgstr "Taşı ve kategoriyi sil"
+
+msgid "Days"
+msgstr "Gün"
+
+msgid "Months"
+msgstr "Ay"
+
+msgid "Years"
+msgstr "Yıl"
+
+msgid "WebDAV connection for sync"
+msgstr "Eşitleme için WebDAV bağlantısı"
+
+msgid "WebDAV folder URL"
+msgstr "WebDAV klasör adresi"
+
+msgid "Username"
+msgstr "Kullanıcı adı"
+
+msgid "Password (or app password)"
+msgstr "Parola (veya uygulama parolası)"
+
+msgid "Save"
+msgstr "Kaydet"
+
+msgid "Test"
+msgstr "Sına"
+
+msgid "Clear"
+msgstr "Temizle"
+
+msgid "☁️  WEBDAV 2 (OPTIONAL BACKUP)"
+msgstr "☁️  WEBDAV 2 (İSTEĞE BAĞLI YEDEK)"
+
+msgid "💾  BACKUP"
+msgstr "💾  YEDEK"
+
+msgid "Local backup"
+msgstr "Yerel yedek"
+
+msgid "WebDAV backup"
+msgstr "WebDAV yedeği"
+
+msgid "Data folder"
+msgstr "Veri klasörü"
+
+msgid "Backups → "
+msgstr "Yedekler → "
+
+msgid "Remove expired from stock"
+msgstr "Süresi geçenleri stoktan çıkar"
+
+msgid "General tolerance after the date"
+msgstr "Tarihten sonra genel tolerans"
+
+msgid "Expiry reminder"
+msgstr "Son kullanma hatırlatıcısı"
+
+msgid "Days before"
+msgstr "Kaç gün önce"
+
+msgid "Time"
+msgstr "Saat"
+
+msgid "🗂️  TABS"
+msgstr "🗂️  SEKMELER"
+
+msgid "Menu"
+msgstr "Menü"
+
+msgid "Stock"
+msgstr "Stok"
+
+msgid "Shopping"
+msgstr "Alışveriş"
+
+msgid "Wishlist"
+msgstr "İstekler"
+
+msgid "💾  MANUAL IMPORT / EXPORT"
+msgstr "💾  ELLE İÇE / DIŞA AKTARMA"
+
+msgid "📤 Export"
+msgstr "📤 Dışa aktar"
+
+msgid "📂 Browse..."
+msgstr "📂 Gözat..."
+
+msgid "Check = purchased (auto stock +qty)"
+msgstr "İşaretle = alındı (stok +adet)"
+
+msgid "TO BUY"
+msgstr "ALINACAK"
+
+msgid "DONE"
+msgstr "TAMAM"
+
+msgid "LEFT"
+msgstr "KALAN"
+
+msgid "Search..."
+msgstr "Ara..."
+
+msgid "All done!"
+msgstr "Her şey tamam!"
+
+msgid "Qty"
+msgstr "Adet"
+
+msgid "Expiry date"
+msgstr "Son kullanma tarihi"
+
+msgid "📷 Scan"
+msgstr "📷 Tara"
+
+msgid "DD.MM.YYYY"
+msgstr "GG.AA.YYYY"
+
+msgid "+3 d"
+msgstr "+3 g"
+
+msgid "+1 wk"
+msgstr "+1 hf"
+
+msgid "+1 mo"
+msgstr "+1 ay"
+
+msgid "− Used up"
+msgstr "− Tükendi"
+
+msgid "🗑️ Delete date"
+msgstr "🗑️ Tarihi sil"
+
+msgid "Add"
+msgstr "Ekle"
+
+msgid "Close"
+msgstr "Kapat"
+
+msgid "+ Date"
+msgstr "+ Tarih"
+
+msgid "Today's Meals"
+msgstr "Günün öğünleri"
+
+msgid "Reference nutrition plan"
+msgstr "Örnek beslenme planı"
+
+msgid "Edit"
+msgstr "Düzenle"
+
+msgid "New Item"
+msgstr "Yeni ürün"
+
+msgid "e.g. Milk"
+msgstr "Örn. Süt"
+
+msgid "Category"
+msgstr "Kategori"
+
+msgid "Current qty"
+msgstr "Mevcut adet"
+
+msgid "Target"
+msgstr "Hedef"
+
+msgid "Kept past its date (empty = general setting)"
+msgstr "Tarihten sonra dayanır (boş = genel)"
+
+msgid "Target: "
+msgstr "Hedef: "
+
+msgid "New target"
+msgstr "Yeni hedef"
+
+msgid "Edit Meal"
+msgstr "Öğünü düzenle"
+
+msgid "New Meal"
+msgstr "Yeni öğün"
+
+msgid "Title"
+msgstr "Başlık"
+
+msgid "e.g. Breakfast"
+msgstr "Örn. Kahvaltı"
+
+msgid "Content"
+msgstr "İçerik"
+
+msgid "🗑️ Delete"
+msgstr "🗑️ Sil"
+
+msgid "Stock: "
+msgstr "Stok: "
+
+msgid "New quantity"
+msgstr "Yeni adet"
+
+msgid "Server address"
+msgstr "Sunucu adresi"
+
+msgid "Folder"
+msgstr "Klasör"
+
+msgid "Approve the connection in your browser, then come back here."
+msgstr "Bağlantıyı tarayıcıda onayla, sonra buraya dön."
+
+msgid "Sign in"
+msgstr "Oturum aç"
+
+msgid "Scan"
+msgstr "Tara"
+
+msgid "missing "
+msgstr "eksik "
+
+msgid "My Stock"
+msgstr "Stokum"
+
+msgid "Tap = date · Long press = edit · Tap target = change"
+msgstr "Dokun = tarih · Uzun bas = düzenle · Hedef = değiştir"
+
+msgid "ITEMS"
+msgstr "ÜRÜN"
+
+msgid "LOW"
+msgstr "AZ"
+
+msgid "MISSING"
+msgstr "EKSİK"
+
+msgid "Search item..."
+msgstr "Ürün ara..."
+
+msgid "No dated product"
+msgstr "Tarihli ürün yok"
+
+msgid "Tap a wish once bought"
+msgstr "Alınca isteğe dokun"
+
+msgid "New wish..."
+msgstr "Yeni istek..."
+
+msgid "Nothing yet"
+msgstr "Henüz yok"
+
+msgid "Bought → add to stock"
+msgstr "Alındı → stoka ekle"
+
+msgid "Remove from the list"
+msgstr "Listeden çıkar"
+
+msgid "Category:"
+msgstr "Kategori:"
+
+msgid "Config"
+msgstr "Ayarlar"
+
+msgid "Configuration"
+msgstr "Yapılandırma"
+
+msgid "⏳  EXPIRY"
+msgstr "⏳  SON KULLANMA"
+
+msgid "🔔  NOTIFICATIONS"
+msgstr "🔔  BİLDİRİMLER"
+
+msgid "🌐  LANGUAGE"
+msgstr "🌐  DİL"
+
+msgid "Automatic"
+msgstr "Otomatik"

@@ -1,6 +1,6 @@
 use slint::{ModelRc, SharedString, VecModel};
 
-const LANGUAGES: [(&str, &str); 7] = [
+const LANGUAGES: [(&str, &str); 15] = [
     ("fr", "Français"),
     ("en", "English"),
     ("de", "Deutsch"),
@@ -8,6 +8,14 @@ const LANGUAGES: [(&str, &str); 7] = [
     ("it", "Italiano"),
     ("nl", "Nederlands"),
     ("pt", "Português"),
+    ("tr", "Türkçe"),
+    ("ru", "Русский"),
+    ("uk", "Українська"),
+    ("pl", "Polski"),
+    ("zh", "中文"),
+    ("ja", "日本語"),
+    ("ko", "한국어"),
+    ("hi", "हिन्दी"),
 ];
 const FALLBACK: &str = "en";
 
@@ -59,7 +67,8 @@ mod tests {
         assert_eq!(resolve("", Some("fr-CH")), "fr");
         assert_eq!(resolve("", Some("pt_BR.UTF-8")), "pt");
         assert_eq!(resolve("de", Some("fr-CH")), "de");
-        assert_eq!(resolve("", Some("ja-JP")), "en");
+        assert_eq!(resolve("", Some("zh-Hans-CN")), "zh");
+        assert_eq!(resolve("", Some("sv-SE")), "en");
         assert_eq!(resolve("", None), "en");
     }
 

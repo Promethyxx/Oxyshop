@@ -1,0 +1,351 @@
+msgid ""
+msgstr ""
+"Language: zh\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Delete {}"
+msgstr "删除 {}"
+
+msgid "Products in this category: {}. Move them to:"
+msgstr "此类别中的商品：{}。移动到："
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Delete category AND products ({})"
+msgstr "删除类别和商品（{}）"
+
+msgid "15.11.2026 · 15.11 · 11.2026 (end of month)"
+msgstr "15.11.2026 · 15.11 · 11.2026（月底）"
+
+msgctxt "meal-breakfast"
+msgid "Breakfast"
+msgstr "早餐"
+
+msgctxt "meal-morning"
+msgid "Morning snack"
+msgstr "上午加餐"
+
+msgctxt "meal-dejeuner"
+msgid "Lunch"
+msgstr "午餐"
+
+msgctxt "meal-diner"
+msgid "Lunch"
+msgstr "午餐"
+
+msgctxt "meal-afternoon"
+msgid "Afternoon snack"
+msgstr "下午茶"
+
+msgctxt "meal-dinner"
+msgid "Dinner"
+msgstr "晚餐"
+
+msgctxt "meal-evening"
+msgid "Evening"
+msgstr "夜间"
+
+msgid "🏷️  CATEGORIES"
+msgstr "🏷️  类别"
+
+msgid "+ Add"
+msgstr "+ 添加"
+
+msgid "Edit category"
+msgstr "编辑类别"
+
+msgid "New category"
+msgstr "新类别"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Icon"
+msgstr "图标"
+
+msgid "Color"
+msgstr "颜色"
+
+msgid "🗑️ Delete category"
+msgstr "🗑️ 删除类别"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Move and delete category"
+msgstr "移动并删除类别"
+
+msgid "Days"
+msgstr "天"
+
+msgid "Months"
+msgstr "月"
+
+msgid "Years"
+msgstr "年"
+
+msgid "WebDAV connection for sync"
+msgstr "用于同步的 WebDAV 连接"
+
+msgid "WebDAV folder URL"
+msgstr "WebDAV 文件夹网址"
+
+msgid "Username"
+msgstr "用户名"
+
+msgid "Password (or app password)"
+msgstr "密码（或应用专用密码）"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Test"
+msgstr "测试"
+
+msgid "Clear"
+msgstr "清除"
+
+msgid "☁️  WEBDAV 2 (OPTIONAL BACKUP)"
+msgstr "☁️  WEBDAV 2（可选备份）"
+
+msgid "💾  BACKUP"
+msgstr "💾  备份"
+
+msgid "Local backup"
+msgstr "本地备份"
+
+msgid "WebDAV backup"
+msgstr "WebDAV 备份"
+
+msgid "Data folder"
+msgstr "数据文件夹"
+
+msgid "Backups → "
+msgstr "备份 → "
+
+msgid "Remove expired from stock"
+msgstr "从库存中移除过期品"
+
+msgid "General tolerance after the date"
+msgstr "日期后的通用宽限"
+
+msgid "Expiry reminder"
+msgstr "过期提醒"
+
+msgid "Days before"
+msgstr "提前天数"
+
+msgid "Time"
+msgstr "时间"
+
+msgid "🗂️  TABS"
+msgstr "🗂️  标签页"
+
+msgid "Menu"
+msgstr "菜单"
+
+msgid "Stock"
+msgstr "库存"
+
+msgid "Shopping"
+msgstr "购物"
+
+msgid "Wishlist"
+msgstr "心愿"
+
+msgid "💾  MANUAL IMPORT / EXPORT"
+msgstr "💾  手动导入 / 导出"
+
+msgid "📤 Export"
+msgstr "📤 导出"
+
+msgid "📂 Browse..."
+msgstr "📂 浏览..."
+
+msgid "Check = purchased (auto stock +qty)"
+msgstr "勾选 = 已购（库存自动增加）"
+
+msgid "TO BUY"
+msgstr "待购"
+
+msgid "DONE"
+msgstr "已完成"
+
+msgid "LEFT"
+msgstr "剩余"
+
+msgid "Search..."
+msgstr "搜索..."
+
+msgid "All done!"
+msgstr "全部完成！"
+
+msgid "Qty"
+msgstr "数量"
+
+msgid "Expiry date"
+msgstr "到期日期"
+
+msgid "📷 Scan"
+msgstr "📷 扫描"
+
+msgid "DD.MM.YYYY"
+msgstr "日.月.年"
+
+msgid "+3 d"
+msgstr "+3天"
+
+msgid "+1 wk"
+msgstr "+1周"
+
+msgid "+1 mo"
+msgstr "+1月"
+
+msgid "− Used up"
+msgstr "− 已用完"
+
+msgid "🗑️ Delete date"
+msgstr "🗑️ 删除日期"
+
+msgid "Add"
+msgstr "添加"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "+ Date"
+msgstr "+ 日期"
+
+msgid "Today's Meals"
+msgstr "今日餐食"
+
+msgid "Reference nutrition plan"
+msgstr "参考营养计划"
+
+msgid "Edit"
+msgstr "编辑"
+
+msgid "New Item"
+msgstr "新商品"
+
+msgid "e.g. Milk"
+msgstr "例如：牛奶"
+
+msgid "Category"
+msgstr "类别"
+
+msgid "Current qty"
+msgstr "当前数量"
+
+msgid "Target"
+msgstr "目标"
+
+msgid "Kept past its date (empty = general setting)"
+msgstr "过期后仍可保存（空 = 通用设置）"
+
+msgid "Target: "
+msgstr "目标："
+
+msgid "New target"
+msgstr "新目标"
+
+msgid "Edit Meal"
+msgstr "编辑餐食"
+
+msgid "New Meal"
+msgstr "新餐食"
+
+msgid "Title"
+msgstr "标题"
+
+msgid "e.g. Breakfast"
+msgstr "例如：早餐"
+
+msgid "Content"
+msgstr "内容"
+
+msgid "🗑️ Delete"
+msgstr "🗑️ 删除"
+
+msgid "Stock: "
+msgstr "库存："
+
+msgid "New quantity"
+msgstr "新数量"
+
+msgid "Server address"
+msgstr "服务器地址"
+
+msgid "Folder"
+msgstr "文件夹"
+
+msgid "Approve the connection in your browser, then come back here."
+msgstr "请在浏览器中确认连接，然后返回此处。"
+
+msgid "Sign in"
+msgstr "登录"
+
+msgid "Scan"
+msgstr "扫描"
+
+msgid "missing "
+msgstr "缺 "
+
+msgid "My Stock"
+msgstr "我的库存"
+
+msgid "Tap = date · Long press = edit · Tap target = change"
+msgstr "点按 = 日期 · 长按 = 编辑 · 点目标 = 修改"
+
+msgid "ITEMS"
+msgstr "商品"
+
+msgid "LOW"
+msgstr "偏少"
+
+msgid "MISSING"
+msgstr "缺货"
+
+msgid "Search item..."
+msgstr "搜索商品..."
+
+msgid "No dated product"
+msgstr "没有带日期的商品"
+
+msgid "Tap a wish once bought"
+msgstr "购买后点按心愿"
+
+msgid "New wish..."
+msgstr "新心愿..."
+
+msgid "Nothing yet"
+msgstr "暂无"
+
+msgid "Bought → add to stock"
+msgstr "已购 → 加入库存"
+
+msgid "Remove from the list"
+msgstr "从列表移除"
+
+msgid "Category:"
+msgstr "类别："
+
+msgid "Config"
+msgstr "设置"
+
+msgid "Configuration"
+msgstr "设置"
+
+msgid "⏳  EXPIRY"
+msgstr "⏳  过期"
+
+msgid "🔔  NOTIFICATIONS"
+msgstr "🔔  通知"
+
+msgid "🌐  LANGUAGE"
+msgstr "🌐  语言"
+
+msgid "Automatic"
+msgstr "自动"

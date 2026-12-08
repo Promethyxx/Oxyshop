@@ -90,6 +90,14 @@ jobs:
             <Resource Language="it-it" />
             <Resource Language="nl-nl" />
             <Resource Language="pt-pt" />
+            <Resource Language="tr-tr" />
+            <Resource Language="ru-ru" />
+            <Resource Language="uk-ua" />
+            <Resource Language="pl-pl" />
+            <Resource Language="zh-cn" />
+            <Resource Language="ja-jp" />
+            <Resource Language="ko-kr" />
+            <Resource Language="hi-in" />
           </Resources>
           <Applications>
             <Application Id="Oxyshop" Executable="Oxyshop.exe" EntryPoint="Windows.FullTrustApplication">

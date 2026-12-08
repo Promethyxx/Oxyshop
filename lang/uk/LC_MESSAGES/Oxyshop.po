@@ -1,0 +1,351 @@
+msgid ""
+msgstr ""
+"Language: uk\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "Delete {}"
+msgstr "Видалити {}"
+
+msgid "Products in this category: {}. Move them to:"
+msgstr "Товарів у категорії: {}. Перемістити до:"
+
+msgid "Delete"
+msgstr "Видалити"
+
+msgid "Delete category AND products ({})"
+msgstr "Видалити категорію І товари ({})"
+
+msgid "15.11.2026 · 15.11 · 11.2026 (end of month)"
+msgstr "15.11.2026 · 15.11 · 11.2026 (кінець місяця)"
+
+msgctxt "meal-breakfast"
+msgid "Breakfast"
+msgstr "Сніданок"
+
+msgctxt "meal-morning"
+msgid "Morning snack"
+msgstr "Перекус"
+
+msgctxt "meal-dejeuner"
+msgid "Lunch"
+msgstr "Обід"
+
+msgctxt "meal-diner"
+msgid "Lunch"
+msgstr "Обід"
+
+msgctxt "meal-afternoon"
+msgid "Afternoon snack"
+msgstr "Підвечірок"
+
+msgctxt "meal-dinner"
+msgid "Dinner"
+msgstr "Вечеря"
+
+msgctxt "meal-evening"
+msgid "Evening"
+msgstr "Вечір"
+
+msgid "🏷️  CATEGORIES"
+msgstr "🏷️  КАТЕГОРІЇ"
+
+msgid "+ Add"
+msgstr "+ Додати"
+
+msgid "Edit category"
+msgstr "Змінити категорію"
+
+msgid "New category"
+msgstr "Нова категорія"
+
+msgid "Name"
+msgstr "Назва"
+
+msgid "Icon"
+msgstr "Значок"
+
+msgid "Color"
+msgstr "Колір"
+
+msgid "🗑️ Delete category"
+msgstr "🗑️ Видалити категорію"
+
+msgid "Cancel"
+msgstr "Скасувати"
+
+msgid "Move and delete category"
+msgstr "Перемістити й видалити категорію"
+
+msgid "Days"
+msgstr "Дні"
+
+msgid "Months"
+msgstr "Місяці"
+
+msgid "Years"
+msgstr "Роки"
+
+msgid "WebDAV connection for sync"
+msgstr "Підключення WebDAV для синхронізації"
+
+msgid "WebDAV folder URL"
+msgstr "URL теки WebDAV"
+
+msgid "Username"
+msgstr "Ім'я користувача"
+
+msgid "Password (or app password)"
+msgstr "Пароль (або пароль застосунку)"
+
+msgid "Save"
+msgstr "Зберегти"
+
+msgid "Test"
+msgstr "Перевірити"
+
+msgid "Clear"
+msgstr "Очистити"
+
+msgid "☁️  WEBDAV 2 (OPTIONAL BACKUP)"
+msgstr "☁️  WEBDAV 2 (ДОДАТКОВА КОПІЯ)"
+
+msgid "💾  BACKUP"
+msgstr "💾  РЕЗЕРВНА КОПІЯ"
+
+msgid "Local backup"
+msgstr "Локальна копія"
+
+msgid "WebDAV backup"
+msgstr "Копія WebDAV"
+
+msgid "Data folder"
+msgstr "Тека даних"
+
+msgid "Backups → "
+msgstr "Копії → "
+
+msgid "Remove expired from stock"
+msgstr "Прибирати прострочене із запасів"
+
+msgid "General tolerance after the date"
+msgstr "Загальний допуск після дати"
+
+msgid "Expiry reminder"
+msgstr "Нагадування про термін"
+
+msgid "Days before"
+msgstr "Днів наперед"
+
+msgid "Time"
+msgstr "Час"
+
+msgid "🗂️  TABS"
+msgstr "🗂️  ВКЛАДКИ"
+
+msgid "Menu"
+msgstr "Меню"
+
+msgid "Stock"
+msgstr "Запаси"
+
+msgid "Shopping"
+msgstr "Покупки"
+
+msgid "Wishlist"
+msgstr "Бажання"
+
+msgid "💾  MANUAL IMPORT / EXPORT"
+msgstr "💾  РУЧНИЙ ІМПОРТ / ЕКСПОРТ"
+
+msgid "📤 Export"
+msgstr "📤 Експорт"
+
+msgid "📂 Browse..."
+msgstr "📂 Огляд..."
+
+msgid "Check = purchased (auto stock +qty)"
+msgstr "Позначити = куплено (запас +кількість)"
+
+msgid "TO BUY"
+msgstr "КУПИТИ"
+
+msgid "DONE"
+msgstr "ГОТОВО"
+
+msgid "LEFT"
+msgstr "ЗАЛИШОК"
+
+msgid "Search..."
+msgstr "Пошук..."
+
+msgid "All done!"
+msgstr "Все готово!"
+
+msgid "Qty"
+msgstr "Кількість"
+
+msgid "Expiry date"
+msgstr "Термін придатності"
+
+msgid "📷 Scan"
+msgstr "📷 Сканувати"
+
+msgid "DD.MM.YYYY"
+msgstr "ДД.ММ.РРРР"
+
+msgid "+3 d"
+msgstr "+3 д"
+
+msgid "+1 wk"
+msgstr "+1 тиж"
+
+msgid "+1 mo"
+msgstr "+1 міс"
+
+msgid "− Used up"
+msgstr "− Використано"
+
+msgid "🗑️ Delete date"
+msgstr "🗑️ Видалити дату"
+
+msgid "Add"
+msgstr "Додати"
+
+msgid "Close"
+msgstr "Закрити"
+
+msgid "+ Date"
+msgstr "+ Дата"
+
+msgid "Today's Meals"
+msgstr "Меню на сьогодні"
+
+msgid "Reference nutrition plan"
+msgstr "Базовий план харчування"
+
+msgid "Edit"
+msgstr "Змінити"
+
+msgid "New Item"
+msgstr "Новий товар"
+
+msgid "e.g. Milk"
+msgstr "Напр.: Молоко"
+
+msgid "Category"
+msgstr "Категорія"
+
+msgid "Current qty"
+msgstr "Поточна кількість"
+
+msgid "Target"
+msgstr "Ціль"
+
+msgid "Kept past its date (empty = general setting)"
+msgstr "Зберігається після дати (порожньо = загальне)"
+
+msgid "Target: "
+msgstr "Ціль: "
+
+msgid "New target"
+msgstr "Нова ціль"
+
+msgid "Edit Meal"
+msgstr "Змінити прийом їжі"
+
+msgid "New Meal"
+msgstr "Новий прийом їжі"
+
+msgid "Title"
+msgstr "Заголовок"
+
+msgid "e.g. Breakfast"
+msgstr "Напр.: Сніданок"
+
+msgid "Content"
+msgstr "Склад"
+
+msgid "🗑️ Delete"
+msgstr "🗑️ Видалити"
+
+msgid "Stock: "
+msgstr "Запас: "
+
+msgid "New quantity"
+msgstr "Нова кількість"
+
+msgid "Server address"
+msgstr "Адреса сервера"
+
+msgid "Folder"
+msgstr "Тека"
+
+msgid "Approve the connection in your browser, then come back here."
+msgstr "Підтвердьте вхід у браузері та поверніться сюди."
+
+msgid "Sign in"
+msgstr "Увійти"
+
+msgid "Scan"
+msgstr "Сканувати"
+
+msgid "missing "
+msgstr "бракує "
+
+msgid "My Stock"
+msgstr "Мої запаси"
+
+msgid "Tap = date · Long press = edit · Tap target = change"
+msgstr "Дотик = дата · Довгий = змінити · Ціль = задати"
+
+msgid "ITEMS"
+msgstr "ТОВАРИ"
+
+msgid "LOW"
+msgstr "МАЛО"
+
+msgid "MISSING"
+msgstr "БРАКУЄ"
+
+msgid "Search item..."
+msgstr "Знайти товар..."
+
+msgid "No dated product"
+msgstr "Немає товарів із датою"
+
+msgid "Tap a wish once bought"
+msgstr "Торкніться бажання після покупки"
+
+msgid "New wish..."
+msgstr "Нове бажання..."
+
+msgid "Nothing yet"
+msgstr "Поки порожньо"
+
+msgid "Bought → add to stock"
+msgstr "Куплено → у запаси"
+
+msgid "Remove from the list"
+msgstr "Прибрати зі списку"
+
+msgid "Category:"
+msgstr "Категорія:"
+
+msgid "Config"
+msgstr "Опції"
+
+msgid "Configuration"
+msgstr "Налаштування"
+
+msgid "⏳  EXPIRY"
+msgstr "⏳  ТЕРМІН ПРИДАТНОСТІ"
+
+msgid "🔔  NOTIFICATIONS"
+msgstr "🔔  СПОВІЩЕННЯ"
+
+msgid "🌐  LANGUAGE"
+msgstr "🌐  МОВА"
+
+msgid "Automatic"
+msgstr "Автоматично"
