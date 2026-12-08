@@ -24,6 +24,13 @@ pub struct ExpiryItem {
     pub lots: Vec<ExpiryLot>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Category {
+    pub name: String,
+    pub icon: String,
+    pub color: String,
+}
+
 // ── Meal data ────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -74,6 +81,8 @@ pub struct AppState {
     pub meals: Vec<MealEntry>,
     #[serde(default)]
     pub expiry: Vec<ExpiryItem>,
+    #[serde(default)]
+    pub categories: Vec<Category>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_modified: Option<String>,
 }
@@ -85,6 +94,7 @@ impl AppState {
             checked: HashMap::new(),
             meals: default_meals(),
             expiry: Vec::new(),
+            categories: crate::categories::default_categories(),
             last_modified: None,
         }
     }
@@ -199,7 +209,7 @@ pub fn cat_color_hex(cat: &str) -> &'static str {
         "Snack"      => "#F2D388",
         "Menage"     => "#C7B198",
         "SDB"        => "#B794D6",
-        _            => "rgba(232,228,222,0.3)",
+        _            => "#808080",
     }
 }
 

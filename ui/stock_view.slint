@@ -139,10 +139,12 @@ export component StockView inherits Rectangle {
     in-out property <string> search-text;
     in-out property <int> sel: 0;
     property <int> eff: min(root.sel, max(root.categories.length - 1, 0));
-    property <bool> chip-wide: root.categories.length > 0 && (root.width - 40px - 4px * root.categories.length) / root.categories.length > 74px;
+    property <length> chip-fit: (root.width - 40px - 4px * max(root.categories.length - 1, 0)) / max(root.categories.length, 1);
+    property <length> chip-width: max(root.chip-fit, 40px);
+    property <bool> chip-wide: root.chip-fit > 74px;
 
     callback search-changed(string);
-    callback add-clicked;
+    callback add-clicked(string);
     callback export-clicked;
     callback import-clicked;
     callback theme-toggle;
@@ -171,9 +173,14 @@ export component StockView inherits Rectangle {
         Rectangle { height: 12px; }
 
         // Category ribbon
-        if root.sort == 0 : HorizontalLayout {
-            spacing: 4px; height: 54px;
+        if root.sort == 0 : Flickable {
+            height: 54px;
+            content-width: max(self.width, root.categories.length * (root.chip-width + 4px) - 4px);
             for grp[gi] in root.categories : RibbonChip {
+                x: gi * (root.chip-width + 4px);
+                y: 0px;
+                width: root.chip-width;
+                height: 54px;
                 icon: grp.icon; label: grp.name; badge: grp.missing;
                 selected: gi == root.eff;
                 show-label: root.chip-wide;
@@ -212,7 +219,7 @@ export component StockView inherits Rectangle {
             ActionBtn {
                 label: lang-en ? "+ Add" : "+ Ajouter"; primary: true; small: true;
                 width: 90px;
-                clicked => { root.add-clicked(); }
+                clicked => { root.add-clicked(root.sort == 0 && root.categories.length > 0 ? root.categories[root.eff].name : ""); }
             }
         }
 

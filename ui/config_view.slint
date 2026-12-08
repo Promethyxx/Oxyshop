@@ -1,5 +1,6 @@
 import { Palette } from "palette.slint";
 import { ActionBtn, IconBtn } from "components.slint";
+import { CategoryCard, CatRow } from "category_modals.slint";
 
 export component ConfigView inherits Rectangle {
     background: Palette.bg;
@@ -38,6 +39,10 @@ export component ConfigView inherits Rectangle {
     callback set-backup-webdav(bool);
     callback set-data-dir(string);
     callback set-tab(int, bool);
+
+    in property <[CatRow]> categories;
+    callback category-add;
+    callback category-edit(string);
 
     in property <bool>       notify-available: false;
     in-out property <bool>   notify-enabled:   false;
@@ -298,6 +303,13 @@ export component ConfigView inherits Rectangle {
                             ActionBtn { label: lang-en ? "Clear" : "Effacer"; primary: false; small: true; width: 80px;  clicked => { root.clear-config2(); } }
                         }
                     }
+                }
+
+                CategoryCard {
+                    categories: root.categories;
+                    lang-en: root.lang-en;
+                    add => { root.category-add(); }
+                    edit(name) => { root.category-edit(name); }
                 }
 
                 // ── Backup ───────────────────────────────────────────────────

@@ -317,7 +317,7 @@ pub fn setup(
                             let lang = {
                                 let mut st = lock_app(&app);
                                 st.state = new_state;
-                                st.state.expiry_migrate();
+                                st.state.migrate();
                                 st.save();
                                 st.lang_en
                             };
@@ -345,7 +345,7 @@ pub fn setup(
                         {
                             let mut st = lock_app(&app);
                             st.state = new_state;
-                            st.state.expiry_migrate();
+                            st.state.migrate();
                             st.save();
                         }
                         toast(&format!("📥 {} articles importés", count));

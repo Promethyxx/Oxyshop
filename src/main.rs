@@ -1,8 +1,10 @@
 #[cfg(target_os = "android")]
 mod camera;
+mod callbacks_categories;
 mod callbacks_config;
 mod callbacks_data;
 mod callbacks_expiry;
+mod categories;
 mod data;
 #[cfg(target_os = "android")]
 mod dates;
@@ -27,7 +29,7 @@ mod storage;
 mod window_state;
 
 use data::AppState;
-use state::{lock_app, make_categories, make_course_cats, make_dated, make_meals, App};
+use state::{lock_app, make_cat_rows, make_categories, make_course_cats, make_dated, make_meals, App};
 use std::sync::{Arc, Mutex};
 use storage::{dav_load, load_config, load_local};
 
@@ -81,7 +83,7 @@ fn run() {
     if state.meals.is_empty() {
         state.meals = data::default_meals();
     }
-    state.expiry_migrate();
+    state.migrate();
 
     let app_state = Arc::new(Mutex::new(App {
         state,
@@ -89,6 +91,7 @@ fn run() {
         dav_ok,
         ctx_target: -1,
         meal_target: -1,
+        category_edit: String::new(),
         expiry_edit_key: String::new(),
         expiry_edit_lot: -1,
         lang_en: false,
@@ -118,6 +121,7 @@ fn run() {
     callbacks_data::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &refresh_meals, &toast);
     callbacks_expiry::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
     callbacks_config::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &refresh_sync, &toast);
+    callbacks_categories::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
     #[cfg(target_os = "android")]
     scan::setup(&ui);
     #[cfg(any(target_os = "android", target_os = "windows"))]
@@ -142,10 +146,13 @@ fn run() {
 
 fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     let st = lock_app(app_state);
-    let cats = make_categories(&st.state.stock, "");
-    let (cc, ct, cd, cr) = make_course_cats(&st.state.stock, &st.state.checked, "");
+    let cats = make_categories(&st.state, "");
+    let (cc, ct, cd, cr) = make_course_cats(&st.state, "");
 
     ui.set_categories(cats);
+    ui.set_cat_rows(make_cat_rows(&st.state));
+    ui.set_cat_icons(callbacks_categories::icon_model());
+    ui.set_cat_colors(callbacks_categories::color_model());
     ui.set_stat_total(st.state.stock.len() as i32);
     ui.set_stat_ok(st.state.stock.iter().filter(|i| i.qty >= i.obj).count() as i32);
     ui.set_stat_low(st.state.stock.iter().filter(|i| i.qty > 0 && i.qty < i.obj).count() as i32);
@@ -202,8 +209,9 @@ fn make_refresh_stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn 
         let Some(ui) = ui_weak.upgrade() else { return };
         let st = lock_app(&app);
         let search = ui.get_stock_search().to_string();
-        let cats = make_categories(&st.state.stock, &search);
+        let cats = make_categories(&st.state, &search);
         ui.set_categories(cats);
+        ui.set_cat_rows(make_cat_rows(&st.state));
         ui.set_stat_total(st.state.stock.len() as i32);
         ui.set_stat_ok(st.state.stock.iter().filter(|i| i.qty >= i.obj).count() as i32);
         ui.set_stat_low(st.state.stock.iter().filter(|i| i.qty > 0 && i.qty < i.obj).count() as i32);
@@ -220,7 +228,7 @@ fn make_refresh_courses(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshF
         let Some(ui) = ui_weak.upgrade() else { return };
         let st = lock_app(&app);
         let search = ui.get_course_search().to_string();
-        let (cc, ct, cd, cr) = make_course_cats(&st.state.stock, &st.state.checked, &search);
+        let (cc, ct, cd, cr) = make_course_cats(&st.state, &search);
         ui.set_course_cats(cc);
         ui.set_course_total(ct);
         ui.set_course_done(cd);

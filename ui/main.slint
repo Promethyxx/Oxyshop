@@ -7,6 +7,8 @@ import { ConfigView } from "config_view.slint";
 import { ItemModal, ObjModal, QtyModal, CtxMenu, MealModal } from "modals.slint";
 import { LotModal, DatesModal, ExpiryLotRow } from "expiry_modals.slint";
 export { ExpiryLotRow }
+import { CategoryModal, CatRow } from "category_modals.slint";
+export { CatRow }
 import { ScanView } from "scan_view.slint";
 
 export enum Tab { Menu, Stock, Courses, Config }
@@ -44,7 +46,7 @@ export component AppWindow inherits Window {
     in-out property <string> stock-search;
 
     callback stock-search-changed(string);
-    callback stock-add;
+    callback stock-add(string);
     callback stock-inc(int);
     callback stock-dec(int);
     callback stock-export;
@@ -54,6 +56,25 @@ export component AppWindow inherits Window {
     callback stock-ctx-edit(int);
     callback stock-ctx-delete(int);
     callback stock-ctx-obj(int);
+
+    // ── Categories ─────────────────────────────────────────────────────────
+    in property <[CatRow]>   cat-rows;
+    in property <[CatRow]>   cat-destinations;
+    in property <[string]>   cat-icons;
+    in property <[color]>    cat-colors;
+    in-out property <bool>   cat-modal-active;
+    in-out property <bool>   cat-modal-is-edit;
+    in-out property <bool>   cat-modal-deleting;
+    in-out property <string> cat-modal-original;
+    in-out property <string> cat-modal-name;
+    in-out property <string> cat-modal-icon;
+    in-out property <int>    cat-modal-color;
+    in property <int>        cat-modal-count;
+    callback cat-add;
+    callback cat-edit(string);
+    callback cat-confirm;
+    callback cat-cancel;
+    callback cat-delete(string);
 
     // ── Courses ────────────────────────────────────────────────────────────
     in property <int> course-total;
@@ -270,7 +291,7 @@ export component AppWindow inherits Window {
                 sort-changed       => { root.stock-search-changed(root.stock-search); }
                 open(i)            => { root.stock-open(i); }
                 search-changed(t) => { root.stock-search-changed(t); }
-                add-clicked        => { root.stock-add(); }
+                add-clicked(c)     => { root.stock-add(c); }
                 export-clicked     => { root.stock-export(); }
                 import-clicked     => { root.stock-import(); }
                 inc(i)             => { root.stock-inc(i); }
@@ -331,6 +352,9 @@ export component AppWindow inherits Window {
                 set-notify(v)        => { root.cfg-set-notify(v); }
                 step-notify(f, d)    => { root.cfg-step-notify(f, d); }
                 test-notify          => { root.cfg-test-notify(); }
+                categories:          root.cat-rows;
+                category-add         => { root.cat-add(); }
+                category-edit(n)     => { root.cat-edit(n); }
             }
         }
 
@@ -409,10 +433,31 @@ export component AppWindow inherits Window {
         lang-en: root.lang-en;
         field-name    <=> root.item-modal-name;
         field-cat     <=> root.item-modal-cat;
+        categories:       root.cat-rows;
         field-qty-str <=> root.item-modal-qty-str;
         field-obj-str <=> root.item-modal-obj-str;
         confirm => { root.item-modal-confirm(); }
         cancel  => { root.item-modal-cancel(); }
+    }
+
+    CategoryModal {
+        x: 0; y: 0; width: root.width; height: root.height;
+        active     <=> root.cat-modal-active;
+        deleting   <=> root.cat-modal-deleting;
+        is-edit:       root.cat-modal-is-edit;
+        lang-en:       root.lang-en;
+        original:      root.cat-modal-original;
+        count:         root.cat-modal-count;
+        categories:    root.cat-rows;
+        destinations:  root.cat-destinations;
+        icons:         root.cat-icons;
+        colors:        root.cat-colors;
+        field-name <=> root.cat-modal-name;
+        field-icon <=> root.cat-modal-icon;
+        color-idx  <=> root.cat-modal-color;
+        confirm          => { root.cat-confirm(); }
+        cancel           => { root.cat-cancel(); }
+        delete(move-to)  => { root.cat-delete(move-to); }
     }
 
     ObjModal {

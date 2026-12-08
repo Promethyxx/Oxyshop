@@ -1,5 +1,6 @@
 import { Palette } from "palette.slint";
 import { ActionBtn } from "components.slint";
+import { CategoryPicker, CatRow } from "category_modals.slint";
 
 // ── Add / Edit item modal ─────────────────────────────────────────────────────
 export component ItemModal inherits Rectangle {
@@ -8,6 +9,7 @@ export component ItemModal inherits Rectangle {
     in property  <bool>      lang-en: false;
     in-out property <string> field-name;
     in-out property <string> field-cat;
+    in property <[CatRow]>   categories;
     in-out property <string> field-qty-str;
     in-out property <string> field-obj-str;
     callback confirm;
@@ -74,26 +76,10 @@ export component ItemModal inherits Rectangle {
             VerticalLayout {
                 spacing: 3px;
                 Text { text: root.lang-en ? "Category" : "Catégorie"; font-size: Palette.fs-md; color: Palette.text2; }
-                Rectangle {
-                    height: 40px; border-radius: 8px;
-                    border-width: 1px; border-color: Palette.card-border;
-                    background: Palette.card; clip: true;
-                    TouchArea { clicked => { cat-ti.focus(); } }
-                    HorizontalLayout {
-                        padding-left: 10px; padding-right: 10px; alignment: center;
-                        cat-ti := TextInput {
-                            horizontal-stretch: 1;
-                            text <=> root.field-cat;
-                            font-size: Palette.fs + 0.5px; color: Palette.text;
-                            horizontal-alignment: left;
-                        }
-                    }
-                    if cat-ti.text == "" && !cat-ti.has-focus : HorizontalLayout {
-                        padding-left: 10px; padding-right: 10px; alignment: center;
-                        Text {
-                            text: root.lang-en ? "Food" : "Nourriture"; font-size: Palette.fs + 0.5px; color: Palette.text3;
-                        }
-                    }
+                CategoryPicker {
+                    categories: root.categories;
+                    selected: root.field-cat;
+                    picked(name) => { root.field-cat = name; }
                 }
             }
 

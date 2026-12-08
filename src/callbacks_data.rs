@@ -40,12 +40,15 @@ fn setup_stock(
     ui.on_stock_add({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
-        move || {
-            lock_app(&app).ctx_target = -1;
+        move |cat| {
+            let mut st = lock_app(&app);
+            st.ctx_target = -1;
+            let first = st.state.categories.first().map(|c| c.name.clone());
+            drop(st);
             let Some(ui) = ui_weak.upgrade() else { return };
             ui.set_item_modal_is_edit(false);
             ui.set_item_modal_name("".into());
-            ui.set_item_modal_cat("".into());
+            ui.set_item_modal_cat(if cat.is_empty() { first.unwrap_or_default().into() } else { cat });
             ui.set_item_modal_qty_str("0".into());
             ui.set_item_modal_obj_str("0".into());
             ui.set_item_modal_active(true);
@@ -152,7 +155,7 @@ fn setup_stock(
                             let count = new_state.stock.len();
                             let mut st = lock_app(&app);
                             st.state = new_state;
-                            st.state.expiry_migrate();
+                            st.state.migrate();
                             st.save();
                             let lang = st.lang_en;
                             drop(st);

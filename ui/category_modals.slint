@@ -1,0 +1,278 @@
+import { Palette } from "palette.slint";
+import { ActionBtn } from "components.slint";
+
+export struct CatRow {
+    name: string,
+    icon: string,
+    color: color,
+    count: int,
+}
+
+component CategoryChip inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback clicked;
+
+    height: 34px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: selected ? Palette.green : Palette.card-border;
+    background: selected ? Palette.green : (ta.pressed ? Palette.card-border : Palette.card);
+
+    Text {
+        x: 6px; width: parent.width - 12px; height: parent.height;
+        text: root.label;
+        font-size: Palette.fs-md; font-weight: 600;
+        color: root.selected ? Palette.bg : Palette.text;
+        horizontal-alignment: center; vertical-alignment: center;
+        overflow: elide;
+    }
+    ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component CategoryPicker inherits Rectangle {
+    in property <[CatRow]> categories;
+    in property <string> selected;
+    callback picked(string);
+
+    property <int> columns: max(1, floor(self.width / 120px));
+    property <int> rows: ceil(categories.length / columns);
+    property <length> cell: (self.width + 6px) / columns;
+
+    height: min(rows * 40px - 6px, 154px);
+
+    Flickable {
+        width: parent.width; height: parent.height;
+        content-height: root.rows * 40px - 6px;
+
+        for cat[i] in root.categories : CategoryChip {
+            x: Math.mod(i, root.columns) * root.cell;
+            y: floor(i / root.columns) * 40px;
+            width: root.cell - 6px;
+            label: cat.icon + " " + cat.name;
+            selected: cat.name == root.selected;
+            clicked => { root.picked(cat.name); }
+        }
+    }
+}
+
+export component CategoryCard inherits Rectangle {
+    in property <[CatRow]> categories;
+    in property <bool> lang-en;
+    callback add;
+    callback edit(string);
+
+    max-width: 10000px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Palette.card-border;
+    background: Palette.card;
+
+    VerticalLayout {
+        padding: 14px; spacing: 6px;
+
+        Text {
+            text: root.lang-en ? "🏷️  CATEGORIES" : "🏷️  CATÉGORIES";
+            font-size: Palette.fs-xs + 0.5px; font-weight: 600;
+            color: Palette.text3; letter-spacing: 1px;
+        }
+
+        for cat in root.categories : Rectangle {
+            height: 38px;
+            border-radius: 8px;
+            border-width: 1px;
+            border-color: Palette.card-border;
+            background: row-ta.pressed ? Palette.card-border : transparent;
+
+            HorizontalLayout {
+                padding-left: 10px; padding-right: 10px; spacing: 8px;
+                Text { text: cat.icon; font-size: 17px; vertical-alignment: center; }
+                Text {
+                    text: cat.name;
+                    font-size: Palette.fs; color: cat.color;
+                    vertical-alignment: center; horizontal-stretch: 1;
+                    overflow: elide;
+                }
+                Text { text: cat.count; font-size: Palette.fs-md; color: Palette.text3; vertical-alignment: center; }
+                Text { text: "›"; font-size: Palette.fs-lg; color: Palette.text3; vertical-alignment: center; }
+            }
+            row-ta := TouchArea { clicked => { root.edit(cat.name); } }
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            ActionBtn { label: root.lang-en ? "+ Add" : "+ Ajouter"; primary: true; small: true; width: 100px; clicked => { root.add(); } }
+        }
+    }
+}
+
+export component CategoryModal inherits Rectangle {
+    in-out property <bool>   active: false;
+    in-out property <bool>   deleting: false;
+    in property <bool>       is-edit;
+    in property <bool>       lang-en;
+    in property <string>     original;
+    in property <int>        count;
+    in property <[CatRow]>   categories;
+    in property <[CatRow]>   destinations;
+    in property <[string]>   icons;
+    in property <[color]>    colors;
+    in-out property <string> field-name;
+    in-out property <string> field-icon;
+    in-out property <int>    color-idx;
+    callback confirm;
+    callback cancel;
+    callback delete(string);
+
+    property <string> move-to;
+    changed deleting => { self.move-to = ""; }
+
+    background: active ? rgba(0,0,0,0.7) : transparent;
+    z: 210;
+
+    if active : TouchArea { z: 0; clicked => { root.cancel(); } }
+
+    sheet := Rectangle {
+        y: root.active ? root.height - self.height : root.height;
+        x: (root.width - self.width) / 2;
+        width: min(root.width, 500px);
+        height: min(col.preferred-height, root.height - 40px);
+        border-radius: 16px;
+        background: Palette.bg2;
+
+        TouchArea { z: 0; }
+
+        Flickable {
+            z: 1;
+            width: parent.width; height: parent.height;
+            content-height: col.preferred-height;
+
+            col := VerticalLayout {
+                width: parent.width;
+                padding-top: 20px; padding-bottom: 20px;
+                padding-left: 16px; padding-right: 16px;
+                spacing: 12px;
+
+                Text {
+                    text: root.deleting ? (root.lang-en ? "Delete " : "Supprimer ") + root.original
+                        : root.is-edit ? (root.lang-en ? "Edit category" : "Modifier la catégorie")
+                        : (root.lang-en ? "New category" : "Nouvelle catégorie");
+                    font-size: Palette.fs-title - 8px; font-weight: 600;
+                    color: Palette.text; horizontal-alignment: center; wrap: word-wrap;
+                }
+
+                if !root.deleting : VerticalLayout {
+                    spacing: 12px;
+
+                    VerticalLayout {
+                        spacing: 3px;
+                        Text { text: root.lang-en ? "Name" : "Nom"; font-size: Palette.fs-md; color: Palette.text2; }
+                        Rectangle {
+                            height: 40px; border-radius: 8px;
+                            border-width: 1px; border-color: Palette.card-border;
+                            background: Palette.card; clip: true;
+                            TouchArea { clicked => { name-ti.focus(); } }
+                            HorizontalLayout {
+                                padding-left: 10px; padding-right: 10px; alignment: center;
+                                name-ti := TextInput {
+                                    horizontal-stretch: 1;
+                                    text <=> root.field-name;
+                                    font-size: Palette.fs + 0.5px; color: Palette.text;
+                                    horizontal-alignment: left;
+                                    accepted => { root.confirm(); }
+                                }
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: 3px;
+                        Text { text: root.lang-en ? "Icon" : "Icône"; font-size: Palette.fs-md; color: Palette.text2; }
+                        Rectangle {
+                            property <int> columns: max(1, floor((self.width + 4px) / 44px));
+                            height: ceil(root.icons.length / columns) * 44px - 4px;
+                            for icon[i] in root.icons : Rectangle {
+                                x: Math.mod(i, parent.columns) * 44px;
+                                y: floor(i / parent.columns) * 44px;
+                                width: 40px; height: 40px;
+                                border-radius: 8px;
+                                border-width: icon == root.field-icon ? 2px : 1px;
+                                border-color: icon == root.field-icon ? Palette.green : Palette.card-border;
+                                background: Palette.card;
+                                Text { text: icon; font-size: 19px; horizontal-alignment: center; vertical-alignment: center; }
+                                TouchArea { clicked => { root.field-icon = icon; } }
+                            }
+                        }
+                    }
+
+                    VerticalLayout {
+                        spacing: 3px;
+                        Text { text: root.lang-en ? "Color" : "Couleur"; font-size: Palette.fs-md; color: Palette.text2; }
+                        HorizontalLayout {
+                            spacing: 8px; alignment: start;
+                            for c[i] in root.colors : Rectangle {
+                                width: 30px; height: 30px; border-radius: 15px;
+                                background: c;
+                                border-width: i == root.color-idx ? 3px : 0px;
+                                border-color: Palette.text;
+                                TouchArea { clicked => { root.color-idx = i; } }
+                            }
+                        }
+                    }
+
+                    if root.is-edit && root.categories.length > 1 : ActionBtn {
+                        label: root.lang-en ? "🗑️ Delete category" : "🗑️ Supprimer la catégorie";
+                        clicked => { root.deleting = true; }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        ActionBtn { label: root.lang-en ? "Cancel" : "Annuler"; horizontal-stretch: 1; clicked => { root.cancel(); } }
+                        ActionBtn { label: "OK"; primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
+                    }
+                }
+
+                if root.deleting : VerticalLayout {
+                    spacing: 12px;
+
+                    if root.count > 0 : Text {
+                        text: root.lang-en
+                            ? "Products in this category: " + root.count + ". Move them to:"
+                            : "Articles dans cette catégorie : " + root.count + ". Les déplacer vers :";
+                        font-size: Palette.fs-md; color: Palette.text2; wrap: word-wrap;
+                    }
+                    if root.count > 0 : CategoryPicker {
+                        categories: root.destinations;
+                        selected: root.move-to;
+                        picked(name) => { root.move-to = name; }
+                    }
+                    if root.count > 0 : ActionBtn {
+                        label: root.lang-en ? "Move and delete category" : "Déplacer et supprimer la catégorie";
+                        primary: root.move-to != "";
+                        opacity: root.move-to != "" ? 1 : 0.4;
+                        clicked => { if root.move-to != "" { root.delete(root.move-to); } }
+                    }
+
+                    Rectangle {
+                        height: 40px; border-radius: 10px;
+                        background: del-ta.pressed ? Palette.red : Palette.danger;
+                        Text {
+                            text: root.count == 0 ? (root.lang-en ? "Delete" : "Supprimer")
+                                : root.lang-en ? "Delete category AND products (" + root.count + ")"
+                                : "Supprimer catégorie ET articles (" + root.count + ")";
+                            font-size: Palette.fs; font-weight: 600; color: #1a1a1a;
+                            horizontal-alignment: center; vertical-alignment: center;
+                        }
+                        del-ta := TouchArea { clicked => { root.delete(""); } }
+                    }
+
+                    ActionBtn { label: root.lang-en ? "Cancel" : "Annuler"; clicked => { root.deleting = false; } }
+                }
+            }
+        }
+
+        animate y { duration: 300ms; easing: ease-out; }
+    }
+
+    animate background { duration: 200ms; }
+}

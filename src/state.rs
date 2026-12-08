@@ -1,12 +1,11 @@
 //! État applicatif partagé (`App`) et fonctions de conversion des données
 //! métier vers les modèles Slint (make_categories, make_course_cats, ...).
 
-use crate::data::{self, cat_color_hex, cat_icon, AppState, CAT_ORDER};
+use crate::data::{self, AppState};
 use crate::expiry;
 use crate::storage::{dav_save, save_local, DavConfig};
-use crate::{CatGroup, CourseCat, CourseItem, ExpiryLotRow, MealSlot, StockItem};
+use crate::{CatGroup, CatRow, CourseCat, CourseItem, ExpiryLotRow, MealSlot, StockItem};
 use slint::{Color, ModelRc, SharedString, VecModel};
-use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 pub struct App {
@@ -15,6 +14,7 @@ pub struct App {
     pub dav_ok: bool,
     pub ctx_target: i32,
     pub meal_target: i32,
+    pub category_edit: String,
     pub expiry_edit_key: String,
     pub expiry_edit_lot: i32,
     pub lang_en: bool,
@@ -86,113 +86,98 @@ pub fn hex_color(hex: &str) -> Color {
     Color::from_rgb_u8(r, g, b)
 }
 
-pub fn make_categories(
-    stock: &[data::StockItem],
-    search: &str,
-) -> ModelRc<CatGroup> {
+pub fn make_categories(state: &AppState, search: &str) -> ModelRc<CatGroup> {
     let q = search.to_lowercase();
-    let mut cat_map: std::collections::BTreeMap<String, Vec<(usize, &data::StockItem)>> =
-        std::collections::BTreeMap::new();
-
-    for (gi, item) in stock.iter().enumerate() {
-        if q.is_empty()
-            || item.name.to_lowercase().contains(&q)
-            || item.cat.to_lowercase().contains(&q)
-        {
-            cat_map.entry(item.cat.clone()).or_default().push((gi, item));
-        }
-    }
-
-    for items in cat_map.values_mut() {
-        items.sort_by(|a, b| a.1.name.to_lowercase().cmp(&b.1.name.to_lowercase()));
-    }
-
     let mut groups: Vec<CatGroup> = Vec::new();
 
-    let mut ordered: Vec<String> = CAT_ORDER.iter().map(|s| s.to_string()).collect();
-    for key in cat_map.keys() {
-        if !ordered.contains(key) {
-            ordered.push(key.clone());
+    for cat in &state.categories {
+        let mut items: Vec<(usize, &data::StockItem)> = state
+            .stock
+            .iter()
+            .enumerate()
+            .filter(|(_, i)| i.cat == cat.name && matches_search(i, &q))
+            .collect();
+        if items.is_empty() && !q.is_empty() {
+            continue;
         }
-    }
+        items.sort_by_key(|(_, i)| i.name.to_lowercase());
+        let missing = items.iter().filter(|(_, i)| i.qty < i.obj).count() as i32;
 
-    for cat_name in &ordered {
-        if let Some(items) = cat_map.get(cat_name) {
-            let missing = items.iter().filter(|(_, i)| i.qty < i.obj).count() as i32;
+        let slint_items: Vec<StockItem> = items
+            .iter()
+            .map(|(gi, item)| StockItem {
+                name: item.name.clone().into(),
+                cat: item.cat.clone().into(),
+                qty: item.qty,
+                obj: item.obj,
+                global_index: *gi as i32,
+                expiry_text: SharedString::default(),
+                expiry_status: 0,
+            })
+            .collect();
 
-            let slint_items: Vec<StockItem> = items
-                .iter()
-                .map(|(gi, item)| StockItem {
-                    name: item.name.clone().into(),
-                    cat: item.cat.clone().into(),
-                    qty: item.qty,
-                    obj: item.obj,
-                    global_index: *gi as i32,
-                    expiry_text: SharedString::default(),
-                    expiry_status: 0,
-                })
-                .collect();
-
-            groups.push(CatGroup {
-                name: cat_name.clone().into(),
-                icon: cat_icon(cat_name).into(),
-                color: hex_color(cat_color_hex(cat_name)),
-                items: ModelRc::new(VecModel::from(slint_items)),
-                missing,
-            });
-        }
+        groups.push(CatGroup {
+            name: cat.name.clone().into(),
+            icon: cat.icon.clone().into(),
+            color: hex_color(&cat.color),
+            items: ModelRc::new(VecModel::from(slint_items)),
+            missing,
+        });
     }
 
     ModelRc::new(VecModel::from(groups))
 }
 
-pub fn make_course_cats(
-    stock: &[data::StockItem],
-    _checked: &HashMap<String, bool>,
-    search: &str,
-) -> (ModelRc<CourseCat>, i32, i32, i32) {
+fn matches_search(item: &data::StockItem, q: &str) -> bool {
+    q.is_empty() || item.name.to_lowercase().contains(q) || item.cat.to_lowercase().contains(q)
+}
+
+pub fn make_course_cats(state: &AppState, search: &str) -> (ModelRc<CourseCat>, i32, i32, i32) {
     let q = search.to_lowercase();
-    let needed: Vec<(usize, &data::StockItem)> = stock
-        .iter()
-        .enumerate()
-        .filter(|(_, i)| {
-            i.obj > 0
-                && i.qty < i.obj
-                && (q.is_empty()
-                    || i.name.to_lowercase().contains(&q)
-                    || i.cat.to_lowercase().contains(&q))
-        })
-        .collect();
+    let mut total = 0;
+    let mut groups: Vec<CourseCat> = Vec::new();
 
-    let total = needed.len() as i32;
-    let done = 0;
-    let remaining = total;
-
-    let mut cat_map: std::collections::BTreeMap<String, Vec<CourseItem>> =
-        std::collections::BTreeMap::new();
-    for (gi, item) in &needed {
-        cat_map.entry(item.cat.clone()).or_default().push(CourseItem {
-            name: item.name.clone().into(),
-            cat: item.cat.clone().into(),
-            need: item.obj - item.qty,
-            global_index: *gi as i32,
-            checked: false,
+    for cat in &state.categories {
+        let items: Vec<CourseItem> = state
+            .stock
+            .iter()
+            .enumerate()
+            .filter(|(_, i)| i.cat == cat.name && i.obj > 0 && i.qty < i.obj && matches_search(i, &q))
+            .map(|(gi, item)| CourseItem {
+                name: item.name.clone().into(),
+                cat: item.cat.clone().into(),
+                need: item.obj - item.qty,
+                global_index: gi as i32,
+                checked: false,
+            })
+            .collect();
+        if items.is_empty() {
+            continue;
+        }
+        total += items.len() as i32;
+        groups.push(CourseCat {
+            name: cat.name.clone().into(),
+            icon: cat.icon.clone().into(),
+            color: hex_color(&cat.color),
+            items: ModelRc::new(VecModel::from(items)),
         });
     }
 
-    let mut groups: Vec<CourseCat> = Vec::new();
-    for cat_name in CAT_ORDER {
-        if let Some(items) = cat_map.get(*cat_name) {
-            groups.push(CourseCat {
-                name: cat_name.to_string().into(),
-                icon: cat_icon(cat_name).into(),
-                color: hex_color(cat_color_hex(cat_name)),
-                items: ModelRc::new(VecModel::from(items.clone())),
-            });
-        }
-    }
+    (ModelRc::new(VecModel::from(groups)), total, 0, total)
+}
 
-    (ModelRc::new(VecModel::from(groups)), total, done, remaining)
+pub fn make_cat_rows(state: &AppState) -> ModelRc<CatRow> {
+    let rows: Vec<CatRow> = state
+        .categories
+        .iter()
+        .map(|c| CatRow {
+            name: c.name.clone().into(),
+            icon: c.icon.clone().into(),
+            color: hex_color(&c.color),
+            count: state.category_count(&c.name) as i32,
+        })
+        .collect();
+    ModelRc::new(VecModel::from(rows))
 }
 
 /// Products having a date, across all categories, ordered by their first expiry.
