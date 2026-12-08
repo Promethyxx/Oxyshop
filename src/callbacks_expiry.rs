@@ -1,8 +1,96 @@
 use crate::expiry;
+use crate::storage::{backup_local_fn, save_config};
 use crate::state::{lock_app, make_lots, App};
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+const CHECK_EVERY: Duration = Duration::from_secs(600);
+const REPORT_FOR: Duration = Duration::from_secs(6);
+const REPORT_MAX: usize = 5;
+
+/// Take expired products out of the stock, if the user enabled it.
+fn remove_expired(ui: &AppWindow, app: &Arc<Mutex<App>>, rs: &RefreshFn, rc: &RefreshFn) {
+    if ui.get_dates_active() || ui.get_lot_modal_active() {
+        return;
+    }
+    let mut st = lock_app(app);
+    let sync_configured = st.config.is_complete() || st.config.has_dav2();
+    if !st.config.auto_remove_expired || (sync_configured && !st.dav_ok) {
+        return;
+    }
+    let before = st.state.clone();
+    let removed = st.state.expiry_remove_expired(expiry::today());
+    if removed.is_empty() {
+        return;
+    }
+    backup_local_fn(&st.config, &before);
+    st.save();
+    let lang = st.lang_en;
+    drop(st);
+    rs();
+    rc();
+    report(ui, &removed, lang);
+}
+
+fn report(ui: &AppWindow, removed: &[(String, i32)], lang_en: bool) {
+    let mut lines: Vec<String> = removed
+        .iter()
+        .take(REPORT_MAX)
+        .map(|(name, qty)| format!("{qty} × {name}"))
+        .collect();
+    if removed.len() > REPORT_MAX {
+        lines.push(format!("+{}", removed.len() - REPORT_MAX));
+    }
+    let title = if lang_en { "Expired, removed from stock" } else { "Périmés, retirés du stock" };
+    ui.set_toast_msg(format!("⏳ {title} :\n{}", lines.join("\n")).into());
+    ui.set_toast_show(true);
+    let ui_weak = ui.as_weak();
+    slint::Timer::single_shot(REPORT_FOR, move || {
+        if let Some(ui) = ui_weak.upgrade() {
+            ui.set_toast_show(false);
+        }
+    });
+}
+
+fn setup_auto_removal(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rs: &RefreshFn, rc: &RefreshFn) {
+    let check: Arc<dyn Fn()> = {
+        let app = app_state.clone();
+        let ui_weak = ui.as_weak();
+        let rs = rs.clone();
+        let rc = rc.clone();
+        Arc::new(move || {
+            if let Some(ui) = ui_weak.upgrade() {
+                remove_expired(&ui, &app, &rs, &rc);
+            }
+        })
+    };
+
+    ui.on_cfg_set_auto_remove({
+        let app = app_state.clone();
+        let check = check.clone();
+        move |val| {
+            let mut st = lock_app(&app);
+            st.config.auto_remove_expired = val;
+            if let Err(e) = save_config(&st.config) {
+                eprintln!("Écriture config échouée : {e}");
+            }
+            drop(st);
+            check();
+        }
+    });
+
+    ui.set_cfg_auto_remove(lock_app(app_state).config.auto_remove_expired);
+
+    slint::Timer::single_shot(Duration::from_millis(800), {
+        let check = check.clone();
+        move || check()
+    });
+
+    let timer = Box::leak(Box::new(slint::Timer::default()));
+    timer.start(slint::TimerMode::Repeated, CHECK_EVERY, move || check());
+}
 
 fn open_add_lot(ui: &AppWindow, st: &mut App) {
     let key = st.expiry_edit_key.clone();
@@ -26,6 +114,8 @@ pub fn setup(
     rc: &RefreshFn,
     toast: &ToastFn,
 ) {
+    setup_auto_removal(ui, app_state, rs, rc);
+
     ui.on_stock_open({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();

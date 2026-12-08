@@ -186,6 +186,9 @@ export component AppWindow inherits Window {
     callback cfg-step-notify(int, int);
     callback cfg-test-notify;
 
+    in-out property <bool>   cfg-auto-remove:        false;
+    callback cfg-set-auto-remove(bool);
+
     // ── Export / Import ────────────────────────────────────────────────────
     callback cfg-export;
     callback cfg-import;
@@ -352,6 +355,8 @@ export component AppWindow inherits Window {
                 set-notify(v)        => { root.cfg-set-notify(v); }
                 step-notify(f, d)    => { root.cfg-step-notify(f, d); }
                 test-notify          => { root.cfg-test-notify(); }
+                auto-remove      <=> root.cfg-auto-remove;
+                set-auto-remove(v)   => { root.cfg-set-auto-remove(v); }
                 categories:          root.cat-rows;
                 category-add         => { root.cat-add(); }
                 category-edit(n)     => { root.cat-edit(n); }

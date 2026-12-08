@@ -285,6 +285,30 @@ impl AppState {
         Some(taken)
     }
 
+    /// Remove every lot whose date is past and lower the stock accordingly.
+    /// Returns the removed quantity per product.
+    pub fn expiry_remove_expired(&mut self, today: Date) -> Vec<(String, i32)> {
+        let mut removed = Vec::new();
+        for e in &mut self.expiry {
+            let mut total = 0;
+            e.lots.retain(|l| {
+                let expired = l.date.as_deref().and_then(from_iso).is_some_and(|d| d < today);
+                if expired {
+                    total += l.qty;
+                }
+                !expired
+            });
+            if total == 0 {
+                continue;
+            }
+            if let Some(s) = self.stock.iter_mut().find(|s| s.cat == e.cat && s.name == e.name) {
+                s.qty = (s.qty - total).max(0);
+            }
+            removed.push((e.name.clone(), total));
+        }
+        self.expiry_prune();
+        removed
+    }
 }
 
 fn take(lots: Vec<&mut ExpiryLot>, n: i32) {
@@ -329,6 +353,24 @@ mod tests {
         assert_eq!(lots(&s).len(), 2);
         s.expiry_trim("c", "a", 2);
         assert_eq!(lots(&s), vec![(2, "2027-01-01".to_string())]);
+    }
+
+    #[test]
+    fn remove_expired_keeps_today_and_lowers_stock() {
+        let mut s = state(5, &[(2, Some("2026-12-31")), (1, Some("2027-01-01")), (1, Some("2027-02-01"))]);
+        let today = from_iso("2027-01-01").unwrap();
+        assert_eq!(s.expiry_remove_expired(today), vec![("a".to_string(), 2)]);
+        assert_eq!(s.stock[0].qty, 3);
+        assert_eq!(lots(&s).len(), 2);
+        assert!(s.expiry_remove_expired(today).is_empty());
+    }
+
+    #[test]
+    fn remove_expired_never_goes_below_zero() {
+        let mut s = state(1, &[(3, Some("2026-01-01"))]);
+        s.expiry_remove_expired(from_iso("2027-01-01").unwrap());
+        assert_eq!(s.stock[0].qty, 0);
+        assert!(s.expiry.is_empty());
     }
 
     #[test]

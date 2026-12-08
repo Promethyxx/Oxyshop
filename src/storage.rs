@@ -156,6 +156,8 @@ pub struct DavConfig {
     pub notify_days: i32,
     #[serde(default = "default_notify_hour")]
     pub notify_hour: i32,
+    #[serde(default)]
+    pub auto_remove_expired: bool,
 }
 
 impl Default for DavConfig {
@@ -177,6 +179,7 @@ impl Default for DavConfig {
             notify_enabled: true,
             notify_days: default_notify_days(),
             notify_hour: default_notify_hour(),
+            auto_remove_expired: false,
         }
     }
 }
