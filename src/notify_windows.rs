@@ -4,6 +4,7 @@ use crate::state::App;
 use jiff::Span;
 use std::path::PathBuf;
 use windows::core::HSTRING;
+use windows::ApplicationModel::Package;
 use windows::Data::Xml::Dom::XmlDocument;
 use windows::Foundation::DateTime;
 use windows::UI::Notifications::{
@@ -60,7 +61,12 @@ fn catch_up(app: &App) -> Outcome<()> {
 }
 
 fn in_action_center(tag: &str) -> Outcome<bool> {
-    let toasts = ToastNotificationManager::History()?.GetHistoryWithId(&HSTRING::from(APP_ID))?;
+    let history = ToastNotificationManager::History()?;
+    let toasts = if is_packaged() {
+        history.GetHistory()?
+    } else {
+        history.GetHistoryWithId(&HSTRING::from(APP_ID))?
+    };
     for index in 0..toasts.Size()? {
         if toasts.GetAt(index)?.Tag()? == tag {
             return Ok(true);
@@ -79,7 +85,14 @@ fn snapshot(app: &App) -> Snapshot {
     )
 }
 
+fn is_packaged() -> bool {
+    Package::Current().is_ok()
+}
+
 fn notifier() -> Outcome<ToastNotifier> {
+    if is_packaged() {
+        return Ok(ToastNotificationManager::CreateToastNotifier()?);
+    }
     let key = windows_registry::CURRENT_USER
         .create(format!(r"Software\Classes\AppUserModelId\{APP_ID}"))?;
     key.set_string("DisplayName", "Oxyshop")?;

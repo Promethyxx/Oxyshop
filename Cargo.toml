@@ -34,7 +34,7 @@ slint = { version = "1.19", features = ["backend-winit", "renderer-femtovg"] }
 
 # --- Windows ---
 [target.'cfg(target_os = "windows")'.dependencies]
-windows          = { version = "0.101", features = ["Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_UI_Shell"] }
+windows          = { version = "0.101", features = ["ApplicationModel", "Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_UI_Shell"] }
 windows-registry = "0.101"
 
 # --- Android ---

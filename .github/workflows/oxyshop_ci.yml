@@ -27,14 +27,97 @@ jobs:
         restore-keys: Win_x64-cargo-
     - name: Build
       run: cargo build --release --target x86_64-pc-windows-msvc
+      env:
+        RUSTFLAGS: -C target-feature=+crt-static
     - name: Prepare binary
       run: Copy-Item target/x86_64-pc-windows-msvc/release/Oxyshop.exe Oxyshop_Win_x64.exe
       shell: pwsh
+    - name: Build MSIX
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $PSNativeCommandUseErrorActionPreference = $true
+        $version = (Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"(\d+\.\d+\.\d+)"' | Select-Object -First 1).Matches.Groups[1].Value
+        if ($version.StartsWith('0.')) { throw "The Microsoft Store rejects versions starting with 0: $version" }
+
+        New-Item -ItemType Directory -Force msix/Assets | Out-Null
+        Copy-Item target/x86_64-pc-windows-msvc/release/Oxyshop.exe msix/Oxyshop.exe
+
+        Add-Type -AssemblyName System.Drawing
+        $source = [System.Drawing.Image]::FromFile((Resolve-Path assets/Oxyshop_icon.png).Path)
+        function Save-Logo([int]$size, [string]$name) {
+          $bitmap = [System.Drawing.Bitmap]::new($size, $size)
+          $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+          $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+          $graphics.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+          $graphics.DrawImage($source, 0, 0, $size, $size)
+          $bitmap.Save((Join-Path $PWD "msix/Assets/$name"), [System.Drawing.Imaging.ImageFormat]::Png)
+          $graphics.Dispose()
+          $bitmap.Dispose()
+        }
+        Save-Logo 50 'StoreLogo.png'
+        Save-Logo 44 'Square44x44Logo.png'
+        Save-Logo 150 'Square150x150Logo.png'
+        foreach ($size in 16, 24, 32, 48, 256) {
+          Save-Logo $size "Square44x44Logo.targetsize-$size.png"
+          Save-Logo $size "Square44x44Logo.targetsize-${size}_altform-unplated.png"
+        }
+        $source.Dispose()
+
+        @"
+        <?xml version="1.0" encoding="utf-8"?>
+        <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+                 xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+                 xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+                 IgnorableNamespaces="uap rescap">
+          <Identity Name="Promethyxx.Oxyshop"
+                    Publisher="CN=967E447C-33B3-4B80-9CCF-F7C3964C0FB7"
+                    Version="$version.0"
+                    ProcessorArchitecture="x64" />
+          <Properties>
+            <DisplayName>Oxyshop</DisplayName>
+            <PublisherDisplayName>Promethyxx</PublisherDisplayName>
+            <Logo>Assets\StoreLogo.png</Logo>
+          </Properties>
+          <Dependencies>
+            <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+          </Dependencies>
+          <Resources>
+            <Resource Language="en-us" />
+            <Resource Language="fr-fr" />
+          </Resources>
+          <Applications>
+            <Application Id="Oxyshop" Executable="Oxyshop.exe" EntryPoint="Windows.FullTrustApplication">
+              <uap:VisualElements DisplayName="Oxyshop"
+                                  Description="Stock, shopping and meal planner"
+                                  BackgroundColor="transparent"
+                                  Square150x150Logo="Assets\Square150x150Logo.png"
+                                  Square44x44Logo="Assets\Square44x44Logo.png" />
+            </Application>
+          </Applications>
+          <Capabilities>
+            <rescap:Capability Name="runFullTrust" />
+          </Capabilities>
+        </Package>
+        "@ | Set-Content -Path msix/AppxManifest.xml -Encoding utf8
+
+        $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
+          Sort-Object { [version]$_.Directory.Parent.Name } |
+          Select-Object -Last 1 -ExpandProperty DirectoryName
+        & "$sdk\makepri.exe" createconfig /cf priconfig.xml /dq en-US /o
+        & "$sdk\makepri.exe" new /pr msix /cf priconfig.xml /mn msix\AppxManifest.xml /of msix\resources.pri /o
+        & "$sdk\makeappx.exe" pack /d msix /p Oxyshop_Win_x64.msix /o
     - name: Upload artifact
       uses: actions/upload-artifact@v7
       with:
         name: binary-Win_x64
         path: Oxyshop_Win_x64.exe
+    - name: Upload MSIX
+      uses: actions/upload-artifact@v7
+      with:
+        name: msix-Win_x64
+        path: Oxyshop_Win_x64.msix
+        if-no-files-found: error
 
   build-flatpak:
     runs-on: ubuntu-latest
@@ -237,11 +320,15 @@ jobs:
           | Android | ✅ | Oxyshop_And.apk |
           | Linux x64 | ✅ | Oxyshop_Lin_x64.flatpak |
           | Windows x64 | ✅ | Oxyshop_Win_x64.exe |
+          | Windows x64 (Microsoft Store package) | ✅ | Oxyshop_Win_x64.msix |
+
+          The `.msix` is unsigned and cannot be installed directly: it is the package submitted to the Microsoft Store.
 
           ## Linux install
           `flatpak install --user Oxyshop_Lin_x64.flatpak`
         files: |
           Oxyshop_Win_x64.exe
+          Oxyshop_Win_x64.msix
           Oxyshop_Lin_x64.flatpak
           Oxyshop_And.apk
       env:
