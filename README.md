@@ -4,39 +4,11 @@
 # Oxyshop
 ## Rust portable GUI inventory management app with specific purpose on food shopping
 ---
-## Languages supported
-- English
-- French
-- German
-- Spanish
-- Italian
-- Dutch
-- Portuguese
-- Turkish
-- Russian
-- Ukrainian
-- Polish
-- Chinese (Simplified)
-- Japanese
-- Korean
-- Hindi
----
-## Platforms
-| Oxyshop | |
-|:---|:---:|
-| Android | ✅ |
-| Linux x64 | ✅ |
-| Windows x64 | ✅ |
+- **Platforms:** `Android` · `Linux x64` · `Windows x64`
+- **Languages:** English · French · German · Spanish · Italian · Dutch · Portuguese · Turkish · Russian · Ukrainian · Polish · Chinese (Simplified) · Japanese · Korean · Hindi
 
 ---
-## Building from source
-### Android
-Requires the Android SDK and NDK, a JDK (`JAVA_HOME`) and cargo-apk2.
-* cargo install cargo-apk2
-* Set `CARGO_APK_RELEASE_KEYSTORE` and `CARGO_APK_RELEASE_KEYSTORE_PASSWORD`
-* cargo apk2 build --release --lib
-### Linux64, Windows
-* cargo build --features="desktop"
+Build: https://github.com/Promethyxx/Oxyshop/blob/main/BUILD.md
 ---
 ## Quick Start
 
@@ -44,7 +16,7 @@ Requires the Android SDK and NDK, a JDK (`JAVA_HOME`) and cargo-apk2.
 2. Run the executable - no installation needed
 3. Set up your profile, it will be stored in a JSON
 4. You can import or export JSON profile
-5. You can use it locally or through Webdav
+5. You can use it locally or through drive or Webdav
 6. Enjoy !
 ---
 ## License
@@ -53,11 +25,13 @@ This project is licensed under the GNU General Public License v3.0 — see Licen
 
 ---
 ## 🟢 IN PROGRESS
-- feat:
-  - notifications
+- MS Store release
+feat: 
+- Add drive (onedrive), Icloud, mega, pcloud, proton drive
+- Add support for Open Food Fact barcodes
 ## 🟡 NEXT
 - WinGet release
 ## 🔵 LATER
 - ci:  
-  - Automate WinGet updates through CI pull requests
+  - Automate WinGet, MS Store updates through CI
 ---
