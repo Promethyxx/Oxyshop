@@ -1,6 +1,6 @@
 # Privacy Policy – Oxyshop
 
-Last updated: 2026-12-07
+Last updated: 2026-12-09
 
 The developer of Oxyshop (Promethyxx) does not collect, receive, sell or share any personal data. Oxyshop has no account, no analytics, no telemetry, no advertising and no server operated by the developer.
 
@@ -8,11 +8,23 @@ Oxyshop is a stock, shopping, meal and expiry date app.
 
 ## Data stored on your device
 
-Your products, shopping lists, meals, expiry dates, settings, local backups and your WebDAV address and credentials are stored on your device. WebDAV passwords are stored unencrypted in the app's local configuration file.
+Your products, shopping lists, meals, expiry dates, settings and local backups are stored on your device.
+
+Passwords and access tokens for the sync services below are stored in the system keystore (Windows Credential Manager, the Secret Service on Linux, the Android keystore). If no keystore is available, Oxyshop warns you and keeps them in its local configuration file, unencrypted.
 
 ## Network connections
 
-Oxyshop only connects to the network if you set up WebDAV. Your data and backups are then sent to the server **you** choose, using the credentials you entered. The developer has no access to that server. Its own privacy policy applies. Use an `https://` address so the connection is encrypted.
+Oxyshop only connects to the network if you set up a sync service. Your data and backups are then sent to the service **you** choose, with the account **you** signed in to. The developer has no access to it, and its own privacy policy applies.
+
+- **WebDAV and Nextcloud**: data is sent to the server whose address you entered. Use an `https://` address so the connection is encrypted.
+- **Dropbox**: Oxyshop reads and writes only its own folder (`Apps/Oxyshop`) in your Dropbox.
+- **Google Drive**: Oxyshop uses the `drive.appdata` permission. It can only read and write its own hidden application data folder, and it cannot see any other file in your Drive.
+
+Sign-in happens in your web browser. Oxyshop never sees your Dropbox or Google password, only an access token that you can revoke at any time in your account's security settings.
+
+## Google user data
+
+Oxyshop's use of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. The data Oxyshop stores in your Google Drive is only your own Oxyshop data file. It is used only to synchronise the app between your devices. It is not transferred to anyone, not used for advertising, and not read by any person.
 
 ## Permissions
 
@@ -21,7 +33,7 @@ Oxyshop only connects to the network if you set up WebDAV. Your data and backups
 
 ## Deleting your data
 
-Remove the app's data folder (or uninstall the app on Android). Files synced to your WebDAV server must be deleted on that server.
+Remove the app's data folder (or uninstall the app on Android). Files synced to a service must be deleted there: the WebDAV or Nextcloud folder, the `Apps/Oxyshop` folder in Dropbox, or, for Google Drive, the app's data through your Google Account under Security > Third-party access.
 
 ## Contact
 
