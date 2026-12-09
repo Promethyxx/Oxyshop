@@ -3,7 +3,41 @@ import { ActionBtn, IconBtn, ToleranceInput } from "components.slint";
 import { CategoryCard, CatRow } from "category_modals.slint";
 import { NextcloudCard } from "nextcloud_card.slint";
 import { DropboxCard } from "dropbox_card.slint";
+import { ProviderPicker } from "provider_picker.slint";
+import { ScrollRail } from "scroll_rail.slint";
 import { LanguageCard } from "language_card.slint";
+
+export struct DavRow {
+    url: string,
+    user: string,
+    pass: string,
+}
+
+component DavField inherits Rectangle {
+    in property <string> value;
+    in property <string> placeholder;
+    in property <bool> secret;
+    callback edited(string);
+
+    height: 36px; border-radius: 8px;
+    border-width: 1px;
+    border-color: ti.has-focus ? rgba(232,168,124,0.3) : Palette.card-border;
+    background: Palette.card; clip: true;
+    ti := TextInput {
+        x: 8px; y: 0px;
+        width: parent.width - 16px; height: parent.height;
+        text: root.value;
+        input-type: root.secret ? InputType.password : InputType.text;
+        font-size: Palette.fs - 0.5px; color: Palette.text;
+        horizontal-alignment: left; vertical-alignment: center;
+        edited => { root.edited(self.text); }
+    }
+    if ti.text == "" && !ti.has-focus : Text {
+        x: 8px; y: (parent.height - self.preferred-height) / 2;
+        text: root.placeholder;
+        font-size: Palette.fs - 0.5px; color: Palette.text3;
+    }
+}
 
 export component ConfigView inherits Rectangle {
     background: Palette.bg;
@@ -11,11 +45,12 @@ export component ConfigView inherits Rectangle {
     in-out property <string> dav-url;
     in-out property <string> dav-user;
     in-out property <string> dav-pass;
-    // WebDAV2
-    in-out property <string> dav2-url;
-    in-out property <string> dav2-user;
-    in-out property <string> dav2-pass;
-    in-out property <bool>   dav2-enabled: false;
+    in property <[DavRow]> extras;
+    callback extra-add;
+    callback extra-edit(int, int, string);
+    callback extra-save;
+    callback extra-test(int);
+    callback extra-remove(int);
     // Backup
     in-out property <bool>   backup-local:        true;
     in-out property <bool>   backup-webdav:       true;
@@ -36,9 +71,6 @@ export component ConfigView inherits Rectangle {
     callback save-config;
     callback test-dav;
     callback clear-config;
-    callback save-config2;
-    callback test-dav2;
-    callback clear-config2;
     callback export-data;
     callback import-data;
     callback theme-toggle;
@@ -66,6 +98,7 @@ export component ConfigView inherits Rectangle {
     in property <bool>       nc-waiting;
     callback nc-connect;
 
+    in-out property <int>    provider;
     in property <bool>       dbx-connected;
     in property <bool>       dbx-waiting;
     callback dbx-connect;
@@ -89,8 +122,11 @@ export component ConfigView inherits Rectangle {
 
         Rectangle { height: 16px; }
 
-        Flickable {
+        HorizontalLayout {
+          spacing: 4px;
+          flick := Flickable {
             vertical-stretch: 1;
+            horizontal-stretch: 1;
             content-height: cfg-col.preferred-height;
 
             cfg-col := VerticalLayout {
@@ -107,14 +143,19 @@ export component ConfigView inherits Rectangle {
                     font-size: Palette.fs-md; color: Palette.danger; wrap: word-wrap;
                 }
 
-                NextcloudCard {
+                ProviderPicker {
+                    names: ["Nextcloud", "Dropbox", "WebDAV"];
+                    current <=> root.provider;
+                }
+
+                if root.provider == 0 : NextcloudCard {
                     waiting: root.nc-waiting;
                     server <=> root.nc-server;
                     folder <=> root.nc-folder;
                     connect => { root.nc-connect(); }
                 }
 
-                DropboxCard {
+                if root.provider == 1 : DropboxCard {
                     connected: root.dbx-connected;
                     waiting: root.dbx-waiting;
                     connect => { root.dbx-connect(); }
@@ -122,7 +163,7 @@ export component ConfigView inherits Rectangle {
                 }
 
                 // ── WebDAV primaire ───────────────────────────────────────────
-                Rectangle {
+                if root.provider == 2 : Rectangle {
                     max-width: 10000px;
                     border-radius: 12px;
                     border-width: 1px;
@@ -224,135 +265,54 @@ export component ConfigView inherits Rectangle {
                     }
                 }
 
-                // ── WebDAV secondaire (optionnel) ─────────────────────────────
-                Rectangle {
+                for row[i] in root.extras : Rectangle {
                     max-width: 10000px;
                     border-radius: 12px;
                     border-width: 1px;
-                    border-color: dav2-enabled ? Palette.gold : Palette.card-border;
+                    border-color: Palette.card-border;
                     background: Palette.card;
+                    visible: root.provider == 2;
+                    height: root.provider == 2 ? self.preferred-height : 0px;
 
                     VerticalLayout {
                         padding: 14px; spacing: 8px;
 
-                        // Header + toggle
+                        Text {
+                            text: "☁️  WEBDAV " + (i + 2);
+                            font-size: Palette.fs-xs + 0.5px; font-weight: 600;
+                            color: Palette.text3; letter-spacing: 1px;
+                        }
+                        Text { text: @tr("WebDAV folder URL"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+                        DavField {
+                            value: row.url;
+                            placeholder: "https://cloud.example.com/remote.php/dav/files/user/Oxy/";
+                            edited(t) => { root.extra-edit(i, 0, t); }
+                        }
+                        Text { text: @tr("Username"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+                        DavField {
+                            value: row.user;
+                            placeholder: "you@example.com";
+                            edited(t) => { root.extra-edit(i, 1, t); }
+                        }
+                        Text { text: @tr("Password (or app password)"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+                        DavField {
+                            value: row.pass;
+                            placeholder: "••••••••";
+                            secret: true;
+                            edited(t) => { root.extra-edit(i, 2, t); }
+                        }
                         HorizontalLayout {
                             spacing: 8px;
-
-                            Text {
-                                text: @tr("☁️  WEBDAV 2 (OPTIONAL BACKUP)");
-                                font-size: Palette.fs-xs + 0.5px; font-weight: 600;
-                                color: dav2-enabled ? Palette.gold : Palette.text3;
-                                letter-spacing: 1px;
-                                horizontal-stretch: 1;
-                                vertical-alignment: center;
-                            }
-
-                            // Toggle enabled
-                            Rectangle {
-                                width: 54px; height: 26px;
-                                border-radius: 13px;
-                                background: dav2-enabled ? Palette.gold : Palette.card-border;
-                                animate background { duration: 150ms; }
-                                TouchArea {
-                                    clicked => { root.dav2-enabled = !root.dav2-enabled; }
-                                }
-                                // Knob
-                                Rectangle {
-                                    width: 20px; height: 20px;
-                                    border-radius: 10px;
-                                    background: white;
-                                    x: dav2-enabled ? parent.width - self.width - 3px : 3px;
-                                    y: (parent.height - self.height) / 2;
-                                    animate x { duration: 150ms; }
-                                }
-                            }
-                        }
-
-                        // URL2
-                        VerticalLayout {
-                            spacing: 3px;
-                            Text { text: @tr("WebDAV folder URL"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
-                            Rectangle {
-                                height: 36px; border-radius: 8px;
-                                border-width: 1px;
-                                border-color: url2-ti.has-focus ? rgba(232,168,124,0.3) : Palette.card-border;
-                                background: Palette.card; clip: true;
-                                url2-ti := TextInput {
-                                    x: 8px; y: 0px;
-                                    width: parent.width - 16px;
-                                    height: parent.height;
-                                    text <=> root.dav2-url;
-                                    font-size: Palette.fs - 0.5px; color: Palette.text;
-                                    horizontal-alignment: left; vertical-alignment: center;
-                                }
-                                if url2-ti.text == "" && !url2-ti.has-focus : Text {
-                                    x: 8px; y: (parent.height - self.preferred-height) / 2;
-                                    text: "https://cloud.disroot.org/remote.php/dav/files/user/Oxy/";
-                                    font-size: Palette.fs - 0.5px; color: Palette.text3;
-                                }
-                            }
-                        }
-
-                        // User2
-                        VerticalLayout {
-                            spacing: 3px;
-                            Text { text: @tr("Username"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
-                            Rectangle {
-                                height: 36px; border-radius: 8px;
-                                border-width: 1px;
-                                border-color: user2-ti.has-focus ? rgba(232,168,124,0.3) : Palette.card-border;
-                                background: Palette.card; clip: true;
-                                user2-ti := TextInput {
-                                    x: 8px; y: 0px;
-                                    width: parent.width - 16px;
-                                    height: parent.height;
-                                    text <=> root.dav2-user;
-                                    font-size: Palette.fs - 0.5px; color: Palette.text;
-                                    horizontal-alignment: left; vertical-alignment: center;
-                                }
-                                if user2-ti.text == "" && !user2-ti.has-focus : Text {
-                                    x: 8px; y: (parent.height - self.preferred-height) / 2;
-                                    text: "you@example.com";
-                                    font-size: Palette.fs - 0.5px; color: Palette.text3;
-                                }
-                            }
-                        }
-
-                        // Pass2
-                        VerticalLayout {
-                            spacing: 3px;
-                            Text { text: @tr("Password (or app password)"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
-                            Rectangle {
-                                height: 36px; border-radius: 8px;
-                                border-width: 1px;
-                                border-color: pass2-ti.has-focus ? rgba(232,168,124,0.3) : Palette.card-border;
-                                background: Palette.card; clip: true;
-                                pass2-ti := TextInput {
-                                    x: 8px; y: 0px;
-                                    width: parent.width - 16px;
-                                    height: parent.height;
-                                    text <=> root.dav2-pass;
-                                    input-type: password;
-                                    font-size: Palette.fs - 0.5px; color: Palette.text;
-                                    horizontal-alignment: left; vertical-alignment: center;
-                                }
-                                if pass2-ti.text == "" && !pass2-ti.has-focus : Text {
-                                    x: 8px; y: (parent.height - self.preferred-height) / 2;
-                                    text: "••••••••";
-                                    font-size: Palette.fs - 0.5px; color: Palette.text3;
-                                }
-                            }
-                        }
-
-                        // Buttons2
-                        HorizontalLayout {
-                            spacing: 8px;
-                            ActionBtn { label: @tr("Save");   primary: true;  small: true; width: 80px;  clicked => { root.save-config2(); } }
-                            ActionBtn { label: @tr("Test");   primary: false; small: true; width: 80px;  clicked => { root.test-dav2(); } }
-                            ActionBtn { label: @tr("Clear"); primary: false; small: true; width: 80px;  clicked => { root.clear-config2(); } }
+                            ActionBtn { label: @tr("Save"); primary: true;  small: true; width: 80px; clicked => { root.extra-save(); } }
+                            ActionBtn { label: @tr("Test"); primary: false; small: true; width: 80px; clicked => { root.extra-test(i); } }
+                            ActionBtn { label: @tr("Clear"); primary: false; small: true; width: 80px; clicked => { root.extra-remove(i); } }
                         }
                     }
+                }
+
+                if root.provider == 2 : HorizontalLayout {
+                    alignment: start;
+                    ActionBtn { label: "＋ WebDAV"; primary: false; small: true; width: 130px; clicked => { root.extra-add(); } }
                 }
 
                 CategoryCard {
@@ -722,6 +682,12 @@ export component ConfigView inherits Rectangle {
                     }
                 }
             }
+          }
+          ScrollRail {
+            viewport-y <=> flick.content-y;
+            page-h: flick.height;
+            content-h: flick.content-height;
+          }
         }
     }
 }

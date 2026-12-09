@@ -1,0 +1,42 @@
+import { Palette } from "palette.slint";
+
+export component ScrollRail inherits Rectangle {
+    in-out property <length> viewport-y;
+    in property <length> page-h;
+    in property <length> content-h;
+
+    property <length> thumb-h: content-h <= page-h ? 0px : max(36px, root.height * page-h / content-h);
+    property <length> travel: root.height - thumb-h;
+    property <length> thumb-y: content-h <= page-h ? 0px : travel * (-viewport-y) / (content-h - page-h);
+    property <length> grab;
+
+    width: 12px;
+    visible: content-h > page-h;
+
+    Rectangle {
+        x: 4px; width: 4px; border-radius: 2px;
+        background: Palette.card-border;
+    }
+    Rectangle {
+        x: 2px; width: 8px; y: root.thumb-y; height: root.thumb-h; border-radius: 4px;
+        background: area.pressed ? Palette.gold : Palette.text3;
+    }
+    area := TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                root.grab = (self.mouse-y >= root.thumb-y && self.mouse-y <= root.thumb-y + root.thumb-h)
+                    ? self.mouse-y - root.thumb-y : root.thumb-h / 2;
+            }
+        }
+        moved => {
+            if self.pressed && root.travel > 0px {
+                root.viewport-y = -min(1.0, max(0.0, (self.mouse-y - root.grab) / root.travel)) * (root.content-h - root.page-h);
+            }
+        }
+        clicked => {
+            if root.travel > 0px {
+                root.viewport-y = -min(1.0, max(0.0, (self.mouse-y - root.grab) / root.travel)) * (root.content-h - root.page-h);
+            }
+        }
+    }
+}

@@ -200,10 +200,7 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     ui.set_cfg_url(st.config.url.clone().into());
     ui.set_cfg_user(st.config.user.clone().into());
     ui.set_cfg_pass(st.config.pass.clone().into());
-    ui.set_cfg2_url(st.config.url2.clone().into());
-    ui.set_cfg2_user(st.config.user2.clone().into());
-    ui.set_cfg2_pass(st.config.pass2.clone().into());
-    ui.set_cfg2_enabled(st.config.dav2_enabled);
+    ui.set_extras(callbacks_config::extra_model(&st.config));
 
     ui.set_cfg_backup_local(st.config.backup_local);
     ui.set_cfg_backup_webdav(st.config.backup_webdav);

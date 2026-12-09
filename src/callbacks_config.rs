@@ -4,14 +4,28 @@
 use crate::language;
 use crate::state::{lock_app, App};
 use crate::storage::{
-    backup_on_exit, clear_config, dav_test, dav_test2, import_json, save_config as save_cfg,
-    DavConfig,
+    backup_on_exit, clear_config, dav_test, import_json, save_config as save_cfg, DavAccount,
+    DavConfig, MAX_EXTRA,
 };
+use crate::DavRow;
 #[cfg(not(target_os = "android"))]
 use crate::storage::{default_export_path, export_json_to};
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
+
+pub fn extra_model(config: &DavConfig) -> slint::ModelRc<DavRow> {
+    let rows: Vec<DavRow> = config
+        .extra
+        .iter()
+        .map(|a| DavRow {
+            url: a.url.clone().into(),
+            user: a.user.clone().into(),
+            pass: a.pass.clone().into(),
+        })
+        .collect();
+    slint::ModelRc::new(slint::VecModel::from(rows))
+}
 
 pub fn setup(
     ui: &AppWindow,
@@ -87,8 +101,8 @@ pub fn setup(
                     eprintln!("Écriture config échouée : {e}");
                 }
             }
-            let cfg = lock_app(&app).config.clone();
-            if !cfg.is_complete() {
+            let account = lock_app(&app).config.primary();
+            if !account.is_complete() {
                 toast(&format!("⚠️ {}", t!("fill_fields")));
                 return;
             }
@@ -96,7 +110,7 @@ pub fn setup(
             let rsync2 = rsync.clone();
             let ui_weak2 = ui_weak.clone();
             std::thread::spawn(move || {
-                let result = dav_test(&cfg);
+                let result = dav_test(&account);
                 let _ = slint::invoke_from_event_loop(move || {
                     let Some(ui) = ui_weak2.upgrade() else { return };
                     match result {
@@ -157,101 +171,88 @@ pub fn setup(
         }
     });
 
-    // ── Config WebDAV 2 ──────────────────────────────────────────────────
+    // ── WebDAV supplémentaires ───────────────────────────────────────────
 
-    ui.on_cfg2_save({
+    ui.on_extra_add({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
+        move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let mut st = lock_app(&app);
+            if st.config.extra.len() < MAX_EXTRA {
+                st.config.extra.push(DavAccount::default());
+            }
+            ui.set_extras(extra_model(&st.config));
+        }
+    });
+
+    ui.on_extra_edit({
+        let app = app_state.clone();
+        move |index, field, text| {
+            let mut st = lock_app(&app);
+            let Some(account) = st.config.extra.get_mut(index as usize) else { return };
+            match field {
+                0 => account.url = text.to_string(),
+                1 => account.user = text.to_string(),
+                _ => account.pass = text.to_string(),
+            }
+        }
+    });
+
+    ui.on_extra_save({
+        let app = app_state.clone();
         let rsync = rsync.clone();
         let toast = toast.clone();
         move || {
-            let Some(ui) = ui_weak.upgrade() else { return };
             {
-                let mut st = lock_app(&app);
-                st.config.url2 = ui.get_cfg2_url().to_string();
-                st.config.user2 = ui.get_cfg2_user().to_string();
-                st.config.pass2 = ui.get_cfg2_pass().to_string();
-                st.config.dav2_enabled = ui.get_cfg2_enabled();
+                let st = lock_app(&app);
                 if let Err(e) = save_cfg(&st.config) {
                     eprintln!("Écriture config échouée : {e}");
                 }
             }
-            toast(&format!("✅ {}", t!("dav2_saved")));
+            toast(&format!("✅ {}", t!("config_saved")));
             rsync();
         }
     });
 
-    ui.on_cfg2_test({
+    ui.on_extra_test({
         let app = app_state.clone();
         let toast = toast.clone();
-        let ui_weak = ui.as_weak();
-        move || {
-            let Some(ui) = ui_weak.upgrade() else { return };
-            {
-                let mut st = lock_app(&app);
-                st.config.url2 = ui.get_cfg2_url().to_string();
-                st.config.user2 = ui.get_cfg2_user().to_string();
-                st.config.pass2 = ui.get_cfg2_pass().to_string();
-                st.config.dav2_enabled = ui.get_cfg2_enabled();
-                if let Err(e) = save_cfg(&st.config) {
-                    eprintln!("Écriture config échouée : {e}");
-                }
-            }
-            let cfg = lock_app(&app).config.clone();
-            if !cfg.has_dav2() {
-                toast(&format!("⚠️ {}", t!("dav2_fill")));
+        move |index| {
+            let account = lock_app(&app).config.extra.get(index as usize).cloned();
+            let Some(account) = account.filter(DavAccount::is_complete) else {
+                toast(&format!("⚠️ {}", t!("fill_fields")));
                 return;
-            }
-            let ui_weak2 = ui_weak.clone();
+            };
+            let toast = toast.clone();
             std::thread::spawn(move || {
-                let result = dav_test2(&cfg);
-                let _ = slint::invoke_from_event_loop(move || {
-                    let Some(ui) = ui_weak2.upgrade() else { return };
-                    match result {
-                        Ok(()) => {
-                            ui.set_toast_msg("✅ DAV2 OK !".into());
-                            ui.set_toast_show(true);
-                            let ui_w = ui_weak2.clone();
-                            slint::Timer::single_shot(std::time::Duration::from_millis(2000), move || {
-                                if let Some(u) = ui_w.upgrade() { u.set_toast_show(false); }
-                            });
-                        }
-                        Err(e) => {
-                            ui.set_toast_msg(format!("⚠️ DAV2: {}", e).into());
-                            ui.set_toast_show(true);
-                            let ui_w = ui_weak2.clone();
-                            slint::Timer::single_shot(std::time::Duration::from_millis(3000), move || {
-                                if let Some(u) = ui_w.upgrade() { u.set_toast_show(false); }
-                            });
-                        }
-                    }
+                let result = dav_test(&account);
+                let _ = slint::invoke_from_event_loop(move || match result {
+                    Ok(()) => toast("✅ OK !"),
+                    Err(e) => toast(&format!("⚠️ {e}")),
                 });
             });
         }
     });
 
-    ui.on_cfg2_clear({
+    ui.on_extra_remove({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rsync = rsync.clone();
         let toast = toast.clone();
-        move || {
+        move |index| {
+            let Some(ui) = ui_weak.upgrade() else { return };
             {
                 let mut st = lock_app(&app);
-                st.config.url2 = String::new();
-                st.config.user2 = String::new();
-                st.config.pass2 = String::new();
-                st.config.dav2_enabled = false;
+                if (index as usize) < st.config.extra.len() {
+                    st.config.extra.remove(index as usize);
+                }
                 if let Err(e) = save_cfg(&st.config) {
                     eprintln!("Écriture config échouée : {e}");
                 }
+                ui.set_extras(extra_model(&st.config));
             }
-            let Some(ui) = ui_weak.upgrade() else { return };
-            ui.set_cfg2_url("".into());
-            ui.set_cfg2_user("".into());
-            ui.set_cfg2_pass("".into());
-            ui.set_cfg2_enabled(false);
-            toast(&format!("🗑️ {}", t!("dav2_cleared")));
+            toast(&format!("🗑️ {}", t!("config_cleared")));
             rsync();
         }
     });

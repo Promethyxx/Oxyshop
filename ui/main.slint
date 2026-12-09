@@ -3,7 +3,8 @@ import { Toast, SyncBadge, IconBtn } from "components.slint";
 import { StockView, StockItem, CatGroup } from "stock_view.slint";
 import { CoursesView, CourseItem, CourseCat } from "courses_view.slint";
 import { MenuView, MealSlot } from "menu_view.slint";
-import { ConfigView } from "config_view.slint";
+import { ConfigView, DavRow } from "config_view.slint";
+export { DavRow }
 import { ItemModal, ObjModal, QtyModal, CtxMenu, MealModal } from "modals.slint";
 import { LotModal, DatesModal, ExpiryLotRow } from "expiry_modals.slint";
 export { ExpiryLotRow }
@@ -170,6 +171,7 @@ export component AppWindow inherits Window {
     callback nc-connect;
 
     // ── Dropbox ────────────────────────────────────────────────────────────
+    in-out property <int>    cloud-provider;
     in property <bool>       dbx-connected;
     in property <bool>       dbx-waiting;
     callback dbx-connect;
@@ -183,14 +185,13 @@ export component AppWindow inherits Window {
     callback cfg-test;
     callback cfg-clear;
 
-    // ── Config DAV2 ────────────────────────────────────────────────────────
-    in-out property <string> cfg2-url;
-    in-out property <string> cfg2-user;
-    in-out property <string> cfg2-pass;
-    in-out property <bool>   cfg2-enabled;
-    callback cfg2-save;
-    callback cfg2-test;
-    callback cfg2-clear;
+    // ── WebDAV extra ───────────────────────────────────────────────────────
+    in-out property <[DavRow]> extras;
+    callback extra-add;
+    callback extra-edit(int, int, string);
+    callback extra-save;
+    callback extra-test(int);
+    callback extra-remove(int);
 
     // ── Backup ─────────────────────────────────────────────────────────────
     in-out property <bool>   cfg-backup-local:       true;
@@ -345,6 +346,7 @@ export component AppWindow inherits Window {
 
             if current-tab == Tab.Config : ConfigView {
                 keystore-warning:    root.keystore-warning;
+                provider             <=> root.cloud-provider;
                 dbx-connected:       root.dbx-connected;
                 dbx-waiting:         root.dbx-waiting;
                 dbx-connect          => { root.dbx-connect(); }
@@ -355,10 +357,12 @@ export component AppWindow inherits Window {
                 dav-url      <=> root.cfg-url;
                 dav-user     <=> root.cfg-user;
                 dav-pass     <=> root.cfg-pass;
-                dav2-url     <=> root.cfg2-url;
-                dav2-user    <=> root.cfg2-user;
-                dav2-pass    <=> root.cfg2-pass;
-                dav2-enabled <=> root.cfg2-enabled;
+                extras           <=> root.extras;
+                extra-add        => { root.extra-add(); }
+                extra-edit(i, f, t) => { root.extra-edit(i, f, t); }
+                extra-save       => { root.extra-save(); }
+                extra-test(i)    => { root.extra-test(i); }
+                extra-remove(i)  => { root.extra-remove(i); }
                 backup-local     <=> root.cfg-backup-local;
                 backup-webdav    <=> root.cfg-backup-webdav;
                 tab-menu         <=> root.cfg-tab-menu;
@@ -371,9 +375,6 @@ export component AppWindow inherits Window {
                 save-config      => { root.cfg-save(); }
                 test-dav         => { root.cfg-test(); }
                 clear-config     => { root.cfg-clear(); }
-                save-config2     => { root.cfg2-save(); }
-                test-dav2        => { root.cfg2-test(); }
-                clear-config2    => { root.cfg2-clear(); }
                 export-data      => { root.cfg-export(); }
                 import-data      => { root.cfg-import(); }
                 set-backup-local(v)  => { root.cfg-set-backup-local(v); }

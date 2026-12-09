@@ -124,6 +124,44 @@ pub fn save_local(cfg: &DavConfig, state: &AppState) -> std::io::Result<()> {
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
+pub const MAX_EXTRA: usize = 16;
+
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+pub struct DavAccount {
+    #[serde(default)]
+    pub url: String,
+    #[serde(default)]
+    pub user: String,
+    #[serde(default)]
+    pub pass: String,
+}
+
+impl DavAccount {
+    pub fn is_complete(&self) -> bool {
+        !self.url.is_empty() && !self.user.is_empty() && !self.pass.is_empty()
+    }
+
+    fn base(&self) -> String {
+        if self.url.ends_with('/') { self.url.clone() } else { format!("{}/", self.url) }
+    }
+
+    pub fn file_url(&self) -> String {
+        format!("{}oxyshop.json", self.base())
+    }
+
+    pub fn marker_url(&self) -> String {
+        format!("{}{}", self.base(), marker_filename())
+    }
+
+    pub fn backup_url(&self, ts: &str) -> String {
+        format!("{}backup/oxyshop_{}.json", self.base(), ts)
+    }
+}
+
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct DavConfig {
     #[serde(default)]
@@ -132,14 +170,16 @@ pub struct DavConfig {
     pub user: String,
     #[serde(default)]
     pub pass: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub url2: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub user2: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub pass2: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "is_false")]
     pub dav2_enabled: bool,
+    #[serde(default)]
+    pub extra: Vec<DavAccount>,
     #[serde(default)]
     pub data_dir: String,
     #[serde(default = "default_true")]
@@ -178,6 +218,7 @@ impl Default for DavConfig {
             user2: String::new(),
             pass2: String::new(),
             dav2_enabled: false,
+            extra: Vec::new(),
             data_dir: String::new(),
             backup_local: true,
             backup_webdav: true,
@@ -212,11 +253,16 @@ impl DavConfig {
         !self.url.is_empty() && !self.user.is_empty() && !self.pass.is_empty()
     }
 
-    pub fn has_dav2(&self) -> bool {
-        self.dav2_enabled
-            && !self.url2.is_empty()
-            && !self.user2.is_empty()
-            && !self.pass2.is_empty()
+    pub fn primary(&self) -> DavAccount {
+        DavAccount { url: self.url.clone(), user: self.user.clone(), pass: self.pass.clone() }
+    }
+
+    /// Every WebDAV account that is filled in and has a valid address.
+    pub fn accounts(&self) -> Vec<DavAccount> {
+        std::iter::once(self.primary())
+            .chain(self.extra.iter().cloned())
+            .filter(|a| a.is_complete() && validate_dav_url(&a.url).is_ok())
+            .collect()
     }
 
     pub fn has_dropbox(&self) -> bool {
@@ -224,41 +270,11 @@ impl DavConfig {
     }
 
     pub fn has_webdav(&self) -> bool {
-        self.is_complete() || self.has_dav2()
+        self.is_complete() || self.extra.iter().any(DavAccount::is_complete)
     }
 
     pub fn sync_configured(&self) -> bool {
         self.has_webdav() || self.has_dropbox()
-    }
-
-    pub fn file_url(&self) -> String {
-        let base = if self.url.ends_with('/') { self.url.clone() } else { format!("{}/", self.url) };
-        format!("{}oxyshop.json", base)
-    }
-
-    pub fn file_url2(&self) -> String {
-        let base = if self.url2.ends_with('/') { self.url2.clone() } else { format!("{}/", self.url2) };
-        format!("{}oxyshop.json", base)
-    }
-
-    pub fn marker_url(&self) -> String {
-        let base = if self.url.ends_with('/') { self.url.clone() } else { format!("{}/", self.url) };
-        format!("{}{}", base, marker_filename())
-    }
-
-    pub fn marker_url2(&self) -> String {
-        let base = if self.url2.ends_with('/') { self.url2.clone() } else { format!("{}/", self.url2) };
-        format!("{}{}", base, marker_filename())
-    }
-
-    pub fn backup_url(&self, ts: &str) -> String {
-        let base = if self.url.ends_with('/') { self.url.clone() } else { format!("{}/", self.url) };
-        format!("{}backup/oxyshop_{}.json", base, ts)
-    }
-
-    pub fn backup_url2(&self, ts: &str) -> String {
-        let base = if self.url2.ends_with('/') { self.url2.clone() } else { format!("{}/", self.url2) };
-        format!("{}backup/oxyshop_{}.json", base, ts)
     }
 
     pub fn data_dir_display(&self) -> String {
@@ -274,9 +290,12 @@ impl DavConfig {
     }
 }
 
-fn secret_accounts() -> [String; 3] {
-    let path = config_path();
-    ["webdav", "webdav2", "dropbox"].map(|name| format!("{name}@{}", path.display()))
+fn account_name(name: &str) -> String {
+    format!("{name}@{}", config_path().display())
+}
+
+fn extra_account(index: usize) -> String {
+    account_name(&format!("webdav{}", index + 2))
 }
 
 pub fn load_config() -> DavConfig {
@@ -286,13 +305,29 @@ pub fn load_config() -> DavConfig {
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();
     let vault = Vault::system();
-    let [first, second, third] = secret_accounts();
-    let clear_text = [
-        vault.open(&first, &mut cfg.pass),
-        vault.open(&second, &mut cfg.pass2),
-        vault.open(&third, &mut cfg.dropbox_token),
-    ];
-    if clear_text.contains(&true) {
+    let mut clear_text = vault.open(&account_name("webdav"), &mut cfg.pass);
+    clear_text |= vault.open(&account_name("dropbox"), &mut cfg.dropbox_token);
+
+    if !cfg.url2.is_empty() {
+        vault.open(&extra_account(0), &mut cfg.pass2);
+        if cfg.dav2_enabled && !cfg.user2.is_empty() && !cfg.pass2.is_empty() {
+            cfg.extra.insert(0, DavAccount {
+                url: std::mem::take(&mut cfg.url2),
+                user: std::mem::take(&mut cfg.user2),
+                pass: std::mem::take(&mut cfg.pass2),
+            });
+        }
+        cfg.url2.clear();
+        cfg.user2.clear();
+        cfg.pass2.clear();
+        cfg.dav2_enabled = false;
+        clear_text = true;
+    }
+    cfg.extra.truncate(MAX_EXTRA);
+    for (i, account) in cfg.extra.iter_mut().enumerate() {
+        clear_text |= vault.open(&extra_account(i), &mut account.pass);
+    }
+    if clear_text {
         if let Err(e) = save_config(&cfg) {
             eprintln!("config: {e}");
         }
@@ -307,19 +342,23 @@ pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
     }
     let mut stored = cfg.clone();
     let vault = Vault::system();
-    let [first, second, third] = secret_accounts();
-    vault.seal(&first, &mut stored.pass);
-    vault.seal(&second, &mut stored.pass2);
-    vault.seal(&third, &mut stored.dropbox_token);
+    vault.seal(&account_name("webdav"), &mut stored.pass);
+    vault.seal(&account_name("dropbox"), &mut stored.dropbox_token);
+    for (i, account) in stored.extra.iter_mut().enumerate() {
+        vault.seal(&extra_account(i), &mut account.pass);
+    }
+    for i in stored.extra.len()..MAX_EXTRA {
+        vault.seal(&extra_account(i), &mut String::new());
+    }
     let text = serde_json::to_string_pretty(&stored)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
     std::fs::write(&path, text)
 }
 
 pub fn clear_config() -> std::io::Result<()> {
-    let [first, second, _] = secret_accounts();
-    for account in [first, second] {
-        Vault::system().forget(&account);
+    Vault::system().forget(&account_name("webdav"));
+    for i in 0..MAX_EXTRA {
+        Vault::system().forget(&extra_account(i));
     }
     // L'absence du fichier n'est pas une erreur : "pas de config" est un état valide.
     match std::fs::remove_file(config_path()) {
@@ -398,8 +437,8 @@ fn backup_dav_upload(client: &reqwest::blocking::Client, url: &str, user: &str, 
 /// Backup complet à la fermeture (local + WebDAV).
 pub fn backup_on_exit(cfg: &DavConfig, state: &AppState) {
     backup_local_fn(cfg, state);
-    if cfg.backup_webdav && (cfg.is_complete() || cfg.has_dav2()) {
-        let cfg2 = cfg.clone();
+    let accounts = cfg.accounts();
+    if cfg.backup_webdav && !accounts.is_empty() {
         let body = match serde_json::to_string_pretty(state) {
             Ok(t) => t,
             Err(_) => return,
@@ -407,11 +446,8 @@ pub fn backup_on_exit(cfg: &DavConfig, state: &AppState) {
         std::thread::spawn(move || {
             let ts = ts_filename();
             if let Ok(client) = make_client() {
-                if cfg2.is_complete() && validate_dav_url(&cfg2.url).is_ok() {
-                    backup_dav_upload(&client, &cfg2.backup_url(&ts), &cfg2.user, &cfg2.pass, &body);
-                }
-                if cfg2.has_dav2() && validate_dav_url(&cfg2.url2).is_ok() {
-                    backup_dav_upload(&client, &cfg2.backup_url2(&ts), &cfg2.user2, &cfg2.pass2, &body);
+                for account in &accounts {
+                    backup_dav_upload(&client, &account.backup_url(&ts), &account.user, &account.pass, &body);
                 }
             }
         });
@@ -485,23 +521,16 @@ enum Source {
 }
 
 fn sources(cfg: &DavConfig) -> Vec<Source> {
-    let mut sources = Vec::new();
-    if cfg.is_complete() && validate_dav_url(&cfg.url).is_ok() {
-        sources.push(Source::Dav {
-            file: cfg.file_url(),
-            marker: cfg.marker_url(),
-            user: cfg.user.clone(),
-            pass: cfg.pass.clone(),
-        });
-    }
-    if cfg.has_dav2() && validate_dav_url(&cfg.url2).is_ok() {
-        sources.push(Source::Dav {
-            file: cfg.file_url2(),
-            marker: cfg.marker_url2(),
-            user: cfg.user2.clone(),
-            pass: cfg.pass2.clone(),
-        });
-    }
+    let mut sources: Vec<Source> = cfg
+        .accounts()
+        .into_iter()
+        .map(|a| Source::Dav {
+            file: a.file_url(),
+            marker: a.marker_url(),
+            user: a.user,
+            pass: a.pass,
+        })
+        .collect();
     if cfg.has_dropbox() {
         sources.push(Source::Dropbox(cfg.dropbox_token.clone()));
     }
@@ -562,37 +591,17 @@ pub fn sync_save(cfg: &DavConfig, state: &AppState) -> Result<(), String> {
     let ts = now_ts();
     let mut last_err = String::new();
 
-    if cfg.is_complete() {
-        match validate_dav_url(&cfg.url) {
-            Ok(_) => match client.put(&cfg.file_url())
-                .basic_auth(&cfg.user, Some(&cfg.pass))
-                .header("Content-Type", "application/json")
-                .body(body.clone()).send()
-            {
-                Ok(r) if matches!(r.status().as_u16(), 200 | 201 | 204) => {
-                    write_marker(&client, &cfg.marker_url(), &cfg.user, &cfg.pass, ts);
-                }
-                Ok(r)  => { last_err = format!("{} — HTTP {}", cfg.file_url(), r.status()); }
-                Err(e) => { last_err = format!("{} — {}", cfg.file_url(), e); }
-            },
-            Err(e) => last_err = format!("{} — {}", cfg.url, e),
-        }
-    }
-
-    if cfg.has_dav2() {
-        match validate_dav_url(&cfg.url2) {
-            Ok(_) => match client.put(&cfg.file_url2())
-                .basic_auth(&cfg.user2, Some(&cfg.pass2))
-                .header("Content-Type", "application/json")
-                .body(body.clone()).send()
-            {
-                Ok(r) if matches!(r.status().as_u16(), 200 | 201 | 204) => {
-                    write_marker(&client, &cfg.marker_url2(), &cfg.user2, &cfg.pass2, ts);
-                }
-                Ok(r)  => { last_err = format!("{} — HTTP {}", cfg.file_url2(), r.status()); }
-                Err(e) => { last_err = format!("{} — {}", cfg.file_url2(), e); }
-            },
-            Err(e) => last_err = format!("{} — {}", cfg.url2, e),
+    for account in cfg.accounts() {
+        match client.put(account.file_url())
+            .basic_auth(&account.user, Some(&account.pass))
+            .header("Content-Type", "application/json")
+            .body(body.clone()).send()
+        {
+            Ok(r) if matches!(r.status().as_u16(), 200 | 201 | 204) => {
+                write_marker(&client, &account.marker_url(), &account.user, &account.pass, ts);
+            }
+            Ok(r)  => { last_err = format!("{} — HTTP {}", account.file_url(), r.status()); }
+            Err(e) => { last_err = format!("{} — {}", account.file_url(), e); }
         }
     }
 
@@ -610,25 +619,14 @@ pub fn sync_save(cfg: &DavConfig, state: &AppState) -> Result<(), String> {
     if last_err.is_empty() { Ok(()) } else { Err(last_err) }
 }
 
-pub fn dav_test(cfg: &DavConfig) -> Result<(), String> {
-    validate_dav_url(&cfg.url)?;
+pub fn dav_test(account: &DavAccount) -> Result<(), String> {
+    validate_dav_url(&account.url)?;
     let client = make_client()?;
-    let resp = client.head(&cfg.file_url())
-        .basic_auth(&cfg.user, Some(&cfg.pass))
-        .send().map_err(|e| format!("{} — {}", cfg.file_url(), e))?;
+    let resp = client.head(account.file_url())
+        .basic_auth(&account.user, Some(&account.pass))
+        .send().map_err(|e| format!("{} — {}", account.file_url(), e))?;
     let s = resp.status().as_u16();
-    if s < 500 { Ok(()) } else { Err(format!("{} — HTTP {}", cfg.file_url(), s)) }
-}
-
-pub fn dav_test2(cfg: &DavConfig) -> Result<(), String> {
-    if !cfg.has_dav2() { return Err(t!("dav2_missing").into_owned()); }
-    validate_dav_url(&cfg.url2)?;
-    let client = make_client()?;
-    let resp = client.head(&cfg.file_url2())
-        .basic_auth(&cfg.user2, Some(&cfg.pass2))
-        .send().map_err(|e| format!("{} — {}", cfg.file_url2(), e))?;
-    let s = resp.status().as_u16();
-    if s < 500 { Ok(()) } else { Err(format!("{} — HTTP {}", cfg.file_url2(), s)) }
+    if s < 500 { Ok(()) } else { Err(format!("{} — HTTP {}", account.file_url(), s)) }
 }
 
 // ── Export / Import ───────────────────────────────────────────────────────────

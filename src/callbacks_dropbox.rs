@@ -79,7 +79,12 @@ pub fn setup(
         toast: toast.clone(),
     };
 
-    ui.set_dbx_connected(lock_app(app_state).config.has_dropbox());
+    let (connected, generic) = {
+        let st = lock_app(app_state);
+        (st.config.has_dropbox(), st.config.has_webdav() && !st.config.url.contains("/remote.php/dav"))
+    };
+    ui.set_dbx_connected(connected);
+    ui.set_cloud_provider(if connected { 1 } else if generic { 2 } else { 0 });
 
     ui.on_dbx_connect({
         let app = app_state.clone();
