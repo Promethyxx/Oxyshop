@@ -28,12 +28,12 @@ struct Connected {
 }
 
 #[cfg(not(target_os = "android"))]
-fn open_browser(url: &str) -> bool {
+pub(crate) fn open_browser(url: &str) -> bool {
     webbrowser::open(url).is_ok()
 }
 
 #[cfg(target_os = "android")]
-fn open_browser(url: &str) -> bool {
+pub(crate) fn open_browser(url: &str) -> bool {
     crate::platform::get().is_some_and(|p| p.open_url(url))
 }
 

@@ -1,0 +1,49 @@
+import { Palette } from "palette.slint";
+import { ActionBtn } from "components.slint";
+
+export component DropboxCard inherits Rectangle {
+    in property <bool> connected;
+    in property <bool> waiting;
+    callback connect;
+    callback disconnect;
+
+    max-width: 10000px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: root.connected ? Palette.gold : Palette.card-border;
+    background: Palette.card;
+
+    VerticalLayout {
+        padding: 14px; spacing: 8px;
+
+        Text {
+            text: "☁️  DROPBOX";
+            font-size: Palette.fs-xs + 0.5px; font-weight: 600;
+            color: root.connected ? Palette.gold : Palette.text3; letter-spacing: 1px;
+        }
+
+        if root.connected : Text {
+            text: "✅  Dropbox/Apps/Oxyshop";
+            font-size: Palette.fs-md - 0.5px; color: Palette.text2; wrap: word-wrap;
+        }
+
+        if root.waiting : Text {
+            text: @tr("Approve the connection in your browser, then come back here.");
+            font-size: Palette.fs-md - 0.5px; color: Palette.amber; wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            alignment: start;
+            if !root.connected : ActionBtn {
+                label: root.waiting ? (@tr("Cancel")) : (@tr("Sign in"));
+                primary: !root.waiting; small: true; width: 130px;
+                clicked => { root.connect(); }
+            }
+            if root.connected : ActionBtn {
+                label: @tr("Clear");
+                primary: false; small: true; width: 130px;
+                clicked => { root.disconnect(); }
+            }
+        }
+    }
+}

@@ -169,6 +169,12 @@ export component AppWindow inherits Window {
     in-out property <bool>   nc-waiting;
     callback nc-connect;
 
+    // ── Dropbox ────────────────────────────────────────────────────────────
+    in property <bool>       dbx-connected;
+    in property <bool>       dbx-waiting;
+    callback dbx-connect;
+    callback dbx-disconnect;
+
     // ── Config DAV1 ────────────────────────────────────────────────────────
     in-out property <string> cfg-url;
     in-out property <string> cfg-user;
@@ -339,6 +345,10 @@ export component AppWindow inherits Window {
 
             if current-tab == Tab.Config : ConfigView {
                 keystore-warning:    root.keystore-warning;
+                dbx-connected:       root.dbx-connected;
+                dbx-waiting:         root.dbx-waiting;
+                dbx-connect          => { root.dbx-connect(); }
+                dbx-disconnect       => { root.dbx-disconnect(); }
                 language-names:      root.language-names;
                 language-index:      root.language-index;
                 set-language(i)      => { root.set-language(i); }

@@ -17,7 +17,7 @@ fn remove_expired(ui: &AppWindow, app: &Arc<Mutex<App>>, rs: &RefreshFn, rc: &Re
         return;
     }
     let mut st = lock_app(app);
-    let sync_configured = st.config.is_complete() || st.config.has_dav2();
+    let sync_configured = st.config.sync_configured();
     if !st.config.auto_remove_expired || (sync_configured && !st.dav_ok) {
         return;
     }

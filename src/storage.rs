@@ -1,4 +1,5 @@
 use crate::data::AppState;
+use crate::dropbox;
 use crate::secrets::Vault;
 use std::path::{Path, PathBuf};
 use url::Url;
@@ -163,6 +164,8 @@ pub struct DavConfig {
     pub auto_remove_expired: bool,
     #[serde(default)]
     pub language: String,
+    #[serde(default)]
+    pub dropbox_token: String,
 }
 
 impl Default for DavConfig {
@@ -187,6 +190,7 @@ impl Default for DavConfig {
             notify_hour: default_notify_hour(),
             auto_remove_expired: false,
             language: String::new(),
+            dropbox_token: String::new(),
         }
     }
 }
@@ -213,6 +217,18 @@ impl DavConfig {
             && !self.url2.is_empty()
             && !self.user2.is_empty()
             && !self.pass2.is_empty()
+    }
+
+    pub fn has_dropbox(&self) -> bool {
+        !self.dropbox_token.is_empty()
+    }
+
+    pub fn has_webdav(&self) -> bool {
+        self.is_complete() || self.has_dav2()
+    }
+
+    pub fn sync_configured(&self) -> bool {
+        self.has_webdav() || self.has_dropbox()
     }
 
     pub fn file_url(&self) -> String {
@@ -258,9 +274,9 @@ impl DavConfig {
     }
 }
 
-fn secret_accounts() -> [String; 2] {
+fn secret_accounts() -> [String; 3] {
     let path = config_path();
-    ["webdav", "webdav2"].map(|name| format!("{name}@{}", path.display()))
+    ["webdav", "webdav2", "dropbox"].map(|name| format!("{name}@{}", path.display()))
 }
 
 pub fn load_config() -> DavConfig {
@@ -270,8 +286,12 @@ pub fn load_config() -> DavConfig {
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();
     let vault = Vault::system();
-    let [first, second] = secret_accounts();
-    let clear_text = [vault.open(&first, &mut cfg.pass), vault.open(&second, &mut cfg.pass2)];
+    let [first, second, third] = secret_accounts();
+    let clear_text = [
+        vault.open(&first, &mut cfg.pass),
+        vault.open(&second, &mut cfg.pass2),
+        vault.open(&third, &mut cfg.dropbox_token),
+    ];
     if clear_text.contains(&true) {
         if let Err(e) = save_config(&cfg) {
             eprintln!("config: {e}");
@@ -287,16 +307,18 @@ pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
     }
     let mut stored = cfg.clone();
     let vault = Vault::system();
-    let [first, second] = secret_accounts();
+    let [first, second, third] = secret_accounts();
     vault.seal(&first, &mut stored.pass);
     vault.seal(&second, &mut stored.pass2);
+    vault.seal(&third, &mut stored.dropbox_token);
     let text = serde_json::to_string_pretty(&stored)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
     std::fs::write(&path, text)
 }
 
 pub fn clear_config() -> std::io::Result<()> {
-    for account in secret_accounts() {
+    let [first, second, _] = secret_accounts();
+    for account in [first, second] {
         Vault::system().forget(&account);
     }
     // L'absence du fichier n'est pas une erreur : "pas de config" est un état valide.
@@ -434,15 +456,22 @@ fn read_marker(client: &reqwest::blocking::Client, url: &str, user: &str, pass: 
         Ok(r) if r.status().is_success() => r,
         _ => return 0,
     };
-    let text = match resp.text() { Ok(t) => t, Err(_) => return 0 };
-    serde_json::from_str::<serde_json::Value>(&text)
+    resp.text().map_or(0, |text| marker_ts(&text))
+}
+
+fn marker_ts(text: &str) -> u64 {
+    serde_json::from_str::<serde_json::Value>(text)
         .ok()
         .and_then(|v| v["ts"].as_u64())
         .unwrap_or(0)
 }
 
+fn marker_body(ts: u64) -> String {
+    format!("{{\"ts\":{},\"app\":\"Oxyshop\"}}", ts)
+}
+
 fn write_marker(client: &reqwest::blocking::Client, url: &str, user: &str, pass: &str, ts: u64) {
-    let body = format!("{{\"ts\":{},\"app\":\"Oxyshop\"}}", ts);
+    let body = marker_body(ts);
     let _ = client.put(url).basic_auth(user, Some(pass))
         .header("Content-Type", "application/json")
         .body(body).send();
@@ -450,39 +479,84 @@ fn write_marker(client: &reqwest::blocking::Client, url: &str, user: &str, pass:
 
 // ── WebDAV ────────────────────────────────────────────────────────────────────
 
-pub fn dav_load(cfg: &DavConfig) -> Result<AppState, String> {
+enum Source {
+    Dav { file: String, marker: String, user: String, pass: String },
+    Dropbox(String),
+}
+
+fn sources(cfg: &DavConfig) -> Vec<Source> {
+    let mut sources = Vec::new();
+    if cfg.is_complete() && validate_dav_url(&cfg.url).is_ok() {
+        sources.push(Source::Dav {
+            file: cfg.file_url(),
+            marker: cfg.marker_url(),
+            user: cfg.user.clone(),
+            pass: cfg.pass.clone(),
+        });
+    }
+    if cfg.has_dav2() && validate_dav_url(&cfg.url2).is_ok() {
+        sources.push(Source::Dav {
+            file: cfg.file_url2(),
+            marker: cfg.marker_url2(),
+            user: cfg.user2.clone(),
+            pass: cfg.pass2.clone(),
+        });
+    }
+    if cfg.has_dropbox() {
+        sources.push(Source::Dropbox(cfg.dropbox_token.clone()));
+    }
+    sources
+}
+
+fn source_ts(client: &reqwest::blocking::Client, source: &Source) -> u64 {
+    match source {
+        Source::Dav { marker, user, pass, .. } => read_marker(client, marker, user, pass),
+        Source::Dropbox(token) => dropbox::download(&dropbox::Api::default(), client, token, marker_filename())
+            .ok()
+            .flatten()
+            .map_or(0, |text| marker_ts(&text)),
+    }
+}
+
+fn source_load(client: &reqwest::blocking::Client, source: &Source) -> Result<AppState, String> {
+    match source {
+        Source::Dav { file, user, pass, .. } => {
+            let resp = client.get(file).basic_auth(user, Some(pass)).send()
+                .map_err(|e| format!("{} — {}", file, e))?;
+            if !resp.status().is_success() {
+                return Err(format!("{} — HTTP {}", file, resp.status()));
+            }
+            resp.json::<AppState>().map_err(|e| format!("{} — {}", file, e))
+        }
+        Source::Dropbox(token) => dropbox_fetch(client, token)?.ok_or_else(|| t!("no_source").into_owned()),
+    }
+}
+
+pub fn dropbox_fetch(client: &reqwest::blocking::Client, token: &str) -> Result<Option<AppState>, String> {
+    dropbox::download(&dropbox::Api::default(), client, token, "oxyshop.json")
+        .and_then(|text| text.map(|t| serde_json::from_str(&t).map_err(|e| e.to_string())).transpose())
+        .map_err(|e| format!("Dropbox — {e}"))
+}
+
+pub fn sync_load(cfg: &DavConfig) -> Result<AppState, String> {
     let client = make_client()?;
 
-    let dav1_ok = cfg.is_complete() && validate_dav_url(&cfg.url).is_ok();
-    let dav2_ok = cfg.has_dav2() && validate_dav_url(&cfg.url2).is_ok();
-
-    let ts1 = if dav1_ok { read_marker(&client, &cfg.marker_url(), &cfg.user, &cfg.pass) } else { 0 };
-    let ts2 = if dav2_ok { read_marker(&client, &cfg.marker_url2(), &cfg.user2, &cfg.pass2) } else { 0 };
-
-    let mut sources: Vec<(String, String, String)> = Vec::new();
-    if ts2 > ts1 && dav2_ok {
-        sources.push((cfg.file_url2(), cfg.user2.clone(), cfg.pass2.clone()));
-        if dav1_ok { sources.push((cfg.file_url(), cfg.user.clone(), cfg.pass.clone())); }
-    } else {
-        if dav1_ok { sources.push((cfg.file_url(), cfg.user.clone(), cfg.pass.clone())); }
-        if dav2_ok { sources.push((cfg.file_url2(), cfg.user2.clone(), cfg.pass2.clone())); }
-    }
+    let mut ordered: Vec<(u64, Source)> =
+        sources(cfg).into_iter().map(|s| (source_ts(&client, &s), s)).collect();
+    // Most recent first; ties keep the configuration order.
+    ordered.sort_by_key(|(ts, _)| std::cmp::Reverse(*ts));
 
     let mut last_err = t!("no_source").into_owned();
-    for (url, user, pass) in &sources {
-        let resp = match client.get(url).basic_auth(user, Some(pass)).send() {
-            Ok(r) => r, Err(e) => { last_err = format!("{} — {}", url, e); continue; }
-        };
-        if !resp.status().is_success() { last_err = format!("{} — HTTP {}", url, resp.status()); continue; }
-        match resp.json::<AppState>() {
+    for (_, source) in &ordered {
+        match source_load(&client, source) {
             Ok(state) => return Ok(state),
-            Err(e) => { last_err = format!("{} — {}", url, e); continue; }
+            Err(e) => last_err = e,
         }
     }
     Err(last_err)
 }
 
-pub fn dav_save(cfg: &DavConfig, state: &AppState) -> Result<(), String> {
+pub fn sync_save(cfg: &DavConfig, state: &AppState) -> Result<(), String> {
     let body = serde_json::to_string_pretty(state).map_err(|e| e.to_string())?;
     let client = make_client()?;
     let ts = now_ts();
@@ -490,19 +564,17 @@ pub fn dav_save(cfg: &DavConfig, state: &AppState) -> Result<(), String> {
 
     if cfg.is_complete() {
         match validate_dav_url(&cfg.url) {
-            Ok(_) => {
-                let resp = client.put(&cfg.file_url())
-                    .basic_auth(&cfg.user, Some(&cfg.pass))
-                    .header("Content-Type", "application/json")
-                    .body(body.clone()).send()
-                    .map_err(|e| format!("{} — {}", cfg.file_url(), e))?;
-                let status = resp.status().as_u16();
-                if matches!(status, 200 | 201 | 204) {
+            Ok(_) => match client.put(&cfg.file_url())
+                .basic_auth(&cfg.user, Some(&cfg.pass))
+                .header("Content-Type", "application/json")
+                .body(body.clone()).send()
+            {
+                Ok(r) if matches!(r.status().as_u16(), 200 | 201 | 204) => {
                     write_marker(&client, &cfg.marker_url(), &cfg.user, &cfg.pass, ts);
-                } else {
-                    last_err = format!("{} — HTTP {}", cfg.file_url(), status);
                 }
-            }
+                Ok(r)  => { last_err = format!("{} — HTTP {}", cfg.file_url(), r.status()); }
+                Err(e) => { last_err = format!("{} — {}", cfg.file_url(), e); }
+            },
             Err(e) => last_err = format!("{} — {}", cfg.url, e),
         }
     }
@@ -521,6 +593,17 @@ pub fn dav_save(cfg: &DavConfig, state: &AppState) -> Result<(), String> {
                 Err(e) => { last_err = format!("{} — {}", cfg.file_url2(), e); }
             },
             Err(e) => last_err = format!("{} — {}", cfg.url2, e),
+        }
+    }
+
+    if cfg.has_dropbox() {
+        let api = dropbox::Api::default();
+        let saved = dropbox::upload(&api, &client, &cfg.dropbox_token, "oxyshop.json", &body)
+            .and_then(|()| {
+                dropbox::upload(&api, &client, &cfg.dropbox_token, marker_filename(), &marker_body(ts))
+            });
+        if let Err(e) = saved {
+            last_err = format!("Dropbox — {e}");
         }
     }
 

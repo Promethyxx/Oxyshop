@@ -3,7 +3,7 @@
 
 use crate::data::{self, AppState};
 use crate::expiry;
-use crate::storage::{dav_save, save_local, DavConfig};
+use crate::storage::{save_local, sync_save, DavConfig};
 use crate::{CatGroup, CatRow, CourseCat, CourseItem, ExpiryLotRow, MealSlot, StockItem};
 use slint::{Color, ModelRc, SharedString, VecModel};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -23,7 +23,7 @@ impl App {
     pub fn sync_state_int(&self) -> i32 {
         if self.dav_ok {
             1
-        } else if self.config.is_complete() || self.config.has_dav2() {
+        } else if self.config.sync_configured() {
             2
         } else {
             0
@@ -31,9 +31,11 @@ impl App {
     }
 
     pub fn sync_label(&self) -> SharedString {
-        if self.dav_ok {
+        if self.dav_ok && !self.config.has_webdav() {
+            "☁️ Dropbox".into()
+        } else if self.dav_ok {
             "☁️ WebDAV".into()
-        } else if self.config.is_complete() || self.config.has_dav2() {
+        } else if self.config.sync_configured() {
             format!("⚠️ {}", t!("disconnected")).into()
         } else {
             "💾 Local".into()
@@ -42,8 +44,8 @@ impl App {
 
     fn save_bg(state: AppState, cfg: DavConfig) {
         std::thread::spawn(move || {
-            if let Err(e) = dav_save(&cfg, &state) {
-                eprintln!("Sauvegarde WebDAV échouée : {e}");
+            if let Err(e) = sync_save(&cfg, &state) {
+                eprintln!("Synchronisation échouée : {e}");
             }
         });
     }
@@ -54,7 +56,7 @@ impl App {
         if let Err(e) = save_local(&self.config, &self.state) {
             eprintln!("Sauvegarde locale échouée : {e}");
         }
-        if self.config.is_complete() || self.config.has_dav2() {
+        if self.config.sync_configured() {
             Self::save_bg(self.state.clone(), self.config.clone());
         }
     }

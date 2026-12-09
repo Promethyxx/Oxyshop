@@ -6,6 +6,7 @@ mod camera;
 mod callbacks_categories;
 mod callbacks_config;
 mod callbacks_data;
+mod callbacks_dropbox;
 mod callbacks_expiry;
 mod callbacks_nextcloud;
 mod callbacks_wishlist;
@@ -13,6 +14,7 @@ mod categories;
 mod data;
 #[cfg(target_os = "android")]
 mod dates;
+mod dropbox;
 mod expiry;
 mod language;
 mod nextcloud;
@@ -40,7 +42,7 @@ mod wishlist;
 use data::AppState;
 use state::{lock_app, make_cat_rows, make_categories, make_course_cats, make_dated, make_meals, make_wishes, App};
 use std::sync::{Arc, Mutex};
-use storage::{dav_load, load_config, load_local};
+use storage::{load_config, load_local, sync_load};
 
 slint::include_modules!();
 rust_i18n::i18n!("locales", fallback = "en");
@@ -82,8 +84,8 @@ fn main() {
 fn run() {
     let config = load_config();
 
-    let (mut state, dav_ok) = if config.is_complete() || config.has_dav2() {
-        match dav_load(&config) {
+    let (mut state, dav_ok) = if config.sync_configured() {
+        match sync_load(&config) {
             Ok(s) => (s, true),
             Err(_) => (load_local(&config).unwrap_or_else(AppState::with_defaults), false),
         }
@@ -137,6 +139,12 @@ fn run() {
     callbacks_categories::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
     callbacks_wishlist::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
     callbacks_nextcloud::setup(
+        &ui,
+        &app_state,
+        &[&refresh_stock, &refresh_courses, &refresh_meals, &refresh_sync],
+        &toast,
+    );
+    callbacks_dropbox::setup(
         &ui,
         &app_state,
         &[&refresh_stock, &refresh_courses, &refresh_meals, &refresh_sync],
