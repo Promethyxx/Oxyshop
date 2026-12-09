@@ -8,7 +8,7 @@
 - **Languages:** English · French · German · Spanish · Italian · Dutch · Portuguese · Turkish · Russian · Ukrainian · Polish · Chinese (Simplified) · Japanese · Korean · Hindi
 
 ---
-Build: [BUILD.md](BUILD.md)
+Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.md](PRIVACY.md)
 ---
 ## Quick Start
 
@@ -24,14 +24,16 @@ Build: [BUILD.md](BUILD.md)
 This project is licensed under the GNU General Public License v3.0 — see [LICENSE.MD](LICENSE.MD) for details.
 
 ---
+# Roadmap
+
 ## 🟢 IN PROGRESS
-feat: 
-- Add drive (onedrive), Icloud, mega, pcloud, proton drive
-- Add support for Open Food Facts barcodes
+### feat:
+- Native cloud storage integrations: OneDrive, iCloud, MEGA, pCloud, Proton Drive
+- Support for Open Food Facts barcodes
 ## 🟡 NEXT
 - MS Store release
 - WinGet release
 ## 🔵 LATER
-- ci:  
-  - Automate WinGet, MS Store updates through CI
+### ci:
+- Automate WinGet, MS Store updates through CI
 ---
