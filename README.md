@@ -25,11 +25,11 @@ This project is licensed under the GNU General Public License v3.0 — see Licen
 
 ---
 ## 🟢 IN PROGRESS
-- MS Store release
 feat: 
 - Add drive (onedrive), Icloud, mega, pcloud, proton drive
 - Add support for Open Food Fact barcodes
 ## 🟡 NEXT
+- MS Store release
 - WinGet release
 ## 🔵 LATER
 - ci:  
