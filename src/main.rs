@@ -6,7 +6,7 @@ mod camera;
 mod callbacks_categories;
 mod callbacks_config;
 mod callbacks_data;
-mod callbacks_dropbox;
+mod callbacks_cloud;
 mod callbacks_expiry;
 mod callbacks_nextcloud;
 mod callbacks_wishlist;
@@ -15,9 +15,11 @@ mod data;
 #[cfg(target_os = "android")]
 mod dates;
 mod dropbox;
+mod google;
 mod expiry;
 mod language;
 mod nextcloud;
+mod oauth;
 #[cfg(target_os = "android")]
 mod notify;
 #[cfg(target_os = "windows")]
@@ -144,7 +146,7 @@ fn run() {
         &[&refresh_stock, &refresh_courses, &refresh_meals, &refresh_sync],
         &toast,
     );
-    callbacks_dropbox::setup(
+    callbacks_cloud::setup(
         &ui,
         &app_state,
         &[&refresh_stock, &refresh_courses, &refresh_meals, &refresh_sync],

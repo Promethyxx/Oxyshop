@@ -31,7 +31,9 @@ impl App {
     }
 
     pub fn sync_label(&self) -> SharedString {
-        if self.dav_ok && !self.config.has_webdav() {
+        if self.dav_ok && !self.config.has_webdav() && !self.config.has_dropbox() {
+            "☁️ Google Drive".into()
+        } else if self.dav_ok && !self.config.has_webdav() {
             "☁️ Dropbox".into()
         } else if self.dav_ok {
             "☁️ WebDAV".into()

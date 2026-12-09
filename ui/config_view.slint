@@ -2,7 +2,7 @@ import { Palette } from "palette.slint";
 import { ActionBtn, IconBtn, ToleranceInput } from "components.slint";
 import { CategoryCard, CatRow } from "category_modals.slint";
 import { NextcloudCard } from "nextcloud_card.slint";
-import { DropboxCard } from "dropbox_card.slint";
+import { CloudCard } from "cloud_card.slint";
 import { ProviderPicker } from "provider_picker.slint";
 import { ScrollRail } from "scroll_rail.slint";
 import { LanguageCard } from "language_card.slint";
@@ -103,6 +103,10 @@ export component ConfigView inherits Rectangle {
     in property <bool>       dbx-waiting;
     callback dbx-connect;
     callback dbx-disconnect;
+    in property <bool>       gdrive-connected;
+    in property <bool>       gdrive-waiting;
+    callback gdrive-connect;
+    callback gdrive-disconnect;
 
     in-out property <bool>   auto-remove:      false;
     callback set-auto-remove(bool);
@@ -144,7 +148,7 @@ export component ConfigView inherits Rectangle {
                 }
 
                 ProviderPicker {
-                    names: ["Nextcloud", "Dropbox", "WebDAV"];
+                    names: ["Nextcloud", "Dropbox", "Google Drive", "WebDAV"];
                     current <=> root.provider;
                 }
 
@@ -155,15 +159,26 @@ export component ConfigView inherits Rectangle {
                     connect => { root.nc-connect(); }
                 }
 
-                if root.provider == 1 : DropboxCard {
+                if root.provider == 1 : CloudCard {
+                    title: "DROPBOX";
+                    folder: "Dropbox/Apps/Oxyshop";
                     connected: root.dbx-connected;
                     waiting: root.dbx-waiting;
                     connect => { root.dbx-connect(); }
                     disconnect => { root.dbx-disconnect(); }
                 }
 
+                if root.provider == 2 : CloudCard {
+                    title: "GOOGLE DRIVE";
+                    folder: "Google Drive (app data)";
+                    connected: root.gdrive-connected;
+                    waiting: root.gdrive-waiting;
+                    connect => { root.gdrive-connect(); }
+                    disconnect => { root.gdrive-disconnect(); }
+                }
+
                 // ── WebDAV primaire ───────────────────────────────────────────
-                if root.provider == 2 : Rectangle {
+                if root.provider == 3 : Rectangle {
                     max-width: 10000px;
                     border-radius: 12px;
                     border-width: 1px;
@@ -271,8 +286,8 @@ export component ConfigView inherits Rectangle {
                     border-width: 1px;
                     border-color: Palette.card-border;
                     background: Palette.card;
-                    visible: root.provider == 2;
-                    height: root.provider == 2 ? self.preferred-height : 0px;
+                    visible: root.provider == 3;
+                    height: root.provider == 3 ? self.preferred-height : 0px;
 
                     VerticalLayout {
                         padding: 14px; spacing: 8px;
@@ -310,7 +325,7 @@ export component ConfigView inherits Rectangle {
                     }
                 }
 
-                if root.provider == 2 : HorizontalLayout {
+                if root.provider == 3 : HorizontalLayout {
                     alignment: start;
                     ActionBtn { label: "＋ WebDAV"; primary: false; small: true; width: 130px; clicked => { root.extra-add(); } }
                 }

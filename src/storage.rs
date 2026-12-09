@@ -1,5 +1,5 @@
 use crate::data::AppState;
-use crate::dropbox;
+use crate::{dropbox, google};
 use crate::secrets::Vault;
 use std::path::{Path, PathBuf};
 use url::Url;
@@ -206,6 +206,8 @@ pub struct DavConfig {
     pub language: String,
     #[serde(default)]
     pub dropbox_token: String,
+    #[serde(default)]
+    pub google_token: String,
 }
 
 impl Default for DavConfig {
@@ -232,6 +234,7 @@ impl Default for DavConfig {
             auto_remove_expired: false,
             language: String::new(),
             dropbox_token: String::new(),
+            google_token: String::new(),
         }
     }
 }
@@ -269,12 +272,16 @@ impl DavConfig {
         !self.dropbox_token.is_empty()
     }
 
+    pub fn has_google(&self) -> bool {
+        !self.google_token.is_empty()
+    }
+
     pub fn has_webdav(&self) -> bool {
         self.is_complete() || self.extra.iter().any(DavAccount::is_complete)
     }
 
     pub fn sync_configured(&self) -> bool {
-        self.has_webdav() || self.has_dropbox()
+        self.has_webdav() || self.has_dropbox() || self.has_google()
     }
 
     pub fn data_dir_display(&self) -> String {
@@ -307,6 +314,7 @@ pub fn load_config() -> DavConfig {
     let vault = Vault::system();
     let mut clear_text = vault.open(&account_name("webdav"), &mut cfg.pass);
     clear_text |= vault.open(&account_name("dropbox"), &mut cfg.dropbox_token);
+    clear_text |= vault.open(&account_name("google"), &mut cfg.google_token);
 
     if !cfg.url2.is_empty() {
         vault.open(&extra_account(0), &mut cfg.pass2);
@@ -344,6 +352,7 @@ pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
     let vault = Vault::system();
     vault.seal(&account_name("webdav"), &mut stored.pass);
     vault.seal(&account_name("dropbox"), &mut stored.dropbox_token);
+    vault.seal(&account_name("google"), &mut stored.google_token);
     for (i, account) in stored.extra.iter_mut().enumerate() {
         vault.seal(&extra_account(i), &mut account.pass);
     }
@@ -518,6 +527,7 @@ fn write_marker(client: &reqwest::blocking::Client, url: &str, user: &str, pass:
 enum Source {
     Dav { file: String, marker: String, user: String, pass: String },
     Dropbox(String),
+    Google(String),
 }
 
 fn sources(cfg: &DavConfig) -> Vec<Source> {
@@ -534,6 +544,9 @@ fn sources(cfg: &DavConfig) -> Vec<Source> {
     if cfg.has_dropbox() {
         sources.push(Source::Dropbox(cfg.dropbox_token.clone()));
     }
+    if cfg.has_google() {
+        sources.push(Source::Google(cfg.google_token.clone()));
+    }
     sources
 }
 
@@ -541,6 +554,10 @@ fn source_ts(client: &reqwest::blocking::Client, source: &Source) -> u64 {
     match source {
         Source::Dav { marker, user, pass, .. } => read_marker(client, marker, user, pass),
         Source::Dropbox(token) => dropbox::download(&dropbox::Api::default(), client, token, marker_filename())
+            .ok()
+            .flatten()
+            .map_or(0, |text| marker_ts(&text)),
+        Source::Google(token) => google::download(&google::Api::default(), client, token, marker_filename())
             .ok()
             .flatten()
             .map_or(0, |text| marker_ts(&text)),
@@ -558,6 +575,7 @@ fn source_load(client: &reqwest::blocking::Client, source: &Source) -> Result<Ap
             resp.json::<AppState>().map_err(|e| format!("{} — {}", file, e))
         }
         Source::Dropbox(token) => dropbox_fetch(client, token)?.ok_or_else(|| t!("no_source").into_owned()),
+        Source::Google(token) => google_fetch(client, token)?.ok_or_else(|| t!("no_source").into_owned()),
     }
 }
 
@@ -565,6 +583,12 @@ pub fn dropbox_fetch(client: &reqwest::blocking::Client, token: &str) -> Result<
     dropbox::download(&dropbox::Api::default(), client, token, "oxyshop.json")
         .and_then(|text| text.map(|t| serde_json::from_str(&t).map_err(|e| e.to_string())).transpose())
         .map_err(|e| format!("Dropbox — {e}"))
+}
+
+pub fn google_fetch(client: &reqwest::blocking::Client, token: &str) -> Result<Option<AppState>, String> {
+    google::download(&google::Api::default(), client, token, "oxyshop.json")
+        .and_then(|text| text.map(|t| serde_json::from_str(&t).map_err(|e| e.to_string())).transpose())
+        .map_err(|e| format!("Google Drive — {e}"))
 }
 
 pub fn sync_load(cfg: &DavConfig) -> Result<AppState, String> {
@@ -613,6 +637,17 @@ pub fn sync_save(cfg: &DavConfig, state: &AppState) -> Result<(), String> {
             });
         if let Err(e) = saved {
             last_err = format!("Dropbox — {e}");
+        }
+    }
+
+    if cfg.has_google() {
+        let api = google::Api::default();
+        let saved = google::upload(&api, &client, &cfg.google_token, "oxyshop.json", &body)
+            .and_then(|()| {
+                google::upload(&api, &client, &cfg.google_token, marker_filename(), &marker_body(ts))
+            });
+        if let Err(e) = saved {
+            last_err = format!("Google Drive — {e}");
         }
     }
 

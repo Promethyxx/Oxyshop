@@ -151,11 +151,12 @@ pub fn setup(
                 let mut st = lock_app(&app);
                 let language = std::mem::take(&mut st.config.language);
                 let dropbox_token = std::mem::take(&mut st.config.dropbox_token);
-                st.config = DavConfig { language, dropbox_token, ..DavConfig::default() };
+                let google_token = std::mem::take(&mut st.config.google_token);
+                st.config = DavConfig { language, dropbox_token, google_token, ..DavConfig::default() };
                 if let Err(e) = save_cfg(&st.config) {
                     eprintln!("Écriture config échouée : {e}");
                 }
-                st.dav_ok = st.dav_ok && st.config.has_dropbox();
+                st.dav_ok = st.dav_ok && (st.config.has_dropbox() || st.config.has_google());
                 #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::settings_changed(&st);
             }

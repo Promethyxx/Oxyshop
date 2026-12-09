@@ -1,7 +1,9 @@
 import { Palette } from "palette.slint";
 import { ActionBtn } from "components.slint";
 
-export component DropboxCard inherits Rectangle {
+export component CloudCard inherits Rectangle {
+    in property <string> title;
+    in property <string> folder;
     in property <bool> connected;
     in property <bool> waiting;
     callback connect;
@@ -17,13 +19,13 @@ export component DropboxCard inherits Rectangle {
         padding: 14px; spacing: 8px;
 
         Text {
-            text: "☁️  DROPBOX";
+            text: "☁️  " + root.title;
             font-size: Palette.fs-xs + 0.5px; font-weight: 600;
             color: root.connected ? Palette.gold : Palette.text3; letter-spacing: 1px;
         }
 
         if root.connected : Text {
-            text: "✅  Dropbox/Apps/Oxyshop";
+            text: "✅  " + root.folder;
             font-size: Palette.fs-md - 0.5px; color: Palette.text2; wrap: word-wrap;
         }
 

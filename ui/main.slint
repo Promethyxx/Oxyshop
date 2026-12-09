@@ -176,6 +176,10 @@ export component AppWindow inherits Window {
     in property <bool>       dbx-waiting;
     callback dbx-connect;
     callback dbx-disconnect;
+    in property <bool>       gdrive-connected;
+    in property <bool>       gdrive-waiting;
+    callback gdrive-connect;
+    callback gdrive-disconnect;
 
     // ── Config DAV1 ────────────────────────────────────────────────────────
     in-out property <string> cfg-url;
@@ -351,6 +355,10 @@ export component AppWindow inherits Window {
                 dbx-waiting:         root.dbx-waiting;
                 dbx-connect          => { root.dbx-connect(); }
                 dbx-disconnect       => { root.dbx-disconnect(); }
+                gdrive-connected:    root.gdrive-connected;
+                gdrive-waiting:      root.gdrive-waiting;
+                gdrive-connect       => { root.gdrive-connect(); }
+                gdrive-disconnect    => { root.gdrive-disconnect(); }
                 language-names:      root.language-names;
                 language-index:      root.language-index;
                 set-language(i)      => { root.set-language(i); }
