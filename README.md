@@ -1,5 +1,5 @@
 ![Oxyshop Logo](assets/Oxyshop_dark.png)
-[![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE.txt)
+[![License](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE.MD)
 [![Rust](https://img.shields.io/badge/rust-2024%20edition-orange.svg)](https://www.rust-lang.org/)
 # Oxyshop
 ## Rust portable GUI inventory management app with specific purpose on food shopping
@@ -8,7 +8,7 @@
 - **Languages:** English · French · German · Spanish · Italian · Dutch · Portuguese · Turkish · Russian · Ukrainian · Polish · Chinese (Simplified) · Japanese · Korean · Hindi
 
 ---
-Build: https://github.com/Promethyxx/Oxyshop/blob/main/BUILD.md
+Build: [BUILD.md](BUILD.md)
 ---
 ## Quick Start
 
@@ -21,13 +21,13 @@ Build: https://github.com/Promethyxx/Oxyshop/blob/main/BUILD.md
 ---
 ## License
 
-This project is licensed under the GNU General Public License v3.0 — see Licenses.md for details.
+This project is licensed under the GNU General Public License v3.0 — see [LICENSE.MD](LICENSE.MD) for details.
 
 ---
 ## 🟢 IN PROGRESS
 feat: 
 - Add drive (onedrive), Icloud, mega, pcloud, proton drive
-- Add support for Open Food Fact barcodes
+- Add support for Open Food Facts barcodes
 ## 🟡 NEXT
 - MS Store release
 - WinGet release

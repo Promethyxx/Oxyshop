@@ -1,8 +1,10 @@
-## Building from source
-### Android
+# Building from source
+
+## Android
 Requires the Android SDK and NDK, a JDK (`JAVA_HOME`) and cargo-apk2.
-* cargo install cargo-apk2
+* cargo install cargo-apk2 --locked
 * Set `CARGO_APK_RELEASE_KEYSTORE` and `CARGO_APK_RELEASE_KEYSTORE_PASSWORD`
 * cargo apk2 build --release --lib
-### Linux64, Windows
-* cargo build"
+
+## Linux x64, Windows x64
+* cargo build
