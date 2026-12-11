@@ -291,7 +291,7 @@ jobs:
         printf '\n[package.metadata.android.signing.release]\npath = "%s/keystore.jks"\n' "$GITHUB_WORKSPACE" >> Cargo.toml
         printf 'keystore_password = "%s"\n' "$STORE_PASSWORD" >> Cargo.toml
     - name: Install cargo-apk2
-      run: cargo install cargo-apk2 --locked
+      run: cargo install --git https://github.com/Promethyxx/cargo-apk2 --rev 9d14b546c57c74bd95be7ac8323685ffe231529e cargo-apk2 --locked
     - name: Build APK
       run: cargo apk2 build --release --lib
       env:
