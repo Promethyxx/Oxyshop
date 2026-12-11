@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_expiry_label">Verloopt binnenkort</string>
+    <string name="widget_expiry_description">Producten die binnen de meldingstermijn verlopen</string>
+    <string name="widget_expiry_title">VERLOOPT BINNENKORT</string>
+    <string name="widget_expiry_empty">Niets verloopt binnenkort</string>
+    <string name="widget_shopping_label">Boodschappen</string>
+    <string name="widget_shopping_description">Artikelen onder de doelhoeveelheid</string>
+    <string name="widget_shopping_title">BOODSCHAPPEN</string>
+    <string name="widget_shopping_empty">Niets te kopen</string>
+</resources>

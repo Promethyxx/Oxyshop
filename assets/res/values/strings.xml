@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_expiry_label">Expiry</string>
+    <string name="widget_expiry_description">Items expiring within the notification delay</string>
+    <string name="widget_expiry_title">EXPIRY</string>
+    <string name="widget_expiry_empty">Nothing expiring soon</string>
+    <string name="widget_shopping_label">Shopping</string>
+    <string name="widget_shopping_description">Items below their target quantity</string>
+    <string name="widget_shopping_title">SHOPPING</string>
+    <string name="widget_shopping_empty">Nothing to buy</string>
+</resources>

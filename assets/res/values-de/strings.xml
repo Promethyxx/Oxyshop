@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_expiry_label">Bald ablaufend</string>
+    <string name="widget_expiry_description">Produkte, die innerhalb der Benachrichtigungsfrist ablaufen</string>
+    <string name="widget_expiry_title">BALD ABLAUFEND</string>
+    <string name="widget_expiry_empty">Nichts läuft bald ab</string>
+    <string name="widget_shopping_label">Einkauf</string>
+    <string name="widget_shopping_description">Artikel unter der Zielmenge</string>
+    <string name="widget_shopping_title">EINKAUF</string>
+    <string name="widget_shopping_empty">Nichts zu kaufen</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_expiry_label">即将过期</string>
+    <string name="widget_expiry_description">在提醒期限内过期的物品</string>
+    <string name="widget_expiry_title">即将过期</string>
+    <string name="widget_expiry_empty">近期没有过期物品</string>
+    <string name="widget_shopping_label">购物</string>
+    <string name="widget_shopping_description">低于目标数量的物品</string>
+    <string name="widget_shopping_title">购物</string>
+    <string name="widget_shopping_empty">没有要买的</string>
+</resources>

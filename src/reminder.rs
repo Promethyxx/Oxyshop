@@ -17,6 +17,13 @@ pub struct Entry {
 }
 
 #[derive(Serialize, Deserialize)]
+pub struct Course {
+    pub name: String,
+    pub need: i32,
+    pub color: String,
+}
+
+#[derive(Serialize, Deserialize)]
 pub struct Snapshot {
     pub enabled: bool,
     pub days: i32,
@@ -24,6 +31,8 @@ pub struct Snapshot {
     #[serde(default)]
     pub lang: String,
     pub entries: Vec<Entry>,
+    #[serde(default)]
+    pub courses: Vec<Course>,
 }
 
 pub struct Message {
@@ -47,7 +56,18 @@ impl Snapshot {
                 Some(Entry { name: e.name.clone(), date: to_iso(date) })
             })
             .collect();
-        Self { enabled, days, hour, lang: lang.to_string(), entries }
+        let courses = state
+            .categories
+            .iter()
+            .flat_map(|cat| {
+                state
+                    .stock
+                    .iter()
+                    .filter(move |i| i.cat == cat.name && i.obj > 0 && i.qty < i.obj)
+                    .map(move |i| Course { name: i.name.clone(), need: i.obj - i.qty, color: cat.color.clone() })
+            })
+            .collect();
+        Self { enabled, days, hour, lang: lang.to_string(), entries, courses }
     }
 
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
@@ -67,17 +87,22 @@ impl Snapshot {
         })
     }
 
-    pub fn message(&self, today: Date) -> Option<Message> {
+    pub fn due(&self, today: Date) -> Vec<(i64, &str)> {
         let mut due: Vec<(i64, &str)> = self
             .entries
             .iter()
             .filter_map(|e| Some((days_until(from_iso(&e.date)?, today), e.name.as_str())))
             .filter(|(d, _)| *d <= i64::from(self.days))
             .collect();
+        due.sort();
+        due
+    }
+
+    pub fn message(&self, today: Date) -> Option<Message> {
+        let due = self.due(today);
         if due.is_empty() {
             return None;
         }
-        due.sort();
         let title = match due.len() {
             1 => t!("check_one", locale = &self.lang),
             n => t!("check_many", locale = &self.lang, count = n),

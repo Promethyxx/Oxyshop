@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_expiry_label">Yakında dolacak</string>
+    <string name="widget_expiry_description">Bildirim süresi içinde dolacak ürünler</string>
+    <string name="widget_expiry_title">YAKINDA DOLACAK</string>
+    <string name="widget_expiry_empty">Yakında dolan bir şey yok</string>
+    <string name="widget_shopping_label">Alışveriş</string>
+    <string name="widget_shopping_description">Hedef miktarın altındaki ürünler</string>
+    <string name="widget_shopping_title">ALIŞVERİŞ</string>
+    <string name="widget_shopping_empty">Alınacak bir şey yok</string>
+</resources>

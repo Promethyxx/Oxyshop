@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_expiry_label">In scadenza</string>
+    <string name="widget_expiry_description">Prodotti in scadenza entro il preavviso</string>
+    <string name="widget_expiry_title">IN SCADENZA</string>
+    <string name="widget_expiry_empty">Niente in scadenza</string>
+    <string name="widget_shopping_label">Spesa</string>
+    <string name="widget_shopping_description">Articoli sotto la quantità obiettivo</string>
+    <string name="widget_shopping_title">SPESA</string>
+    <string name="widget_shopping_empty">Niente da comprare</string>
+</resources>

@@ -32,6 +32,7 @@ Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.md](PRIVACY.md)
 
 - Stock by category, with counters for items in stock, low and missing, and a target quantity per item
 - Expiry dates with reminders, and expiry date reading with the camera (Android)
+- Resizable home-screen widgets for expiring items and the shopping list (Android)
 - Shopping list: checking an item as purchased adds it to your stock
 - Wishlist and meals menu
 - Local JSON storage, with optional synchronization through WebDAV, Nextcloud, Dropbox or Google Drive

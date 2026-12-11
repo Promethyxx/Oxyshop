@@ -1,6 +1,6 @@
 # Building from source
 
-## Android
+## Android (arm64, Android 12+)
 Requires the Android SDK and NDK, a JDK (`JAVA_HOME`) and cargo-apk2.
 * cargo install cargo-apk2 --locked
 * Set `CARGO_APK_OXYSHOP_KEYSTORE` and `CARGO_APK_OXYSHOP_KEYSTORE_PASSWORD`

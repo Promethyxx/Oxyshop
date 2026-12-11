@@ -28,6 +28,7 @@ pub fn write_snapshot(app: &App) {
     if let Err(e) = snapshot.save(&android_data_dir()) {
         eprintln!("notify snapshot: {e}");
     }
+    crate::widget::refresh();
 }
 
 pub fn apply(app: &App) {

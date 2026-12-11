@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_expiry_label">곧 만료</string>
+    <string name="widget_expiry_description">알림 기간 내 만료되는 항목</string>
+    <string name="widget_expiry_title">곧 만료</string>
+    <string name="widget_expiry_empty">곧 만료되는 항목 없음</string>
+    <string name="widget_shopping_label">장보기</string>
+    <string name="widget_shopping_description">목표 수량보다 적은 항목</string>
+    <string name="widget_shopping_title">장보기</string>
+    <string name="widget_shopping_empty">살 것 없음</string>
+</resources>

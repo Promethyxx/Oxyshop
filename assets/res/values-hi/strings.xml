@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_expiry_label">जल्द समाप्त</string>
+    <string name="widget_expiry_description">सूचना अवधि में समाप्त होने वाली चीज़ें</string>
+    <string name="widget_expiry_title">जल्द समाप्त</string>
+    <string name="widget_expiry_empty">जल्द कुछ समाप्त नहीं</string>
+    <string name="widget_shopping_label">खरीदारी</string>
+    <string name="widget_shopping_description">लक्ष्य मात्रा से कम चीज़ें</string>
+    <string name="widget_shopping_title">खरीदारी</string>
+    <string name="widget_shopping_empty">खरीदने को कुछ नहीं</string>
+</resources>

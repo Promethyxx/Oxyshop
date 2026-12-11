@@ -1,6 +1,6 @@
 [package]
 name = "Oxyshop"
-version = "2.1.0"
+version = "2.2.0"
 edition = "2024"
 license = "GPL-3.0-or-later"
 
@@ -108,6 +108,30 @@ name = "android.app.lib_name"
 [[package.metadata.android.application.activity.intent_filter]]
 actions    = ["android.intent.action.MAIN"]
 categories = ["android.intent.category.LAUNCHER"]
+
+[[package.metadata.android.application.receiver]]
+name     = "io.github.promethyxx.oxyshop.ExpiryWidget"
+label    = "@string/widget_expiry_label"
+exported = true
+
+[[package.metadata.android.application.receiver.intent_filter]]
+actions = ["android.appwidget.action.APPWIDGET_UPDATE"]
+
+[[package.metadata.android.application.receiver.meta_data]]
+name     = "android.appwidget.provider"
+resource = "@xml/widget_expiry_info"
+
+[[package.metadata.android.application.receiver]]
+name     = "io.github.promethyxx.oxyshop.ShoppingWidget"
+label    = "@string/widget_shopping_label"
+exported = true
+
+[[package.metadata.android.application.receiver.intent_filter]]
+actions = ["android.appwidget.action.APPWIDGET_UPDATE"]
+
+[[package.metadata.android.application.receiver.meta_data]]
+name     = "android.appwidget.provider"
+resource = "@xml/widget_shopping_info"
 
 [[package.metadata.android.application.service]]
 name       = "io.github.promethyxx.oxyshop.NotifyJob"

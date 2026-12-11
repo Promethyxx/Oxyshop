@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_expiry_label">A expirar</string>
+    <string name="widget_expiry_description">Produtos que expiram dentro do prazo de aviso</string>
+    <string name="widget_expiry_title">A EXPIRAR</string>
+    <string name="widget_expiry_empty">Nada a expirar</string>
+    <string name="widget_shopping_label">Compras</string>
+    <string name="widget_shopping_description">Artigos abaixo da quantidade objetivo</string>
+    <string name="widget_shopping_title">COMPRAS</string>
+    <string name="widget_shopping_empty">Nada para comprar</string>
+</resources>

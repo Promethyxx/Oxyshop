@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_expiry_label">Скоро истекает</string>
+    <string name="widget_expiry_description">Продукты, срок которых истекает в пределах напоминания</string>
+    <string name="widget_expiry_title">СКОРО ИСТЕКАЕТ</string>
+    <string name="widget_expiry_empty">Ничего не истекает</string>
+    <string name="widget_shopping_label">Покупки</string>
+    <string name="widget_shopping_description">Товары ниже целевого количества</string>
+    <string name="widget_shopping_title">ПОКУПКИ</string>
+    <string name="widget_shopping_empty">Нечего покупать</string>
+</resources>

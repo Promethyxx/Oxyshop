@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_expiry_label">Wkrótce termin</string>
+    <string name="widget_expiry_description">Produkty tracące ważność w okresie powiadomień</string>
+    <string name="widget_expiry_title">WKRÓTCE TERMIN</string>
+    <string name="widget_expiry_empty">Nic nie traci wkrótce ważności</string>
+    <string name="widget_shopping_label">Zakupy</string>
+    <string name="widget_shopping_description">Produkty poniżej docelowej ilości</string>
+    <string name="widget_shopping_title">ZAKUPY</string>
+    <string name="widget_shopping_empty">Nic do kupienia</string>
+</resources>

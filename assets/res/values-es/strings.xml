@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_expiry_label">Caduca pronto</string>
+    <string name="widget_expiry_description">Productos que caducan dentro del plazo de aviso</string>
+    <string name="widget_expiry_title">CADUCA PRONTO</string>
+    <string name="widget_expiry_empty">Nada caduca pronto</string>
+    <string name="widget_shopping_label">Compras</string>
+    <string name="widget_shopping_description">Artículos por debajo de la cantidad objetivo</string>
+    <string name="widget_shopping_title">COMPRAS</string>
+    <string name="widget_shopping_empty">Nada que comprar</string>
+</resources>

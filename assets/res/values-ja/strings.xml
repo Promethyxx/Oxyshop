@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_expiry_label">期限間近</string>
+    <string name="widget_expiry_description">通知期間内に期限が切れる品目</string>
+    <string name="widget_expiry_title">期限間近</string>
+    <string name="widget_expiry_empty">期限間近のものはありません</string>
+    <string name="widget_shopping_label">買い物</string>
+    <string name="widget_shopping_description">目標数を下回る品目</string>
+    <string name="widget_shopping_title">買い物</string>
+    <string name="widget_shopping_empty">買うものはありません</string>
+</resources>

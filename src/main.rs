@@ -34,6 +34,8 @@ mod platform;
 mod reminder;
 #[cfg(target_os = "android")]
 mod scan;
+#[cfg(target_os = "android")]
+mod widget;
 mod secrets;
 mod state;
 mod storage;
