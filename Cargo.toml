@@ -75,7 +75,7 @@ assets        = "assets/models"
 java_sources  = "java"
 
 [package.metadata.android.sdk]
-min_sdk_version    = 28
+min_sdk_version    = 31
 target_sdk_version = 37
 
 [[package.metadata.android.uses_permission]]
@@ -119,3 +119,6 @@ opt-level     = "z"
 lto           = true
 codegen-units = 1
 strip         = true
+
+[profile.oxyshop]
+inherits = "release"
