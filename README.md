@@ -52,11 +52,12 @@ Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.md](PRIVACY.md)
 # Roadmap
 
 ## 🟢 IN PROGRESS
+- MS Store release
 ### feat:
 - Native cloud storage integrations: OneDrive, iCloud, MEGA, pCloud, Proton Drive
 - Support for Open Food Facts barcodes
 ## 🟡 NEXT
-- MS Store release
+
 - WinGet release
 ## 🔵 LATER
 ### ci:
