@@ -3,6 +3,7 @@
 ### ⚙️ Miscellaneous Tasks
 
 - Install cargo-apk2 from crates.io
+- *(release)* 2.2.1
 ## [2.2.0] - 2026-12-11
 
 ### 🚀 Features
