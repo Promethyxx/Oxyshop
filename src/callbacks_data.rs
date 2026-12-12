@@ -296,7 +296,10 @@ fn setup_modals(
             if name.trim().is_empty() {
                 return;
             }
-            let cat = ui.get_item_modal_cat().to_string();
+            let mut cat = ui.get_item_modal_cat().to_string();
+            if cat.is_empty() {
+                cat = crate::categories::FALLBACK_CATEGORY.to_string();
+            }
             let qty: i32 = ui.get_item_modal_qty_str().parse().unwrap_or(0).max(0);
             let obj: i32 = ui.get_item_modal_obj_str().parse().unwrap_or(0).max(0);
             let is_edit = ui.get_item_modal_is_edit();
@@ -318,6 +321,7 @@ fn setup_modals(
                 st.state.stock.push(data::StockItem { name: name.clone(), cat: cat.clone(), qty, obj, tolerance });
                 toast(&format!("✓ {}", t!("added", name = name)));
             }
+            st.state.categories_migrate();
             st.save();
             drop(st);
             ui.set_item_modal_active(false);

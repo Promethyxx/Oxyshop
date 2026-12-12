@@ -11,6 +11,7 @@ export struct CourseItem {
 
 export struct CourseCat {
     name: string,
+    label: string,
     icon: string,
     color: color,
     items: [CourseItem],
@@ -87,7 +88,7 @@ export component CoursesView inherits Rectangle {
 
                     // Cat label
                     Text {
-                        text: grp.icon + " " + grp.name;
+                        text: grp.icon + " " + grp.label;
                         font-size: Palette.fs-md - 0.5px; font-weight: 600;
                         color: grp.color;
                         letter-spacing: 0.8px;

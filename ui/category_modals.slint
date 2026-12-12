@@ -3,6 +3,7 @@ import { ActionBtn } from "components.slint";
 
 export struct CatRow {
     name: string,
+    label: string,
     icon: string,
     color: color,
     count: int,
@@ -49,7 +50,7 @@ export component CategoryPicker inherits Rectangle {
             x: Math.mod(i, root.columns) * root.cell;
             y: floor(i / root.columns) * 40px;
             width: root.cell - 6px;
-            label: cat.icon + " " + cat.name;
+            label: cat.icon + " " + cat.label;
             selected: cat.name == root.selected;
             clicked => { root.picked(cat.name); }
         }
@@ -87,7 +88,7 @@ export component CategoryCard inherits Rectangle {
                 padding-left: 10px; padding-right: 10px; spacing: 8px;
                 Text { text: cat.icon; font-size: 17px; vertical-alignment: center; }
                 Text {
-                    text: cat.name;
+                    text: cat.label;
                     font-size: Palette.fs; color: cat.color;
                     vertical-alignment: center; horizontal-stretch: 1;
                     overflow: elide;
@@ -218,7 +219,7 @@ export component CategoryModal inherits Rectangle {
                         }
                     }
 
-                    if root.is-edit && root.categories.length > 1 : ActionBtn {
+                    if root.is-edit : ActionBtn {
                         label: @tr("🗑️ Delete category");
                         clicked => { root.deleting = true; }
                     }
@@ -233,16 +234,16 @@ export component CategoryModal inherits Rectangle {
                 if root.deleting : VerticalLayout {
                     spacing: 12px;
 
-                    if root.count > 0 : Text {
+                    if root.count > 0 && root.destinations.length > 0 : Text {
                         text: @tr("Products in this category: {}. Move them to:", root.count);
                         font-size: Palette.fs-md; color: Palette.text2; wrap: word-wrap;
                     }
-                    if root.count > 0 : CategoryPicker {
+                    if root.count > 0 && root.destinations.length > 0 : CategoryPicker {
                         categories: root.destinations;
                         selected: root.move-to;
                         picked(name) => { root.move-to = name; }
                     }
-                    if root.count > 0 : ActionBtn {
+                    if root.count > 0 && root.destinations.length > 0 : ActionBtn {
                         label: @tr("Move and delete category");
                         primary: root.move-to != "";
                         opacity: root.move-to != "" ? 1 : 0.4;

@@ -117,7 +117,7 @@ pub fn setup(
                         Ok(()) => {
                             lock_app(&app2).dav_ok = true;
                             rsync2();
-                            ui.set_toast_msg("✅ Connexion OK !".into());
+                            ui.set_toast_msg(format!("✅ {}", t!("connection_ok")).into());
                             ui.set_toast_show(true);
                             let ui_w = ui_weak2.clone();
                             slint::Timer::single_shot(std::time::Duration::from_millis(2000), move || {

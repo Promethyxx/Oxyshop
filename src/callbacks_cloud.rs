@@ -109,9 +109,6 @@ fn apply(kind: Kind, ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected
     let loaded = remote.is_some();
     if let Some(mut remote) = remote {
         backup_local_fn(&st.config, &st.state);
-        if remote.meals.is_empty() {
-            remote.meals = data::default_meals();
-        }
         remote.migrate();
         st.state = remote;
     }

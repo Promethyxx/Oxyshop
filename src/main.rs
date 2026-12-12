@@ -96,9 +96,6 @@ fn run() {
     } else {
         (load_local(&config).unwrap_or_else(AppState::with_defaults), false)
     };
-    if state.meals.is_empty() {
-        state.meals = data::default_meals();
-    }
     state.migrate();
 
     let app_state = Arc::new(Mutex::new(App {

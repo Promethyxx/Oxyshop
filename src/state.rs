@@ -1,6 +1,7 @@
 //! État applicatif partagé (`App`) et fonctions de conversion des données
 //! métier vers les modèles Slint (make_categories, make_course_cats, ...).
 
+use crate::categories::display_name;
 use crate::data::{self, AppState};
 use crate::expiry;
 use crate::storage::{save_local, sync_save, DavConfig};
@@ -40,7 +41,7 @@ impl App {
         } else if self.config.sync_configured() {
             format!("⚠️ {}", t!("disconnected")).into()
         } else {
-            "💾 Local".into()
+            format!("💾 {}", t!("local_storage")).into()
         }
     }
 
@@ -117,6 +118,7 @@ pub fn make_categories(state: &AppState, search: &str) -> ModelRc<CatGroup> {
 
         groups.push(CatGroup {
             name: cat.name.clone().into(),
+            label: display_name(&cat.name).into(),
             icon: cat.icon.clone().into(),
             color: hex_color(&cat.color),
             items: ModelRc::new(VecModel::from(slint_items)),
@@ -128,7 +130,7 @@ pub fn make_categories(state: &AppState, search: &str) -> ModelRc<CatGroup> {
 }
 
 fn matches_search(item: &data::StockItem, q: &str) -> bool {
-    q.is_empty() || item.name.to_lowercase().contains(q) || item.cat.to_lowercase().contains(q)
+    q.is_empty() || item.name.to_lowercase().contains(q) || display_name(&item.cat).to_lowercase().contains(q)
 }
 
 pub fn make_course_cats(state: &AppState, search: &str) -> (ModelRc<CourseCat>, i32, i32, i32) {
@@ -156,6 +158,7 @@ pub fn make_course_cats(state: &AppState, search: &str) -> (ModelRc<CourseCat>, 
         total += items.len() as i32;
         groups.push(CourseCat {
             name: cat.name.clone().into(),
+            label: display_name(&cat.name).into(),
             icon: cat.icon.clone().into(),
             color: hex_color(&cat.color),
             items: ModelRc::new(VecModel::from(items)),
@@ -176,6 +179,7 @@ pub fn make_cat_rows(state: &AppState) -> ModelRc<CatRow> {
         .iter()
         .map(|c| CatRow {
             name: c.name.clone().into(),
+            label: display_name(&c.name).into(),
             icon: c.icon.clone().into(),
             color: hex_color(&c.color),
             count: state.category_count(&c.name) as i32,
@@ -192,7 +196,7 @@ pub fn make_dated(state: &AppState, search: &str, desc: bool) -> ModelRc<StockIt
     for (gi, item) in state.stock.iter().enumerate() {
         if !q.is_empty()
             && !item.name.to_lowercase().contains(&q)
-            && !item.cat.to_lowercase().contains(&q)
+            && !display_name(&item.cat).to_lowercase().contains(&q)
         {
             continue;
         }

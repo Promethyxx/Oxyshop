@@ -13,6 +13,7 @@ export struct StockItem {
 
 export struct CatGroup {
     name: string,
+    label: string,
     icon: string,
     color: color,
     items: [StockItem],
@@ -179,7 +180,7 @@ export component StockView inherits Rectangle {
                 y: 0px;
                 width: root.chip-width;
                 height: 54px;
-                icon: grp.icon; label: grp.name; badge: grp.missing;
+                icon: grp.icon; label: grp.label; badge: grp.missing;
                 selected: gi == root.eff;
                 show-label: root.chip-wide;
                 clicked => { root.sel = gi; }

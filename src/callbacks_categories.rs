@@ -1,4 +1,4 @@
-use crate::categories::{CATEGORY_COLORS, CATEGORY_ICONS};
+use crate::categories::{CATEGORY_COLORS, CATEGORY_ICONS, display_name};
 use crate::state::{App, hex_color, lock_app, make_cat_rows};
 use crate::{AppWindow, CatRow, RefreshFn, ToastFn};
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
@@ -66,8 +66,8 @@ pub fn setup(
             ui.set_cat_destinations(ModelRc::new(VecModel::from(destinations)));
             ui.set_cat_modal_is_edit(true);
             ui.set_cat_modal_deleting(false);
-            ui.set_cat_modal_original(cat.name.clone().into());
-            ui.set_cat_modal_name(cat.name.into());
+            ui.set_cat_modal_original(display_name(&cat.name).into());
+            ui.set_cat_modal_name(display_name(&cat.name).into());
             ui.set_cat_modal_icon(cat.icon.into());
             ui.set_cat_modal_color(color as i32);
             ui.set_cat_modal_count(count);
@@ -139,7 +139,7 @@ pub fn setup(
             st.save();
             drop(st);
             ui.set_cat_modal_active(false);
-            toast(&format!("🗑️ {}", t!("category_deleted", name = name)));
+            toast(&format!("🗑️ {}", t!("category_deleted", name = display_name(&name))));
             rs();
             rc();
         }

@@ -1,6 +1,23 @@
+use rust_i18n::t;
 use crate::data::{AppState, CAT_ORDER, Category, StockItem, cat_color_hex, cat_icon};
 
 pub const FALLBACK_CATEGORY: &str = "Divers";
+
+/// Built-in categories keep a fixed stored name and are translated on screen.
+pub fn display_name(name: &str) -> String {
+    match name {
+        "Boissons" => t!("cat_drinks"),
+        "Condiments" => t!("cat_condiments"),
+        "Nourriture" => t!("cat_food"),
+        "Snack" => t!("cat_snacks"),
+        "Menage" => t!("cat_cleaning"),
+        "SDB" => t!("cat_bathroom"),
+        "Stock" => t!("cat_stock"),
+        FALLBACK_CATEGORY => t!("cat_other"),
+        _ => name.into(),
+    }
+    .to_string()
+}
 
 pub const CATEGORY_ICONS: &[&str] = &[
     "📁", "📦", "🥤", "🧂", "🍽️", "🍪", "🧹", "🧴", "🥦", "🍎", "🥩", "🐟", "🧀", "🍞", "🧊", "🍷",
@@ -12,10 +29,7 @@ pub const CATEGORY_COLORS: &[&str] = &[
 ];
 
 pub fn default_categories() -> Vec<Category> {
-    CAT_ORDER
-        .iter()
-        .map(|name| default_category(name))
-        .collect()
+    CAT_ORDER.iter().map(|name| default_category(name)).collect()
 }
 
 fn default_category(name: &str) -> Category {
@@ -47,7 +61,7 @@ impl AppState {
         if self.categories.is_empty() {
             self.categories = CAT_ORDER
                 .iter()
-                .filter(|c| self.stock.is_empty() || self.stock.iter().any(|s| s.cat == **c))
+                .filter(|c| self.stock.iter().any(|s| s.cat == **c))
                 .map(|c| default_category(c))
                 .collect();
         }
@@ -68,7 +82,7 @@ impl AppState {
         self.categories
             .iter()
             .filter(|c| Some(c.name.as_str()) != except)
-            .any(|c| c.name.to_lowercase() == wanted)
+            .any(|c| c.name.to_lowercase() == wanted || display_name(&c.name).to_lowercase() == wanted)
     }
 
     pub fn category_add(&mut self, name: &str, icon: &str, color: &str) -> bool {
@@ -85,7 +99,10 @@ impl AppState {
     }
 
     pub fn category_update(&mut self, old: &str, name: &str, icon: &str, color: &str) -> bool {
-        let name = name.trim();
+        let mut name = name.trim();
+        if name == display_name(old) {
+            name = old;
+        }
         if name.is_empty() || self.category_name_taken(name, Some(old)) {
             return false;
         }
@@ -108,7 +125,7 @@ impl AppState {
 
     /// Delete a category. Its products go to `move_to`, or are deleted with it.
     pub fn category_delete(&mut self, name: &str, move_to: Option<&str>) -> bool {
-        if self.categories.len() < 2 || !self.categories.iter().any(|c| c.name == name) {
+        if !self.categories.iter().any(|c| c.name == name) {
             return false;
         }
         match move_to {
@@ -234,6 +251,29 @@ mod tests {
     }
 
     #[test]
+    fn new_app_has_only_the_built_in_categories() {
+        let mut s = AppState::with_defaults();
+        s.migrate();
+        assert!(s.stock.is_empty() && s.meals.is_empty());
+        assert_eq!(names(&s), CAT_ORDER);
+    }
+
+    #[test]
+    fn every_category_can_be_deleted_for_good() {
+        let mut s = AppState::with_defaults();
+        for name in CAT_ORDER {
+            assert!(s.category_delete(name, None));
+        }
+        s.migrate();
+        assert!(s.categories.is_empty());
+    }
+
+    #[test]
+    fn user_names_are_shown_as_typed() {
+        assert_eq!(display_name("Bricolage"), "Bricolage");
+    }
+
+    #[test]
     fn add_rejects_empty_and_duplicate_names() {
         let mut s = state();
         assert!(!s.category_add("  ", "📁", "#808080"));
@@ -270,6 +310,6 @@ mod tests {
         assert_eq!(s.stock.len(), 1);
         assert!(s.expiry.is_empty());
         assert!(s.checked.is_empty());
-        assert!(!s.category_delete("B", None));
+        assert!(s.category_delete("B", None));
     }
 }
