@@ -441,7 +441,7 @@ export component AppWindow inherits Window {
                     }
                     VerticalLayout {
                         alignment: center; spacing: 3px;
-                        Text { text: "⬡"; font-size: 20px; color: current-tab == Tab.Stock ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: "📦"; font-size: 20px; color: current-tab == Tab.Stock ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                         Text { text: @tr("Stock"); font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Stock ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.current-tab = Tab.Stock; } }
@@ -483,7 +483,7 @@ export component AppWindow inherits Window {
                     }
                     VerticalLayout {
                         alignment: center; spacing: 3px;
-                        Text { text: "⚙"; font-size: 20px; color: current-tab == Tab.Config ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: "🔧"; font-size: 20px; color: current-tab == Tab.Config ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                         Text { text: @tr("Config"); font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Config ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.current-tab = Tab.Config; } }
