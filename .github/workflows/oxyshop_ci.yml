@@ -172,11 +172,8 @@ jobs:
     - name: Setup keystore
       env:
         KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
-        STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
       run: |
         echo "$KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/keystore.jks"
-        printf '\n[package.metadata.android.signing.release]\npath = "%s/keystore.jks"\n' "$GITHUB_WORKSPACE" >> Cargo.toml
-        printf 'keystore_password = "%s"\n' "$STORE_PASSWORD" >> Cargo.toml
     - name: Install cargo-apk2
       run: cargo install cargo-apk2 --locked
     - name: Build APK
@@ -184,6 +181,8 @@ jobs:
       env:
         ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
         ANDROID_NDK_ROOT: ${{ env.ANDROID_NDK_HOME }}
+        CARGO_APK_OXYSHOP_KEYSTORE: ${{ github.workspace }}/keystore.jks
+        CARGO_APK_OXYSHOP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
     - name: Rename APK
       run: |
         mkdir -p apk_out
