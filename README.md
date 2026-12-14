@@ -45,8 +45,11 @@ Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.md](PRIVACY.md)
 2. Run the executable - no installation needed
 3. Set up your profile, it will be stored in a JSON
 4. You can import or export JSON profile
-5. You can use it locally or through drive or Webdav
-6. Enjoy !
+
+Tips:
+
+- Sync is optional: the app works fully offline, locally or through a drive or WebDAV
+- Import and export let you move a profile between devices or share it
 
 ---
 # Roadmap

@@ -1,5 +1,5 @@
-//! État applicatif partagé (`App`) et fonctions de conversion des données
-//! métier vers les modèles Slint (make_categories, make_course_cats, ...).
+//! Shared application state (`App`) and conversion functions from domain
+//! data to Slint models (make_categories, make_course_cats, ...).
 
 use crate::categories::display_name;
 use crate::data::{self, AppState};
@@ -65,18 +65,17 @@ impl App {
     }
 }
 
-/// Verrouille le mutex applicatif partagé.
+/// Locks the shared application mutex.
 ///
-/// En cas de mutex "empoisonné" (un thread a paniqué pendant qu'il le
-/// détenait), on récupère les données internes plutôt que de paniquer à
-/// notre tour en cascade : mieux vaut continuer avec un état potentiellement
-/// incohérent visible par l'utilisateur qu'un crash silencieux de toute
-/// l'application.
+/// On a poisoned mutex (a thread panicked while holding it), the inner data
+/// is recovered instead of cascading the panic: it is better to continue
+/// with a potentially inconsistent state visible to the user than to
+/// silently crash the whole application.
 pub fn lock_app(app: &Arc<Mutex<App>>) -> MutexGuard<'_, App> {
     app.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-// ── Conversion données métier → modèles Slint ─────────────────────────────
+// ── Domain data → Slint models ────────────────────────────────────────────
 
 pub fn hex_color(hex: &str) -> Color {
     let hex = hex.trim_start_matches('#');

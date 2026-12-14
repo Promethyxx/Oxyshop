@@ -39,7 +39,7 @@ pub fn refresh() {
 
 fn render_or_clear(env: &mut Env, context: &JObject, dir: &Path) -> jni::errors::Result<()> {
     if let Err(e) = render(env, context, dir) {
-        let _ = env.exception_clear();
+        env.exception_clear();
         eprintln!("widget: {e}");
     }
     Ok(())
@@ -355,7 +355,7 @@ fn from_java(env: &mut Env, context: &JObject) -> jni::errors::Result<()> {
     match files_dir(env, context) {
         Ok(dir) => render_or_clear(env, context, &dir),
         Err(_) => {
-            let _ = env.exception_clear();
+            env.exception_clear();
             Ok(())
         }
     }

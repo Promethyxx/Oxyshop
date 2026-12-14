@@ -4,7 +4,7 @@ use reqwest::{Method, StatusCode};
 use serde::Deserialize;
 use url::Url;
 
-const USER_AGENT: &str = "Oxyshop";
+const USER_AGENT: &str = concat!("Oxyshop/", env!("CARGO_PKG_VERSION"));
 
 #[derive(Debug, Deserialize)]
 pub struct Poll {

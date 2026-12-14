@@ -63,7 +63,7 @@ fn media_ok(s: media_status_t, what: &str) -> Result<(), String> {
 pub fn pick_sizes(configs: &[i32]) -> Option<((i32, i32), (i32, i32))> {
     let mut yuv: Vec<(i32, i32)> = Vec::new();
     let mut jpeg: Vec<(i32, i32)> = Vec::new();
-    for c in configs.chunks_exact(4) {
+    for c in configs.as_chunks::<4>().0 {
         if c[3] != 0 {
             continue;
         }
@@ -204,10 +204,10 @@ unsafe extern "C" fn on_preview(ctx: *mut c_void, reader: *mut AImageReader) {
         {
             return;
         }
-        if let Some(f) = yuv_to_frame(img, shared.rotation) {
-            if let Ok(mut slot) = shared.preview.lock() {
-                *slot = Some(f);
-            }
+        if let Some(f) = yuv_to_frame(img, shared.rotation)
+            && let Ok(mut slot) = shared.preview.lock()
+        {
+            *slot = Some(f);
         }
         AImage_delete(img);
     }

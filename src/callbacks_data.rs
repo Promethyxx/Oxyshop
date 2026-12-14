@@ -1,5 +1,5 @@
-//! Callbacks Slint pour le stock, les modales (item/objectif/quantité),
-//! les courses et les repas.
+//! Slint callbacks for stock, the modals (item/target/quantity), the
+//! shopping list and meals.
 
 use crate::data::{self, ACCENT_COLORS, AppState, Tolerance, accent_idx};
 use crate::state::{App, lock_app};
@@ -108,8 +108,8 @@ fn setup_stock(
         move || {
             let st = lock_app(&app);
 
-            // Sur desktop, on laisse l'utilisateur choisir l'emplacement et le
-            // nom du fichier via une boîte de dialogue "Enregistrer sous".
+            // On desktop, the user picks the location and file name through
+            // a "Save as" dialog.
             #[cfg(not(target_os = "android"))]
             let result = {
                 let default_path = crate::storage::default_export_path();
@@ -127,7 +127,7 @@ fn setup_stock(
                 };
                 match dialog.save_file() {
                     Some(path) => export_json_to(&path, &st.state),
-                    None => return, // Annulé par l'utilisateur
+                    None => return, // Cancelled by the user
                 }
             };
 
@@ -585,17 +585,16 @@ fn setup_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rm: &RefreshFn, toas
                 accent,
                 content,
             };
-            let msg;
-            if is_edit {
+            let msg = if is_edit {
                 let i = st.meal_target as usize;
                 if i < st.state.meals.len() {
                     st.state.meals[i] = entry;
                 }
-                msg = format!("✓ {}", t!("edited", name = label));
+                format!("✓ {}", t!("edited", name = label))
             } else {
                 st.state.meals.push(entry);
-                msg = format!("✓ {}", t!("added", name = label));
-            }
+                format!("✓ {}", t!("added", name = label))
+            };
             st.save();
             drop(st);
             toast(&msg);
