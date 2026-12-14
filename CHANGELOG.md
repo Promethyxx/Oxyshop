@@ -1,3 +1,13 @@
+## [2.2.2] - 2026-12-13
+
+### 🐛 Bug Fixes
+
+- Start with an empty app and translate built-in categories
+
+### 📚 Documentation
+
+- Update README
+
 ## [2.2.1] - 2026-12-12
 
 ### ⚙️ Miscellaneous Tasks

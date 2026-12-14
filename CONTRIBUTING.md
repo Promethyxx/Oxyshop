@@ -31,6 +31,6 @@ Fork the repository and create your branch from main.
 
 Ensure your code follows the existing style of the project.
 
-Write a clear, concise commit message.
+Write a clear, concise commit message following [Conventional Commits](https://www.conventionalcommits.org/): `type: short description` (e.g. `feat:`, `fix:`, `docs:`, `chore:`, `ci:`). One concern per commit, and keep version bumps in their own `chore:` commit — the changelog is generated from these messages.
 
 Attach proof that the code runs correctly in your environment.
