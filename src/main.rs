@@ -1,5 +1,5 @@
 #[macro_use]
-extern crate rust_i18n;
+mod i18n;
 
 mod callbacks_categories;
 mod callbacks_cloud;
@@ -57,7 +57,6 @@ mod ui {
     slint::include_modules!();
 }
 pub use ui::*;
-rust_i18n::i18n!("locales", fallback = "en");
 
 /// Refresh function for a view (recomputes a Slint model from the current
 /// application state and pushes it to the UI).
@@ -136,7 +135,7 @@ fn run() {
 
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
 
-    language::apply(&config.language);
+    language::apply(&ui, &config.language);
     ui.set_language_names(language::names());
     ui.set_language_index(language::index(&config.language));
 

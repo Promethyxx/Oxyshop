@@ -51,7 +51,7 @@ pub fn setup(
                 if let Err(e) = save_cfg(&st.config) {
                     eprintln!("Écriture config échouée : {e}");
                 }
-                language::apply(&st.config.language);
+                language::apply(&ui, &st.config.language);
                 #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::write_snapshot(&st);
             }

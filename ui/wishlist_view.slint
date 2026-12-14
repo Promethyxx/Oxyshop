@@ -1,6 +1,7 @@
 import { Palette } from "palette.slint";
 import { ActionBtn } from "components.slint";
 import { CategoryPicker, CatRow } from "category_modals.slint";
+import { I18n } from "i18n.slint";
 
 export struct WishRow {
     is-section: bool,
@@ -90,8 +91,8 @@ export component WishlistView inherits Rectangle {
 
         VerticalLayout {
             spacing: 2px;
-            Text { text: @tr("Wishlist"); font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
-            Text { text: @tr("Tap a row to edit it"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+            Text { text: I18n.wishlist; font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
+            Text { text: I18n.tap-a-row-to-edit-it; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
         }
 
         HorizontalLayout {
@@ -110,14 +111,14 @@ export component WishlistView inherits Rectangle {
                 }
                 if ti.text == "" && !ti.has-focus : Text {
                     x: 10px; height: parent.height;
-                    text: @tr("New wish...");
+                    text: I18n.new-wish;
                     font-size: Palette.fs + 0.5px; color: Palette.text3;
                     vertical-alignment: center;
                 }
                 TouchArea { clicked => { ti.focus(); } }
             }
             ActionBtn {
-                label: @tr("+ Add"); primary: true; small: true;
+                label: I18n.add-button; primary: true; small: true;
                 width: 90px; height: 38px;
                 clicked => { root.add(); }
             }
@@ -125,9 +126,9 @@ export component WishlistView inherits Rectangle {
 
         HorizontalLayout {
             spacing: 6px;
-            ActionBtn { label: @tr("All"); small: true; primary: root.group == 0; horizontal-stretch: 1; clicked => { root.show(0); } }
-            ActionBtn { label: @tr("By style"); small: true; primary: root.group == 1; horizontal-stretch: 1; clicked => { root.show(1); } }
-            ActionBtn { label: @tr("By urgency"); small: true; primary: root.group == 2; horizontal-stretch: 1; clicked => { root.show(2); } }
+            ActionBtn { label: I18n.all; small: true; primary: root.group == 0; horizontal-stretch: 1; clicked => { root.show(0); } }
+            ActionBtn { label: I18n.by-style; small: true; primary: root.group == 1; horizontal-stretch: 1; clicked => { root.show(1); } }
+            ActionBtn { label: I18n.by-urgency; small: true; primary: root.group == 2; horizontal-stretch: 1; clicked => { root.show(2); } }
         }
 
         // Header: scrolls sideways with the table, stays put vertically
@@ -137,13 +138,13 @@ export component WishlistView inherits Rectangle {
             HorizontalLayout {
                 x: table.content-x;
                 width: root.table-w;
-                HeaderCell { width: root.name-w; label: @tr("What"); active: root.group == 0 && root.sort-col == 0; desc: root.sort-desc; clicked => { root.sort-by(0); } }
-                HeaderCell { width: root.price-w; label: @tr("Price"); numeric: true; active: root.group == 0 && root.sort-col == 1; desc: root.sort-desc; clicked => { root.sort-by(1); } }
-                HeaderCell { width: root.qty-w; label: @tr("Qty"); numeric: true; active: root.group == 0 && root.sort-col == 2; desc: root.sort-desc; clicked => { root.sort-by(2); } }
-                HeaderCell { width: root.total-w; label: @tr("Total"); numeric: true; active: root.group == 0 && root.sort-col == 3; desc: root.sort-desc; clicked => { root.sort-by(3); } }
-                HeaderCell { width: root.shop-w; label: @tr("Shop"); active: root.group == 0 && root.sort-col == 4; desc: root.sort-desc; clicked => { root.sort-by(4); } }
-                HeaderCell { width: root.style-w; label: @tr("Style"); active: root.group == 0 && root.sort-col == 5; desc: root.sort-desc; clicked => { root.sort-by(5); } }
-                HeaderCell { width: root.urgency-w; label: @tr("Urgency"); numeric: true; active: root.group == 0 && root.sort-col == 6; desc: root.sort-desc; clicked => { root.sort-by(6); } }
+                HeaderCell { width: root.name-w; label: I18n.what; active: root.group == 0 && root.sort-col == 0; desc: root.sort-desc; clicked => { root.sort-by(0); } }
+                HeaderCell { width: root.price-w; label: I18n.price; numeric: true; active: root.group == 0 && root.sort-col == 1; desc: root.sort-desc; clicked => { root.sort-by(1); } }
+                HeaderCell { width: root.qty-w; label: I18n.qty; numeric: true; active: root.group == 0 && root.sort-col == 2; desc: root.sort-desc; clicked => { root.sort-by(2); } }
+                HeaderCell { width: root.total-w; label: I18n.total; numeric: true; active: root.group == 0 && root.sort-col == 3; desc: root.sort-desc; clicked => { root.sort-by(3); } }
+                HeaderCell { width: root.shop-w; label: I18n.shop; active: root.group == 0 && root.sort-col == 4; desc: root.sort-desc; clicked => { root.sort-by(4); } }
+                HeaderCell { width: root.style-w; label: I18n.style; active: root.group == 0 && root.sort-col == 5; desc: root.sort-desc; clicked => { root.sort-by(5); } }
+                HeaderCell { width: root.urgency-w; label: I18n.urgency; numeric: true; active: root.group == 0 && root.sort-col == 6; desc: root.sort-desc; clicked => { root.sort-by(6); } }
             }
         }
 
@@ -157,7 +158,7 @@ export component WishlistView inherits Rectangle {
                 alignment: start;
 
                 if root.wishes.length == 0 : Text {
-                    text: @tr("Nothing yet");
+                    text: I18n.nothing-yet;
                     font-size: Palette.fs; color: Palette.text3;
                 }
 
@@ -267,42 +268,42 @@ export component WishModal inherits Rectangle {
                 padding-left: 16px; padding-right: 16px;
                 spacing: 10px;
 
-                WishField { label: @tr("What"); value <=> root.field-name; accepted => { root.save(); } }
+                WishField { label: I18n.what; value <=> root.field-name; accepted => { root.save(); } }
                 HorizontalLayout {
                     spacing: 8px;
-                    WishField { label: @tr("Price"); kind: InputType.decimal; value <=> root.field-price; accepted => { root.save(); } }
-                    WishField { label: @tr("Qty"); kind: InputType.number; value <=> root.field-qty; accepted => { root.save(); } }
+                    WishField { label: I18n.price; kind: InputType.decimal; value <=> root.field-price; accepted => { root.save(); } }
+                    WishField { label: I18n.qty; kind: InputType.number; value <=> root.field-qty; accepted => { root.save(); } }
                 }
                 HorizontalLayout {
                     spacing: 8px;
-                    WishField { label: @tr("Shop"); value <=> root.field-shop; accepted => { root.save(); } }
-                    WishField { label: @tr("Style"); value <=> root.field-style; accepted => { root.save(); } }
+                    WishField { label: I18n.shop; value <=> root.field-shop; accepted => { root.save(); } }
+                    WishField { label: I18n.style; value <=> root.field-style; accepted => { root.save(); } }
                 }
-                WishField { label: @tr("Urgency (1 = most urgent)"); kind: InputType.number; value <=> root.field-urgency; accepted => { root.save(); } }
+                WishField { label: I18n.urgency-field; kind: InputType.number; value <=> root.field-urgency; accepted => { root.save(); } }
 
                 if !root.choosing : HorizontalLayout {
                     spacing: 8px;
-                    ActionBtn { label: @tr("Cancel"); horizontal-stretch: 1; clicked => { root.cancel(); } }
-                    ActionBtn { label: @tr("Save"); primary: true; horizontal-stretch: 1; clicked => { root.save(); } }
+                    ActionBtn { label: I18n.cancel; horizontal-stretch: 1; clicked => { root.cancel(); } }
+                    ActionBtn { label: I18n.save; primary: true; horizontal-stretch: 1; clicked => { root.save(); } }
                 }
                 if !root.choosing : ActionBtn {
-                    label: @tr("Bought → add to stock");
+                    label: I18n.bought-to-stock;
                     clicked => { root.choosing = true; }
                 }
                 if !root.choosing : ActionBtn {
-                    label: @tr("Remove from the list");
+                    label: I18n.remove-from-the-list;
                     clicked => { root.remove(); }
                 }
 
                 if root.choosing : Text {
-                    text: @tr("Category:");
+                    text: I18n.category-prefix;
                     font-size: Palette.fs-md; color: Palette.text2;
                 }
                 if root.choosing : CategoryPicker {
                     categories: root.categories;
                     picked(cat) => { root.to-stock(cat); }
                 }
-                if root.choosing : ActionBtn { label: @tr("Cancel"); clicked => { root.choosing = false; } }
+                if root.choosing : ActionBtn { label: I18n.cancel; clicked => { root.choosing = false; } }
             }
         }
 

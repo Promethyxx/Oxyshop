@@ -1,5 +1,6 @@
 import { Palette } from "palette.slint";
 import { ActionBtn } from "components.slint";
+import { I18n } from "i18n.slint";
 
 export struct MealSlot {
     time: string,
@@ -17,13 +18,13 @@ export component MenuView inherits Rectangle {
     callback meal-edit-open(int);
 
     pure function tr-label(l: string) -> string {
-        if (l == "Petit-déjeuner" || l == "Petit-dejeuner") { return @tr("meal-breakfast" => "Breakfast"); }
-        if (l == "Collation") { return @tr("meal-morning" => "Morning snack"); }
-        if (l == "Déjeuner" || l == "Dejeuner") { return @tr("meal-dejeuner" => "Lunch"); }
-        if (l == "Dîner" || l == "Diner") { return @tr("meal-diner" => "Lunch"); }
-        if (l == "Goûter" || l == "Gouter") { return @tr("meal-afternoon" => "Afternoon snack"); }
-        if (l == "Souper") { return @tr("meal-dinner" => "Dinner"); }
-        if (l == "Soir") { return @tr("meal-evening" => "Evening"); }
+        if (l == "Petit-déjeuner" || l == "Petit-dejeuner") { return I18n.meal-breakfast; }
+        if (l == "Collation") { return I18n.meal-morning; }
+        if (l == "Déjeuner" || l == "Dejeuner") { return I18n.meal-dejeuner; }
+        if (l == "Dîner" || l == "Diner") { return I18n.meal-diner; }
+        if (l == "Goûter" || l == "Gouter") { return I18n.meal-afternoon; }
+        if (l == "Souper") { return I18n.meal-dinner; }
+        if (l == "Soir") { return I18n.meal-evening; }
         return l;
     }
 
@@ -35,8 +36,8 @@ export component MenuView inherits Rectangle {
             alignment: stretch; spacing: 8px;
             VerticalLayout {
                 spacing: 2px; horizontal-stretch: 1;
-                Text { text: @tr("Today's Meals"); font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
-                Text { text: @tr("Reference nutrition plan"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+                Text { text: I18n.today-s-meals; font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
+                Text { text: I18n.reference-nutrition-plan; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
             }
             // Add meal button
             ActionBtn {

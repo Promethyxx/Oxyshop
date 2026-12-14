@@ -23,7 +23,7 @@ pub fn write_snapshot(app: &App) {
         app.config.notify_enabled,
         app.config.notify_days,
         app.config.notify_hour,
-        &rust_i18n::locale(),
+        crate::i18n::locale(),
     );
     if let Err(e) = snapshot.save(&android_data_dir()) {
         eprintln!("notify snapshot: {e}");
@@ -56,7 +56,7 @@ pub fn settings_changed(app: &App) {
 
 pub fn test(app: &App) {
     let Some(plat) = platform::get() else { return };
-    let lang = rust_i18n::locale().to_string();
+    let lang = crate::i18n::locale().to_string();
     let message = Snapshot::new(
         &app.state,
         app.config.notify_enabled,

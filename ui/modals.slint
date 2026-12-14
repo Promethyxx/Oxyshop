@@ -1,6 +1,7 @@
 import { Palette } from "palette.slint";
 import { ActionBtn, ToleranceInput } from "components.slint";
 import { CategoryPicker, CatRow } from "category_modals.slint";
+import { I18n } from "i18n.slint";
 
 // ── Add / Edit item modal ─────────────────────────────────────────────────────
 export component ItemModal inherits Rectangle {
@@ -40,7 +41,7 @@ export component ItemModal inherits Rectangle {
             spacing: 12px;
 
             Text {
-                text: root.is-edit ? (@tr("Edit")) : (@tr("New Item"));
+                text: root.is-edit ? (I18n.edit) : (I18n.new-item);
                 font-size: Palette.fs-title - 8px; font-weight: 600;
                 color: Palette.text;
                 horizontal-alignment: center;
@@ -49,7 +50,7 @@ export component ItemModal inherits Rectangle {
             // Name
             VerticalLayout {
                 spacing: 3px;
-                Text { text: @tr("Name"); font-size: Palette.fs-md; color: Palette.text2; }
+                Text { text: I18n.name; font-size: Palette.fs-md; color: Palette.text2; }
                 Rectangle {
                     height: 40px; border-radius: 8px;
                     border-width: 1px; border-color: Palette.card-border;
@@ -67,7 +68,7 @@ export component ItemModal inherits Rectangle {
                     if name-ti.text == "" && !name-ti.has-focus : HorizontalLayout {
                         padding-left: 10px; padding-right: 10px; alignment: center;
                         Text {
-                            text: @tr("e.g. Milk"); font-size: Palette.fs + 0.5px; color: Palette.text3;
+                            text: I18n.e-g-milk; font-size: Palette.fs + 0.5px; color: Palette.text3;
                         }
                     }
                 }
@@ -76,7 +77,7 @@ export component ItemModal inherits Rectangle {
             // Category
             VerticalLayout {
                 spacing: 3px;
-                Text { text: @tr("Category"); font-size: Palette.fs-md; color: Palette.text2; }
+                Text { text: I18n.category; font-size: Palette.fs-md; color: Palette.text2; }
                 CategoryPicker {
                     categories: root.categories;
                     selected: root.field-cat;
@@ -89,7 +90,7 @@ export component ItemModal inherits Rectangle {
                 spacing: 8px;
                 VerticalLayout {
                     horizontal-stretch: 1; spacing: 3px;
-                    Text { text: @tr("Current qty"); font-size: Palette.fs-md; color: Palette.text2; }
+                    Text { text: I18n.current-qty; font-size: Palette.fs-md; color: Palette.text2; }
                     Rectangle {
                         height: 40px; border-radius: 8px;
                         border-width: 1px; border-color: Palette.card-border;
@@ -109,7 +110,7 @@ export component ItemModal inherits Rectangle {
                 }
                 VerticalLayout {
                     horizontal-stretch: 1; spacing: 3px;
-                    Text { text: @tr("Target"); font-size: Palette.fs-md; color: Palette.text2; }
+                    Text { text: I18n.target; font-size: Palette.fs-md; color: Palette.text2; }
                     Rectangle {
                         height: 40px; border-radius: 8px;
                         border-width: 1px; border-color: Palette.card-border;
@@ -132,7 +133,7 @@ export component ItemModal inherits Rectangle {
             VerticalLayout {
                 spacing: 3px;
                 Text {
-                    text: @tr("Kept past its date (empty = general setting)");
+                    text: I18n.kept-past-date;
                     font-size: Palette.fs-md; color: Palette.text2; wrap: word-wrap;
                 }
                 ToleranceInput {
@@ -144,8 +145,8 @@ export component ItemModal inherits Rectangle {
             // Actions
             HorizontalLayout {
                 spacing: 8px;
-                ActionBtn { label: @tr("Cancel"); primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
-                ActionBtn { label: root.is-edit ? "OK" : (@tr("Add")); primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
+                ActionBtn { label: I18n.cancel; primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
+                ActionBtn { label: root.is-edit ? "OK" : (I18n.add); primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
             }
         }
 
@@ -186,14 +187,14 @@ export component ObjModal inherits Rectangle {
             spacing: 12px;
 
             Text {
-                text: (@tr("Target: ")) + root.item-name;
+                text: (I18n.target-prefix) + root.item-name;
                 font-size: Palette.fs-title - 8px; font-weight: 600;
                 color: Palette.text; horizontal-alignment: center;
             }
 
             VerticalLayout {
                 spacing: 3px;
-                Text { text: @tr("New target"); font-size: Palette.fs-md; color: Palette.text2; }
+                Text { text: I18n.new-target; font-size: Palette.fs-md; color: Palette.text2; }
                 Rectangle {
                     height: 40px; border-radius: 8px;
                     border-width: 1px; border-color: Palette.card-border;
@@ -215,7 +216,7 @@ export component ObjModal inherits Rectangle {
 
             HorizontalLayout {
                 spacing: 8px;
-                ActionBtn { label: @tr("Cancel"); primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
+                ActionBtn { label: I18n.cancel; primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
                 ActionBtn { label: "OK"; primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
             }
         }
@@ -261,7 +262,7 @@ export component CtxMenu inherits Rectangle {
                 HorizontalLayout {
                     padding-left: 14px; spacing: 10px; alignment: center;
                     Text { text: "✏️"; font-size: 14px; }
-                    Text { text: @tr("Edit"); font-size: Palette.fs; color: Palette.text; horizontal-stretch: 1; }
+                    Text { text: I18n.edit; font-size: Palette.fs; color: Palette.text; horizontal-stretch: 1; }
                 }
                 r1 := TouchArea { clicked => { root.edit-item(); root.close(); } }
             }
@@ -272,7 +273,7 @@ export component CtxMenu inherits Rectangle {
                 HorizontalLayout {
                     padding-left: 14px; spacing: 10px; alignment: center;
                     Text { text: "🎯"; font-size: 14px; }
-                    Text { text: @tr("Target"); font-size: Palette.fs; color: Palette.text; horizontal-stretch: 1; }
+                    Text { text: I18n.target; font-size: Palette.fs; color: Palette.text; horizontal-stretch: 1; }
                 }
                 r2 := TouchArea { clicked => { root.obj-item(); root.close(); } }
             }
@@ -283,7 +284,7 @@ export component CtxMenu inherits Rectangle {
                 HorizontalLayout {
                     padding-left: 14px; spacing: 10px; alignment: center;
                     Text { text: "🗑️"; font-size: 14px; }
-                    Text { text: @tr("Delete"); font-size: Palette.fs; color: Palette.danger; horizontal-stretch: 1; }
+                    Text { text: I18n.delete; font-size: Palette.fs; color: Palette.danger; horizontal-stretch: 1; }
                 }
                 r3 := TouchArea { clicked => { root.del-item(); root.close(); } }
             }
@@ -327,8 +328,8 @@ export component MealModal inherits Rectangle {
             spacing: 10px;
 
             Text {
-                text: root.is-edit ? (@tr("Edit Meal"))
-                                   : (@tr("New Meal"));
+                text: root.is-edit ? (I18n.edit-meal)
+                                   : (I18n.new-meal);
                 font-size: Palette.fs-title - 8px; font-weight: 600;
                 color: Palette.text; horizontal-alignment: center;
             }
@@ -338,7 +339,7 @@ export component MealModal inherits Rectangle {
                 spacing: 8px;
                 VerticalLayout {
                     spacing: 3px; width: 72px;
-                    Text { text: @tr("Time"); font-size: Palette.fs-md; color: Palette.text2; }
+                    Text { text: I18n.time; font-size: Palette.fs-md; color: Palette.text2; }
                     Rectangle {
                         height: 40px; border-radius: 8px;
                         border-width: 1px; border-color: Palette.card-border;
@@ -357,7 +358,7 @@ export component MealModal inherits Rectangle {
                 }
                 VerticalLayout {
                     spacing: 3px; horizontal-stretch: 1;
-                    Text { text: @tr("Title"); font-size: Palette.fs-md; color: Palette.text2; }
+                    Text { text: I18n.title; font-size: Palette.fs-md; color: Palette.text2; }
                     Rectangle {
                         height: 40px; border-radius: 8px;
                         border-width: 1px; border-color: Palette.card-border;
@@ -375,7 +376,7 @@ export component MealModal inherits Rectangle {
                         if lbl-ti.text == "" && !lbl-ti.has-focus : HorizontalLayout {
                             padding-left: 8px; alignment: center;
                             Text {
-                                text: @tr("e.g. Breakfast");
+                                text: I18n.e-g-breakfast;
                                 font-size: Palette.fs; color: Palette.text3;
                             }
                         }
@@ -386,7 +387,7 @@ export component MealModal inherits Rectangle {
             // Accent color picker
             VerticalLayout {
                 spacing: 4px;
-                Text { text: @tr("Color"); font-size: Palette.fs-md; color: Palette.text2; }
+                Text { text: I18n.color; font-size: Palette.fs-md; color: Palette.text2; }
                 HorizontalLayout {
                     spacing: 8px;
                     for c[i] in root.accent-colors : Rectangle {
@@ -402,7 +403,7 @@ export component MealModal inherits Rectangle {
             // Content
             VerticalLayout {
                 spacing: 3px;
-                Text { text: @tr("Content"); font-size: Palette.fs-md; color: Palette.text2; }
+                Text { text: I18n.content; font-size: Palette.fs-md; color: Palette.text2; }
                 Rectangle {
                     height: 90px; border-radius: 8px;
                     border-width: 1px; border-color: Palette.card-border;
@@ -423,7 +424,7 @@ export component MealModal inherits Rectangle {
 
             // Delete button (edit mode only)
             if root.is-edit : ActionBtn {
-                label: @tr("🗑️ Delete");
+                label: I18n.delete-button;
                 primary: false; small: true;
                 clicked => { root.delete(0); } // index handled by Rust via meal_target
             }
@@ -431,8 +432,8 @@ export component MealModal inherits Rectangle {
             // Actions
             HorizontalLayout {
                 spacing: 8px;
-                ActionBtn { label: @tr("Cancel"); primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
-                ActionBtn { label: root.is-edit ? "OK" : (@tr("Add")); primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
+                ActionBtn { label: I18n.cancel; primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
+                ActionBtn { label: root.is-edit ? "OK" : (I18n.add); primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
             }
         }
 
@@ -472,14 +473,14 @@ export component QtyModal inherits Rectangle {
             spacing: 12px;
 
             Text {
-                text: (@tr("Stock: ")) + root.item-name;
+                text: (I18n.stock-prefix) + root.item-name;
                 font-size: Palette.fs-title - 8px; font-weight: 600;
                 color: Palette.text; horizontal-alignment: center;
             }
 
             VerticalLayout {
                 spacing: 3px;
-                Text { text: @tr("New quantity"); font-size: Palette.fs-md; color: Palette.text2; }
+                Text { text: I18n.new-quantity; font-size: Palette.fs-md; color: Palette.text2; }
                 Rectangle {
                     height: 40px; border-radius: 8px;
                     border-width: 1px; border-color: Palette.card-border;
@@ -501,7 +502,7 @@ export component QtyModal inherits Rectangle {
 
             HorizontalLayout {
                 spacing: 8px;
-                ActionBtn { label: @tr("Cancel"); primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
+                ActionBtn { label: I18n.cancel; primary: false; horizontal-stretch: 1; clicked => { root.cancel(); } }
                 ActionBtn { label: "OK"; primary: true; horizontal-stretch: 1; clicked => { root.confirm(); } }
             }
         }

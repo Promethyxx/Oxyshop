@@ -272,7 +272,7 @@ pub fn make_dated(state: &AppState, search: &str, desc: bool) -> ModelRc<StockIt
                 expiry_text: format!(
                     "{} · {}",
                     expiry::to_display(first),
-                    expiry::rel_text(days, &rust_i18n::locale())
+                    expiry::rel_text(days, crate::i18n::locale())
                 )
                 .into(),
                 expiry_status: expiry::lot_status(Some(days)),
@@ -303,7 +303,7 @@ pub fn make_lots(state: &AppState, cat: &str, name: &str) -> ModelRc<ExpiryLotRo
                     lot_index: li as i32,
                     qty: lot.qty,
                     date_text: expiry::to_display(date).into(),
-                    rel_text: expiry::rel_text(days, &rust_i18n::locale()).into(),
+                    rel_text: expiry::rel_text(days, crate::i18n::locale()).into(),
                     status: expiry::lot_status(Some(days)),
                 },
             ));

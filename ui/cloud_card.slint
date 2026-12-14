@@ -1,5 +1,6 @@
 import { Palette } from "palette.slint";
 import { ActionBtn } from "components.slint";
+import { I18n } from "i18n.slint";
 
 export component CloudCard inherits Rectangle {
     in property <string> title;
@@ -30,19 +31,19 @@ export component CloudCard inherits Rectangle {
         }
 
         if root.waiting : Text {
-            text: @tr("Approve the connection in your browser, then come back here.");
+            text: I18n.approve-in-browser;
             font-size: Palette.fs-md - 0.5px; color: Palette.amber; wrap: word-wrap;
         }
 
         HorizontalLayout {
             alignment: start;
             if !root.connected : ActionBtn {
-                label: root.waiting ? (@tr("Cancel")) : (@tr("Sign in"));
+                label: root.waiting ? (I18n.cancel) : (I18n.sign-in);
                 primary: !root.waiting; small: true; width: 130px;
                 clicked => { root.connect(); }
             }
             if root.connected : ActionBtn {
-                label: @tr("Clear");
+                label: I18n.clear;
                 primary: false; small: true; width: 130px;
                 clicked => { root.disconnect(); }
             }

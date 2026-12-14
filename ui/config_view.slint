@@ -6,6 +6,7 @@ import { CloudCard } from "cloud_card.slint";
 import { ProviderPicker } from "provider_picker.slint";
 import { ScrollRail } from "scroll_rail.slint";
 import { LanguageCard } from "language_card.slint";
+import { I18n } from "i18n.slint";
 
 export struct DavRow {
     url: string,
@@ -120,8 +121,8 @@ export component ConfigView inherits Rectangle {
         // Header
         VerticalLayout {
             spacing: 2px;
-            Text { text: @tr("Configuration"); font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
-            Text { text: @tr("WebDAV connection for sync"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+            Text { text: I18n.configuration; font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
+            Text { text: I18n.webdav-connection-for-sync; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
         }
 
         Rectangle { height: 16px; }
@@ -197,7 +198,7 @@ export component ConfigView inherits Rectangle {
                         // URL
                         VerticalLayout {
                             spacing: 3px;
-                            Text { text: @tr("WebDAV folder URL"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+                            Text { text: I18n.webdav-folder-url; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
                             Rectangle {
                                 height: 36px; border-radius: 8px;
                                 border-width: 1px;
@@ -222,7 +223,7 @@ export component ConfigView inherits Rectangle {
                         // User
                         VerticalLayout {
                             spacing: 3px;
-                            Text { text: @tr("Username"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+                            Text { text: I18n.username; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
                             Rectangle {
                                 height: 36px; border-radius: 8px;
                                 border-width: 1px;
@@ -247,7 +248,7 @@ export component ConfigView inherits Rectangle {
                         // Password
                         VerticalLayout {
                             spacing: 3px;
-                            Text { text: @tr("Password (or app password)"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+                            Text { text: I18n.password-or-app-password; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
                             Rectangle {
                                 height: 36px; border-radius: 8px;
                                 border-width: 1px;
@@ -273,9 +274,9 @@ export component ConfigView inherits Rectangle {
                         // Buttons
                         HorizontalLayout {
                             spacing: 8px;
-                            ActionBtn { label: @tr("Save");   primary: true;  small: true; width: 80px;  clicked => { root.save-config(); } }
-                            ActionBtn { label: @tr("Test");   primary: false; small: true; width: 80px;  clicked => { root.test-dav(); } }
-                            ActionBtn { label: @tr("Clear"); primary: false; small: true; width: 80px;  clicked => { root.clear-config(); } }
+                            ActionBtn { label: I18n.save;   primary: true;  small: true; width: 80px;  clicked => { root.save-config(); } }
+                            ActionBtn { label: I18n.test;   primary: false; small: true; width: 80px;  clicked => { root.test-dav(); } }
+                            ActionBtn { label: I18n.clear; primary: false; small: true; width: 80px;  clicked => { root.clear-config(); } }
                         }
                     }
                 }
@@ -297,19 +298,19 @@ export component ConfigView inherits Rectangle {
                             font-size: Palette.fs-xs + 0.5px; font-weight: 600;
                             color: Palette.text3; letter-spacing: 1px;
                         }
-                        Text { text: @tr("WebDAV folder URL"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+                        Text { text: I18n.webdav-folder-url; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
                         DavField {
                             value: row.url;
                             placeholder: "https://cloud.example.com/remote.php/dav/files/user/Oxy/";
                             edited(t) => { root.extra-edit(i, 0, t); }
                         }
-                        Text { text: @tr("Username"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+                        Text { text: I18n.username; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
                         DavField {
                             value: row.user;
                             placeholder: "you@example.com";
                             edited(t) => { root.extra-edit(i, 1, t); }
                         }
-                        Text { text: @tr("Password (or app password)"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+                        Text { text: I18n.password-or-app-password; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
                         DavField {
                             value: row.pass;
                             placeholder: "••••••••";
@@ -318,9 +319,9 @@ export component ConfigView inherits Rectangle {
                         }
                         HorizontalLayout {
                             spacing: 8px;
-                            ActionBtn { label: @tr("Save"); primary: true;  small: true; width: 80px; clicked => { root.extra-save(); } }
-                            ActionBtn { label: @tr("Test"); primary: false; small: true; width: 80px; clicked => { root.extra-test(i); } }
-                            ActionBtn { label: @tr("Clear"); primary: false; small: true; width: 80px; clicked => { root.extra-remove(i); } }
+                            ActionBtn { label: I18n.save; primary: true;  small: true; width: 80px; clicked => { root.extra-save(); } }
+                            ActionBtn { label: I18n.test; primary: false; small: true; width: 80px; clicked => { root.extra-test(i); } }
+                            ActionBtn { label: I18n.clear; primary: false; small: true; width: 80px; clicked => { root.extra-remove(i); } }
                         }
                     }
                 }
@@ -348,7 +349,7 @@ export component ConfigView inherits Rectangle {
                         padding: 14px; spacing: 10px;
 
                         Text {
-                            text: @tr("💾  BACKUP");
+                            text: I18n.backup;
                             font-size: Palette.fs-xs + 0.5px; font-weight: 600;
                             color: Palette.text3; letter-spacing: 1px;
                         }
@@ -357,7 +358,7 @@ export component ConfigView inherits Rectangle {
                         HorizontalLayout {
                             spacing: 8px;
                             Text {
-                                text: @tr("Local backup");
+                                text: I18n.local-backup;
                                 font-size: Palette.fs - 0.5px; color: Palette.text;
                                 vertical-alignment: center; horizontal-stretch: 1;
                             }
@@ -379,7 +380,7 @@ export component ConfigView inherits Rectangle {
                         HorizontalLayout {
                             spacing: 8px;
                             Text {
-                                text: @tr("WebDAV backup");
+                                text: I18n.webdav-backup;
                                 font-size: Palette.fs - 0.5px; color: Palette.text;
                                 vertical-alignment: center; horizontal-stretch: 1;
                             }
@@ -401,7 +402,7 @@ export component ConfigView inherits Rectangle {
                         VerticalLayout {
                             spacing: 3px;
                             Text {
-                                text: @tr("Data folder");
+                                text: I18n.data-folder;
                                 font-size: Palette.fs-md - 0.5px; color: Palette.text2;
                             }
                             HorizontalLayout {
@@ -425,13 +426,13 @@ export component ConfigView inherits Rectangle {
                                     }
                                 }
                                 ActionBtn {
-                                    label: @tr("Save");
+                                    label: I18n.save;
                                     primary: true; small: true; width: 70px;
                                     clicked => { root.set-data-dir(dir-ti.text); }
                                 }
                             }
                             Text {
-                                text: (@tr("Backups → ")) + backup-dir-display;
+                                text: (I18n.backups-prefix) + backup-dir-display;
                                 font-size: Palette.fs-xs; color: Palette.text3; wrap: word-wrap;
                             }
                         }
@@ -449,7 +450,7 @@ export component ConfigView inherits Rectangle {
                         padding: 14px; spacing: 10px;
 
                         Text {
-                            text: @tr("⏳  EXPIRY");
+                            text: I18n.expiry;
                             font-size: Palette.fs-xs + 0.5px; font-weight: 600;
                             color: Palette.text3; letter-spacing: 1px;
                         }
@@ -457,7 +458,7 @@ export component ConfigView inherits Rectangle {
                         HorizontalLayout {
                             spacing: 8px;
                             Text {
-                                text: @tr("Remove expired from stock");
+                                text: I18n.remove-expired-from-stock;
                                 font-size: Palette.fs - 0.5px; color: Palette.text;
                                 vertical-alignment: center; horizontal-stretch: 1;
                                 wrap: word-wrap;
@@ -477,7 +478,7 @@ export component ConfigView inherits Rectangle {
                         }
 
                         Text {
-                            text: @tr("General tolerance after the date");
+                            text: I18n.general-tolerance-after-the-date;
                             font-size: Palette.fs-md - 0.5px; color: Palette.text2; wrap: word-wrap;
                         }
                         ToleranceInput {
@@ -486,7 +487,7 @@ export component ConfigView inherits Rectangle {
                         }
                         HorizontalLayout {
                             alignment: start;
-                            ActionBtn { label: @tr("Save"); primary: true; small: true; width: 80px; clicked => { root.save-tolerance(); } }
+                            ActionBtn { label: I18n.save; primary: true; small: true; width: 80px; clicked => { root.save-tolerance(); } }
                         }
                     }
                 }
@@ -502,7 +503,7 @@ export component ConfigView inherits Rectangle {
                         padding: 14px; spacing: 10px;
 
                         Text {
-                            text: @tr("🔔  NOTIFICATIONS");
+                            text: I18n.notifications;
                             font-size: Palette.fs-xs + 0.5px; font-weight: 600;
                             color: Palette.text3; letter-spacing: 1px;
                         }
@@ -510,7 +511,7 @@ export component ConfigView inherits Rectangle {
                         HorizontalLayout {
                             spacing: 8px;
                             Text {
-                                text: @tr("Expiry reminder");
+                                text: I18n.expiry-reminder;
                                 font-size: Palette.fs - 0.5px; color: Palette.text;
                                 vertical-alignment: center; horizontal-stretch: 1;
                             }
@@ -531,7 +532,7 @@ export component ConfigView inherits Rectangle {
                         HorizontalLayout {
                             spacing: 8px;
                             Text {
-                                text: @tr("Days before");
+                                text: I18n.days-before;
                                 font-size: Palette.fs - 0.5px; color: Palette.text;
                                 vertical-alignment: center; horizontal-stretch: 1;
                             }
@@ -548,7 +549,7 @@ export component ConfigView inherits Rectangle {
                         HorizontalLayout {
                             spacing: 8px;
                             Text {
-                                text: @tr("Time");
+                                text: I18n.time;
                                 font-size: Palette.fs - 0.5px; color: Palette.text;
                                 vertical-alignment: center; horizontal-stretch: 1;
                             }
@@ -564,7 +565,7 @@ export component ConfigView inherits Rectangle {
 
                         HorizontalLayout {
                             alignment: start;
-                            ActionBtn { label: @tr("Test"); primary: false; small: true; width: 80px; clicked => { root.test-notify(); } }
+                            ActionBtn { label: I18n.test; primary: false; small: true; width: 80px; clicked => { root.test-notify(); } }
                         }
                     }
                 }
@@ -581,7 +582,7 @@ export component ConfigView inherits Rectangle {
                         padding: 14px; spacing: 10px;
 
                         Text {
-                            text: @tr("🗂️  TABS");
+                            text: I18n.tabs;
                             font-size: Palette.fs-xs + 0.5px; font-weight: 600;
                             color: Palette.text3; letter-spacing: 1px;
                         }
@@ -589,7 +590,7 @@ export component ConfigView inherits Rectangle {
                         HorizontalLayout {
                             spacing: 8px;
                             Text {
-                                text: @tr("Menu");
+                                text: I18n.menu;
                                 font-size: Palette.fs - 0.5px; color: Palette.text;
                                 vertical-alignment: center; horizontal-stretch: 1;
                             }
@@ -610,7 +611,7 @@ export component ConfigView inherits Rectangle {
                         HorizontalLayout {
                             spacing: 8px;
                             Text {
-                                text: @tr("Stock");
+                                text: I18n.stock;
                                 font-size: Palette.fs - 0.5px; color: Palette.text;
                                 vertical-alignment: center; horizontal-stretch: 1;
                             }
@@ -631,7 +632,7 @@ export component ConfigView inherits Rectangle {
                         HorizontalLayout {
                             spacing: 8px;
                             Text {
-                                text: @tr("Shopping");
+                                text: I18n.shopping;
                                 font-size: Palette.fs - 0.5px; color: Palette.text;
                                 vertical-alignment: center; horizontal-stretch: 1;
                             }
@@ -652,7 +653,7 @@ export component ConfigView inherits Rectangle {
                         HorizontalLayout {
                             spacing: 8px;
                             Text {
-                                text: @tr("Wishlist");
+                                text: I18n.wishlist;
                                 font-size: Palette.fs - 0.5px; color: Palette.text;
                                 vertical-alignment: center; horizontal-stretch: 1;
                             }
@@ -684,15 +685,15 @@ export component ConfigView inherits Rectangle {
                         padding: 14px; spacing: 10px;
 
                         Text {
-                            text: @tr("💾  MANUAL IMPORT / EXPORT");
+                            text: I18n.manual-import-export;
                             font-size: Palette.fs-xs + 0.5px; font-weight: 600;
                             color: Palette.text3; letter-spacing: 1px;
                         }
 
                         HorizontalLayout {
                             spacing: 8px;
-                            ActionBtn { label: @tr("📤 Export");        primary: false; small: true; width: 120px; clicked => { root.export-data(); } }
-                            ActionBtn { label: @tr("📂 Browse..."); primary: true;  small: true; width: 140px; clicked => { root.import-data(); } }
+                            ActionBtn { label: I18n.export-button;        primary: false; small: true; width: 120px; clicked => { root.export-data(); } }
+                            ActionBtn { label: I18n.browse-button; primary: true;  small: true; width: 140px; clicked => { root.import-data(); } }
                         }
                     }
                 }

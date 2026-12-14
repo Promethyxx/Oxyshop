@@ -1,4 +1,5 @@
 import { Palette } from "palette.slint";
+import { I18n } from "i18n.slint";
 
 export component ScanView inherits Rectangle {
     in-out property <bool> active: false;
@@ -87,7 +88,7 @@ export component ScanView inherits Rectangle {
                 border-radius: 28px;
                 background: cancel-ta.pressed ? #3a3a3a : #242424;
                 Text {
-                    text: @tr("Cancel");
+                    text: I18n.cancel;
                     color: #ffffff;
                     font-size: 17px;
                     font-weight: 600;
@@ -100,7 +101,7 @@ export component ScanView inherits Rectangle {
                 border-radius: 28px;
                 background: root.busy ? #3a3a3a : (shoot-ta.pressed ? #3f9f3f : #5cd65c);
                 Text {
-                    text: root.busy ? "…" : (@tr("Scan"));
+                    text: root.busy ? "…" : (I18n.scan);
                     color: #101010;
                     font-size: 20px;
                     font-weight: 700;

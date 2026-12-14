@@ -1,5 +1,4 @@
 use crate::data::{AppState, CAT_ORDER, Category, StockItem, cat_color_hex, cat_icon};
-use rust_i18n::t;
 
 pub const FALLBACK_CATEGORY: &str = "Divers";
 

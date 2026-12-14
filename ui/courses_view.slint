@@ -1,5 +1,6 @@
 import { Palette } from "palette.slint";
 import { StatCard, SearchBar, ActionBtn, IconBtn } from "components.slint";
+import { I18n } from "i18n.slint";
 
 export struct CourseItem {
     name: string,
@@ -40,8 +41,8 @@ export component CoursesView inherits Rectangle {
         // Header
         VerticalLayout {
             spacing: 2px;
-            Text { text: @tr("Shopping"); font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
-            Text { text: @tr("Check = purchased (auto stock +qty)"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+            Text { text: I18n.shopping; font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
+            Text { text: I18n.shopping-hint; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
         }
 
         Rectangle { height: 16px; }
@@ -49,9 +50,9 @@ export component CoursesView inherits Rectangle {
         // Stats
         HorizontalLayout {
             spacing: 8px; height: 64px;
-            StatCard { num: root.stat-total;     lbl: @tr("TO BUY");  horizontal-stretch: 1; }
-            StatCard { num: root.stat-done;       lbl: @tr("DONE");         num-color: Palette.green; horizontal-stretch: 1; }
-            StatCard { num: root.stat-remaining;  lbl: @tr("LEFT");      num-color: Palette.gold;  horizontal-stretch: 1; }
+            StatCard { num: root.stat-total;     lbl: I18n.to-buy;  horizontal-stretch: 1; }
+            StatCard { num: root.stat-done;       lbl: I18n.done;         num-color: Palette.green; horizontal-stretch: 1; }
+            StatCard { num: root.stat-remaining;  lbl: I18n.left;      num-color: Palette.gold;  horizontal-stretch: 1; }
         }
 
         Rectangle { height: 12px; }
@@ -60,7 +61,7 @@ export component CoursesView inherits Rectangle {
         SearchBar {
             height: 38px;
             text <=> root.search-text;
-            placeholder: @tr("Search...");
+            placeholder: I18n.search;
             edited(t) => { root.search-changed(t); }
         }
 
@@ -72,7 +73,7 @@ export component CoursesView inherits Rectangle {
             VerticalLayout {
                 alignment: center; spacing: 8px;
                 Text { text: "✅"; font-size: 32px; horizontal-alignment: center; }
-                Text { text: @tr("All done!"); font-size: 14px; color: Palette.text3; horizontal-alignment: center; }
+                Text { text: I18n.all-done; font-size: 14px; color: Palette.text3; horizontal-alignment: center; }
             }
         }
 

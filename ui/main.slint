@@ -13,6 +13,8 @@ export { CatRow }
 import { ScanView } from "scan_view.slint";
 
 import { WishlistView, WishModal, WishRow } from "wishlist_view.slint";
+import { I18n } from "i18n.slint";
+export { I18n }
 export { WishRow }
 
 export enum Tab { Menu, Stock, Courses, Wishlist, Config }
@@ -444,7 +446,7 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         alignment: center; spacing: 3px;
                         Text { text: "≡"; font-size: 20px; color: current-tab == Tab.Menu ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: @tr("Menu"); font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Menu ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: I18n.menu; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Menu ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.current-tab = Tab.Menu; } }
                 }
@@ -458,7 +460,7 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         alignment: center; spacing: 3px;
                         Text { text: "📦"; font-size: 20px; color: current-tab == Tab.Stock ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: @tr("Stock"); font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Stock ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: I18n.stock; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Stock ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.current-tab = Tab.Stock; } }
                 }
@@ -472,7 +474,7 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         alignment: center; spacing: 3px;
                         Text { text: "🛒"; font-size: 20px; color: current-tab == Tab.Courses ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: @tr("Shopping"); font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Courses ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: I18n.shopping; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Courses ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.current-tab = Tab.Courses; } }
                 }
@@ -486,7 +488,7 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         alignment: center; spacing: 3px;
                         Text { text: "♡"; font-size: 20px; color: current-tab == Tab.Wishlist ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: @tr("Wishlist"); font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Wishlist ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: I18n.wishlist; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Wishlist ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.current-tab = Tab.Wishlist; } }
                 }
@@ -500,7 +502,7 @@ export component AppWindow inherits Window {
                     VerticalLayout {
                         alignment: center; spacing: 3px;
                         Text { text: "🔧"; font-size: 20px; color: current-tab == Tab.Config ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: @tr("Config"); font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Config ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: I18n.config; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Config ? Palette.gold : Palette.text3; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.current-tab = Tab.Config; } }
                 }

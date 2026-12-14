@@ -1,4 +1,5 @@
 import { Palette } from "palette.slint";
+import { I18n } from "i18n.slint";
 
 // ── Icon button (circle) ─────────────────────────────────────────────────────
 export component IconBtn inherits Rectangle {
@@ -84,7 +85,7 @@ export component StatCard inherits Rectangle {
 // ── Search bar ───────────────────────────────────────────────────────────────
 export component SearchBar inherits Rectangle {
     in-out property <string> text <=> ti.text;
-    in property <string> placeholder: @tr("Search...");
+    in property <string> placeholder: I18n.search;
     callback edited(string);
 
     height: 38px;
@@ -280,7 +281,7 @@ export component ToleranceInput inherits HorizontalLayout {
         TouchArea { clicked => { ti.focus(); } }
     }
 
-    for label[i] in [@tr("Days"), @tr("Months"), @tr("Years")] : Rectangle {
+    for label[i] in [I18n.days, I18n.months, I18n.years] : Rectangle {
         horizontal-stretch: 1;
         height: 34px; border-radius: 8px;
         border-width: 1px;
