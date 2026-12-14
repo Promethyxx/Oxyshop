@@ -71,6 +71,12 @@ fn push(ui: &AppWindow, lang: &str) {
     }
     set! {
         set_categories => "categories",
+        set_profiles_title => "profiles_title",
+        set_use_profile => "use_profile",
+        set_delete_profile_confirm => "delete_profile_confirm",
+        set_data_title => "data_title",
+        set_reset_button => "reset_button",
+        set_reset_confirm => "reset_confirm",
         set_add_button => "add_button",
         set_delete_named => "delete_named",
         set_edit_category => "edit_category",

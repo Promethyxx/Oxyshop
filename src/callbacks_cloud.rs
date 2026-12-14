@@ -1,6 +1,8 @@
 use crate::callbacks_nextcloud::open_browser;
+use crate::callbacks_profiles;
 use crate::data;
 use crate::oauth::{self, Provider};
+use crate::profiles;
 use crate::state::{App, lock_app};
 use crate::storage::{
     DavConfig, backup_local_fn, dropbox_fetch, google_fetch, make_client, save_config,
@@ -41,10 +43,11 @@ impl Kind {
         self,
         client: &reqwest::blocking::Client,
         token: &str,
+        file: &str,
     ) -> Result<Option<data::AppState>, String> {
         match self {
-            Kind::Dropbox => dropbox_fetch(client, token),
-            Kind::Google => google_fetch(client, token),
+            Kind::Dropbox => dropbox_fetch(client, token, file),
+            Kind::Google => google_fetch(client, token, file),
         }
     }
 
@@ -88,7 +91,7 @@ struct Connected {
     remote: Option<data::AppState>,
 }
 
-fn wait_for_login(kind: Kind, attempt: u64) -> Result<Option<Connected>, String> {
+fn wait_for_login(kind: Kind, file: &str, attempt: u64) -> Result<Option<Connected>, String> {
     let client = make_client()?;
     let provider = kind.provider();
     let login = oauth::start(&provider)?;
@@ -100,7 +103,7 @@ fn wait_for_login(kind: Kind, attempt: u64) -> Result<Option<Connected>, String>
         return Ok(None);
     };
     let token = login.finish(&provider, &client, &code)?;
-    let remote = kind.fetch(&client, &token)?;
+    let remote = kind.fetch(&client, &token, file)?;
     Ok(Some(Connected { token, remote }))
 }
 
@@ -125,6 +128,7 @@ fn apply(
         st.state = remote;
     }
     st.dav_ok = true;
+    st.session_states.clear();
     st.save();
     drop(st);
     kind.set_connected(ui, true);
@@ -137,6 +141,7 @@ fn apply(
         t!("connected_uploaded")
     };
     (refresh.toast)(&format!("✅ {message}"));
+    callbacks_profiles::resync(ui, app, &refresh.all);
 }
 
 fn setup_kind(kind: Kind, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refresh: &Refresh) {
@@ -156,8 +161,9 @@ fn setup_kind(kind: Kind, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refresh: 
             let app = app.clone();
             let ui_weak = ui.as_weak();
             let refresh = refresh.clone();
+            let file = profiles::data_file(&lock_app(&app).config.active_profile);
             std::thread::spawn(move || {
-                let result = wait_for_login(kind, attempt);
+                let result = wait_for_login(kind, &file, attempt);
                 let _ = slint::invoke_from_event_loop(move || {
                     let Some(ui) = ui_weak.upgrade() else { return };
                     if ATTEMPT.load(Ordering::SeqCst) != attempt {
@@ -208,6 +214,13 @@ fn setup_kind(kind: Kind, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refresh: 
             ui.on_gdrive_disconnect(disconnect);
         }
     }
+}
+
+/// A login started for one profile must not end up in another one.
+pub fn cancel(ui: &AppWindow) {
+    ATTEMPT.fetch_add(1, Ordering::SeqCst);
+    ui.set_dbx_waiting(false);
+    ui.set_gdrive_waiting(false);
 }
 
 pub fn setup(

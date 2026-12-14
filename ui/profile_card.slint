@@ -1,0 +1,107 @@
+import { Palette } from "palette.slint";
+import { ActionBtn } from "components.slint";
+import { I18n } from "i18n.slint";
+
+export struct ProfileRow {
+    slug: string,
+    name: string,
+    active: bool,
+}
+
+export component ProfileCard inherits Rectangle {
+    in property <[ProfileRow]> profiles;
+    callback add(string);
+    callback use(string);
+    callback rename(string, string);
+    callback ask-delete(string, string);
+
+    max-width: 10000px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Palette.card-border;
+    background: Palette.card;
+
+    VerticalLayout {
+        padding: 14px; spacing: 8px;
+
+        Text {
+            text: I18n.profiles-title;
+            font-size: Palette.fs-xs + 0.5px; font-weight: 600;
+            color: Palette.text3; letter-spacing: 1px;
+        }
+
+        for row in root.profiles : HorizontalLayout {
+            spacing: 8px; height: 36px;
+
+            Rectangle {
+                width: 8px; height: 8px; border-radius: 4px;
+                y: (parent.height - self.height) / 2;
+                border-width: 1px; border-color: Palette.gold;
+                background: row.active ? Palette.gold : transparent;
+            }
+
+            if !row.active : Text {
+                text: row.name;
+                font-size: Palette.fs; color: Palette.text2;
+                horizontal-stretch: 1; vertical-alignment: center; overflow: elide;
+            }
+
+            if row.active : Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 8px; border-width: 1px; clip: true;
+                border-color: name-ti.has-focus ? rgba(232,168,124,0.3) : Palette.card-border;
+                name-ti := TextInput {
+                    x: 8px; width: parent.width - 16px; height: parent.height;
+                    text: row.name;
+                    font-size: Palette.fs; font-weight: 600; color: Palette.text;
+                    vertical-alignment: center;
+                    accepted => { root.rename(row.slug, self.text); }
+                    changed has-focus => {
+                        if !self.has-focus && self.text != row.name {
+                            root.rename(row.slug, self.text);
+                        }
+                    }
+                }
+            }
+
+            if !row.active : ActionBtn {
+                label: I18n.use-profile; small: true; width: 90px;
+                clicked => { root.use(row.slug); }
+            }
+
+            if !row.active : Rectangle {
+                width: 30px;
+                Text {
+                    text: "✕";
+                    font-size: Palette.fs; color: Palette.danger;
+                    horizontal-alignment: center; vertical-alignment: center;
+                }
+                TouchArea { clicked => { root.ask-delete(row.slug, row.name); } }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px; height: 36px;
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 8px; border-width: 1px; clip: true;
+                border-color: new-ti.has-focus ? rgba(232,168,124,0.3) : Palette.card-border;
+                new-ti := TextInput {
+                    x: 8px; width: parent.width - 16px; height: parent.height;
+                    font-size: Palette.fs; color: Palette.text;
+                    vertical-alignment: center;
+                    accepted => { root.add(self.text); self.text = ""; }
+                }
+                if new-ti.text == "" && !new-ti.has-focus : Text {
+                    x: 8px; y: (parent.height - self.preferred-height) / 2;
+                    text: I18n.name;
+                    font-size: Palette.fs; color: Palette.text3;
+                }
+            }
+            ActionBtn {
+                label: I18n.add-button; primary: true; width: 110px; height: 36px;
+                clicked => { root.add(new-ti.text); new-ti.text = ""; }
+            }
+        }
+    }
+}

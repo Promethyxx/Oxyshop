@@ -1,0 +1,37 @@
+import { Palette } from "palette.slint";
+import { I18n } from "i18n.slint";
+
+export component DataCard inherits Rectangle {
+    callback reset;
+
+    max-width: 10000px;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Palette.card-border;
+    background: Palette.card;
+
+    VerticalLayout {
+        padding: 14px; spacing: 10px;
+
+        Text {
+            text: I18n.data-title;
+            font-size: Palette.fs-xs + 0.5px; font-weight: 600;
+            color: Palette.text3; letter-spacing: 1px;
+        }
+
+        Rectangle {
+            height: 40px;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: Palette.danger;
+            opacity: ta.pressed ? 0.85 : 1;
+
+            Text {
+                text: I18n.reset-button;
+                font-size: Palette.fs; font-weight: 600; color: Palette.danger;
+                horizontal-alignment: center; vertical-alignment: center;
+            }
+            ta := TouchArea { clicked => { root.reset(); } }
+        }
+    }
+}

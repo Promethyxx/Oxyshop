@@ -6,6 +6,8 @@ import { CloudCard } from "cloud_card.slint";
 import { ProviderPicker } from "provider_picker.slint";
 import { ScrollRail } from "scroll_rail.slint";
 import { LanguageCard } from "language_card.slint";
+import { ProfileCard, ProfileRow } from "profile_card.slint";
+import { DataCard } from "data_card.slint";
 import { I18n } from "i18n.slint";
 
 export struct DavRow {
@@ -42,6 +44,13 @@ component DavField inherits Rectangle {
 
 export component ConfigView inherits Rectangle {
     background: Palette.bg;
+
+    in property <[ProfileRow]> profiles;
+    callback profile-add(string);
+    callback profile-use(string);
+    callback profile-rename(string, string);
+    callback ask-profile-delete(string, string);
+    callback ask-reset;
 
     in-out property <string> dav-url;
     in-out property <string> dav-user;
@@ -136,6 +145,14 @@ export component ConfigView inherits Rectangle {
 
             cfg-col := VerticalLayout {
                 spacing: 10px;
+
+                ProfileCard {
+                    profiles: root.profiles;
+                    add(name) => { root.profile-add(name); }
+                    use(slug) => { root.profile-use(slug); }
+                    rename(slug, name) => { root.profile-rename(slug, name); }
+                    ask-delete(slug, name) => { root.ask-profile-delete(slug, name); }
+                }
 
                 LanguageCard {
                     names: root.language-names;
@@ -696,6 +713,10 @@ export component ConfigView inherits Rectangle {
                             ActionBtn { label: I18n.browse-button; primary: true;  small: true; width: 140px; clicked => { root.import-data(); } }
                         }
                     }
+                }
+
+                DataCard {
+                    reset => { root.ask-reset(); }
                 }
             }
           }

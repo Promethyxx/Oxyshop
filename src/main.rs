@@ -7,6 +7,7 @@ mod callbacks_config;
 mod callbacks_data;
 mod callbacks_expiry;
 mod callbacks_nextcloud;
+mod callbacks_profiles;
 mod callbacks_wishlist;
 #[cfg(target_os = "android")]
 mod camera;
@@ -29,6 +30,7 @@ mod oauth;
 mod ocr;
 #[cfg(target_os = "android")]
 mod platform;
+mod profiles;
 #[cfg(any(target_os = "android", target_os = "windows", test))]
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 mod reminder;
@@ -93,7 +95,10 @@ fn main() {
 // ── Run ───────────────────────────────────────────────────────────────────────
 
 fn run() {
-    let config = load_config();
+    let mut config = load_config();
+    if config.sync_configured() {
+        callbacks_profiles::sync_at_startup(&mut config);
+    }
 
     let (mut state, dav_ok) = if config.sync_configured() {
         match sync_load(&config) {
@@ -120,6 +125,7 @@ fn run() {
         category_edit: String::new(),
         expiry_edit_key: String::new(),
         expiry_edit_lot: -1,
+        session_states: std::collections::HashMap::new(),
     }));
 
     let ui = match AppWindow::new() {
@@ -178,6 +184,17 @@ fn run() {
         &toast,
     );
     callbacks_cloud::setup(
+        &ui,
+        &app_state,
+        &[
+            &refresh_stock,
+            &refresh_courses,
+            &refresh_meals,
+            &refresh_sync,
+        ],
+        &toast,
+    );
+    callbacks_profiles::setup(
         &ui,
         &app_state,
         &[

@@ -1,4 +1,5 @@
 use crate::data::AppState;
+use crate::profiles::{self, Profile};
 use crate::secrets::Vault;
 use crate::{dropbox, google};
 use std::path::{Path, PathBuf};
@@ -84,7 +85,7 @@ fn backup_dir(cfg: &DavConfig) -> PathBuf {
 }
 
 fn data_path(cfg: &DavConfig) -> PathBuf {
-    base_dir(cfg).join("oxyshop.json")
+    base_dir(cfg).join(profiles::data_file(&cfg.active_profile))
 }
 
 fn config_path() -> PathBuf {
@@ -96,10 +97,6 @@ fn config_path() -> PathBuf {
     {
         app_dir().join("config.json")
     }
-}
-
-fn marker_filename() -> &'static str {
-    "oxyshop.sync.json"
 }
 
 // ── Local JSON ────────────────────────────────────────────────────────────────
@@ -153,16 +150,12 @@ impl DavAccount {
         }
     }
 
-    pub fn file_url(&self) -> String {
-        format!("{}oxyshop.json", self.base())
+    pub fn file_url(&self, name: &str) -> String {
+        format!("{}{name}", self.base())
     }
 
-    pub fn marker_url(&self) -> String {
-        format!("{}{}", self.base(), marker_filename())
-    }
-
-    pub fn backup_url(&self, ts: &str) -> String {
-        format!("{}backup/oxyshop_{}.json", self.base(), ts)
+    pub fn backup_url(&self, prefix: &str, ts: &str) -> String {
+        format!("{}backup/{prefix}{ts}.json", self.base())
     }
 }
 
@@ -212,6 +205,10 @@ pub struct DavConfig {
     pub dropbox_token: String,
     #[serde(default)]
     pub google_token: String,
+    #[serde(default)]
+    pub profiles: Vec<Profile>,
+    #[serde(default)]
+    pub active_profile: String,
 }
 
 impl Default for DavConfig {
@@ -239,6 +236,8 @@ impl Default for DavConfig {
             language: String::new(),
             dropbox_token: String::new(),
             google_token: String::new(),
+            profiles: vec![Profile::default()],
+            active_profile: String::new(),
         }
     }
 }
@@ -290,6 +289,25 @@ impl DavConfig {
 
     pub fn sync_configured(&self) -> bool {
         self.has_webdav() || self.has_dropbox() || self.has_google()
+    }
+
+    pub fn live_profiles(&self) -> impl Iterator<Item = &Profile> {
+        self.profiles.iter().filter(|p| !p.deleted)
+    }
+
+    pub fn normalize_profiles(&mut self) {
+        profiles::normalize(&mut self.profiles);
+        if self.live_profiles().all(|p| p.slug != self.active_profile) {
+            let first = self.live_profiles().next().map(|p| p.slug.clone());
+            self.active_profile = first.unwrap_or_default();
+        }
+    }
+
+    pub fn for_profile(&self, slug: &str) -> Self {
+        Self {
+            active_profile: slug.to_string(),
+            ..self.clone()
+        }
     }
 
     pub fn data_dir_display(&self) -> String {
@@ -346,6 +364,7 @@ pub fn load_config() -> DavConfig {
     for (i, account) in cfg.extra.iter_mut().enumerate() {
         clear_text |= vault.open(&extra_account(i), &mut account.pass);
     }
+    cfg.normalize_profiles();
     if clear_text && let Err(e) = save_config(&cfg) {
         eprintln!("config: {e}");
     }
@@ -412,6 +431,14 @@ fn ts_filename() -> String {
         .to_string()
 }
 
+const BACKUP_SUFFIX_LEN: usize = "2026-01-01_000000.json".len();
+
+fn is_backup_of(file: &str, prefix: &str) -> bool {
+    file.strip_prefix(prefix).is_some_and(|rest| {
+        rest.len() == BACKUP_SUFFIX_LEN && rest.starts_with(|c: char| c.is_ascii_digit())
+    })
+}
+
 /// Backup local avec rotation 30 fichiers max.
 pub fn backup_local_fn(cfg: &DavConfig, state: &AppState) {
     if !cfg.backup_local {
@@ -422,7 +449,8 @@ pub fn backup_local_fn(cfg: &DavConfig, state: &AppState) {
         return;
     }
     let ts = ts_filename();
-    let fname = format!("oxyshop_{}.json", ts);
+    let prefix = profiles::backup_prefix(&cfg.active_profile);
+    let fname = format!("{prefix}{ts}.json");
     let text = match serde_json::to_string_pretty(state) {
         Ok(t) => t,
         Err(_) => return,
@@ -432,7 +460,7 @@ pub fn backup_local_fn(cfg: &DavConfig, state: &AppState) {
     if let Ok(entries) = std::fs::read_dir(&dir) {
         let mut files: Vec<PathBuf> = entries
             .flatten()
-            .filter(|e| e.file_name().to_string_lossy().starts_with("oxyshop_"))
+            .filter(|e| is_backup_of(&e.file_name().to_string_lossy(), &prefix))
             .map(|e| e.path())
             .collect();
         files.sort();
@@ -440,6 +468,17 @@ pub fn backup_local_fn(cfg: &DavConfig, state: &AppState) {
             for old in &files[..files.len() - 30] {
                 let _ = std::fs::remove_file(old);
             }
+        }
+    }
+}
+
+pub fn delete_local_data(cfg: &DavConfig) {
+    if let Some(state) = load_local(cfg) {
+        backup_local_fn(cfg, &state);
+        if cfg.backup_local
+            && let Err(e) = std::fs::remove_file(data_path(cfg))
+        {
+            eprintln!("profile: {e}");
         }
     }
 }
@@ -468,13 +507,14 @@ pub fn backup_on_exit(cfg: &DavConfig, state: &AppState) {
             Ok(t) => t,
             Err(_) => return,
         };
+        let prefix = profiles::backup_prefix(&cfg.active_profile);
         std::thread::spawn(move || {
             let ts = ts_filename();
             if let Ok(client) = make_client() {
                 for account in &accounts {
                     backup_dav_upload(
                         &client,
-                        &account.backup_url(&ts),
+                        &account.backup_url(&prefix, &ts),
                         &account.user,
                         &account.pass,
                         &body,
@@ -517,14 +557,6 @@ fn now_ts() -> u64 {
         .as_secs()
 }
 
-fn read_marker(client: &reqwest::blocking::Client, url: &str, user: &str, pass: &str) -> u64 {
-    let resp = match client.get(url).basic_auth(user, Some(pass)).send() {
-        Ok(r) if r.status().is_success() => r,
-        _ => return 0,
-    };
-    resp.text().map_or(0, |text| marker_ts(&text))
-}
-
 fn marker_ts(text: &str) -> u64 {
     serde_json::from_str::<serde_json::Value>(text)
         .ok()
@@ -536,40 +568,82 @@ fn marker_body(ts: u64) -> String {
     format!("{{\"ts\":{},\"app\":\"Oxyshop\"}}", ts)
 }
 
-fn write_marker(client: &reqwest::blocking::Client, url: &str, user: &str, pass: &str, ts: u64) {
-    let body = marker_body(ts);
-    let _ = client
-        .put(url)
-        .basic_auth(user, Some(pass))
-        .header("Content-Type", "application/json")
-        .body(body)
-        .send();
-}
-
-// ── WebDAV ────────────────────────────────────────────────────────────────────
+// ── Remote files ─────────────────────────────────────────────────────────────
 
 enum Source {
-    Dav {
-        file: String,
-        marker: String,
-        user: String,
-        pass: String,
-    },
+    Dav(DavAccount),
     Dropbox(String),
     Google(String),
 }
 
+impl Source {
+    /// `Ok(None)` when the file does not exist yet.
+    fn read(
+        &self,
+        client: &reqwest::blocking::Client,
+        name: &str,
+    ) -> Result<Option<String>, String> {
+        match self {
+            Source::Dav(account) => {
+                let url = account.file_url(name);
+                let resp = client
+                    .get(&url)
+                    .basic_auth(&account.user, Some(&account.pass))
+                    .send()
+                    .map_err(|e| format!("{url} — {e}"))?;
+                if resp.status() == reqwest::StatusCode::NOT_FOUND {
+                    return Ok(None);
+                }
+                if !resp.status().is_success() {
+                    return Err(format!("{url} — HTTP {}", resp.status()));
+                }
+                resp.text().map(Some).map_err(|e| format!("{url} — {e}"))
+            }
+            Source::Dropbox(token) => {
+                dropbox::download(&dropbox::Api::default(), client, token, name)
+                    .map_err(|e| format!("Dropbox — {e}"))
+            }
+            Source::Google(token) => google::download(&google::Api::default(), client, token, name)
+                .map_err(|e| format!("Google Drive — {e}")),
+        }
+    }
+
+    fn write(
+        &self,
+        client: &reqwest::blocking::Client,
+        name: &str,
+        body: &str,
+    ) -> Result<(), String> {
+        match self {
+            Source::Dav(account) => {
+                let url = account.file_url(name);
+                let resp = client
+                    .put(&url)
+                    .basic_auth(&account.user, Some(&account.pass))
+                    .header("Content-Type", "application/json")
+                    .body(body.to_string())
+                    .send()
+                    .map_err(|e| format!("{url} — {e}"))?;
+                if matches!(resp.status().as_u16(), 200 | 201 | 204) {
+                    Ok(())
+                } else {
+                    Err(format!("{url} — HTTP {}", resp.status()))
+                }
+            }
+            Source::Dropbox(token) => {
+                dropbox::upload(&dropbox::Api::default(), client, token, name, body)
+                    .map_err(|e| format!("Dropbox — {e}"))
+            }
+            Source::Google(token) => {
+                google::upload(&google::Api::default(), client, token, name, body)
+                    .map_err(|e| format!("Google Drive — {e}"))
+            }
+        }
+    }
+}
+
 fn sources(cfg: &DavConfig) -> Vec<Source> {
-    let mut sources: Vec<Source> = cfg
-        .accounts()
-        .into_iter()
-        .map(|a| Source::Dav {
-            file: a.file_url(),
-            marker: a.marker_url(),
-            user: a.user,
-            pass: a.pass,
-        })
-        .collect();
+    let mut sources: Vec<Source> = cfg.accounts().into_iter().map(Source::Dav).collect();
     if cfg.has_dropbox() {
         sources.push(Source::Dropbox(cfg.dropbox_token.clone()));
     }
@@ -579,56 +653,12 @@ fn sources(cfg: &DavConfig) -> Vec<Source> {
     sources
 }
 
-fn source_ts(client: &reqwest::blocking::Client, source: &Source) -> u64 {
-    match source {
-        Source::Dav {
-            marker, user, pass, ..
-        } => read_marker(client, marker, user, pass),
-        Source::Dropbox(token) => {
-            dropbox::download(&dropbox::Api::default(), client, token, marker_filename())
-                .ok()
-                .flatten()
-                .map_or(0, |text| marker_ts(&text))
-        }
-        Source::Google(token) => {
-            google::download(&google::Api::default(), client, token, marker_filename())
-                .ok()
-                .flatten()
-                .map_or(0, |text| marker_ts(&text))
-        }
-    }
-}
-
-fn source_load(client: &reqwest::blocking::Client, source: &Source) -> Result<AppState, String> {
-    match source {
-        Source::Dav {
-            file, user, pass, ..
-        } => {
-            let resp = client
-                .get(file)
-                .basic_auth(user, Some(pass))
-                .send()
-                .map_err(|e| format!("{} — {}", file, e))?;
-            if !resp.status().is_success() {
-                return Err(format!("{} — HTTP {}", file, resp.status()));
-            }
-            resp.json::<AppState>()
-                .map_err(|e| format!("{} — {}", file, e))
-        }
-        Source::Dropbox(token) => {
-            dropbox_fetch(client, token)?.ok_or_else(|| t!("no_source").into_owned())
-        }
-        Source::Google(token) => {
-            google_fetch(client, token)?.ok_or_else(|| t!("no_source").into_owned())
-        }
-    }
-}
-
 pub fn dropbox_fetch(
     client: &reqwest::blocking::Client,
     token: &str,
+    name: &str,
 ) -> Result<Option<AppState>, String> {
-    dropbox::download(&dropbox::Api::default(), client, token, "oxyshop.json")
+    dropbox::download(&dropbox::Api::default(), client, token, name)
         .and_then(|text| {
             text.map(|t| serde_json::from_str(&t).map_err(|e| e.to_string()))
                 .transpose()
@@ -639,8 +669,9 @@ pub fn dropbox_fetch(
 pub fn google_fetch(
     client: &reqwest::blocking::Client,
     token: &str,
+    name: &str,
 ) -> Result<Option<AppState>, String> {
-    google::download(&google::Api::default(), client, token, "oxyshop.json")
+    google::download(&google::Api::default(), client, token, name)
         .and_then(|text| {
             text.map(|t| serde_json::from_str(&t).map_err(|e| e.to_string()))
                 .transpose()
@@ -650,18 +681,31 @@ pub fn google_fetch(
 
 pub fn sync_load(cfg: &DavConfig) -> Result<AppState, String> {
     let client = make_client()?;
+    let marker = profiles::marker_file(&cfg.active_profile);
+    let data = profiles::data_file(&cfg.active_profile);
 
     let mut ordered: Vec<(u64, Source)> = sources(cfg)
         .into_iter()
-        .map(|s| (source_ts(&client, &s), s))
+        .map(|s| {
+            let ts = s
+                .read(&client, &marker)
+                .ok()
+                .flatten()
+                .map_or(0, |text| marker_ts(&text));
+            (ts, s)
+        })
         .collect();
     // Most recent first; ties keep the configuration order.
     ordered.sort_by_key(|(ts, _)| std::cmp::Reverse(*ts));
 
     let mut last_err = t!("no_source").into_owned();
     for (_, source) in &ordered {
-        match source_load(&client, source) {
-            Ok(state) => return Ok(state),
+        match source.read(&client, &data) {
+            Ok(Some(text)) => match serde_json::from_str(&text) {
+                Ok(state) => return Ok(state),
+                Err(e) => last_err = e.to_string(),
+            },
+            Ok(None) => {}
             Err(e) => last_err = e,
         }
     }
@@ -671,66 +715,17 @@ pub fn sync_load(cfg: &DavConfig) -> Result<AppState, String> {
 pub fn sync_save(cfg: &DavConfig, state: &AppState) -> Result<(), String> {
     let body = serde_json::to_string_pretty(state).map_err(|e| e.to_string())?;
     let client = make_client()?;
-    let ts = now_ts();
+    let marker = marker_body(now_ts());
+    let marker_name = profiles::marker_file(&cfg.active_profile);
+    let data_name = profiles::data_file(&cfg.active_profile);
     let mut last_err = String::new();
 
-    for account in cfg.accounts() {
-        match client
-            .put(account.file_url())
-            .basic_auth(&account.user, Some(&account.pass))
-            .header("Content-Type", "application/json")
-            .body(body.clone())
-            .send()
-        {
-            Ok(r) if matches!(r.status().as_u16(), 200 | 201 | 204) => {
-                write_marker(
-                    &client,
-                    &account.marker_url(),
-                    &account.user,
-                    &account.pass,
-                    ts,
-                );
-            }
-            Ok(r) => {
-                last_err = format!("{} — HTTP {}", account.file_url(), r.status());
-            }
-            Err(e) => {
-                last_err = format!("{} — {}", account.file_url(), e);
-            }
-        }
-    }
-
-    if cfg.has_dropbox() {
-        let api = dropbox::Api::default();
-        let saved = dropbox::upload(&api, &client, &cfg.dropbox_token, "oxyshop.json", &body)
-            .and_then(|()| {
-                dropbox::upload(
-                    &api,
-                    &client,
-                    &cfg.dropbox_token,
-                    marker_filename(),
-                    &marker_body(ts),
-                )
-            });
+    for source in sources(cfg) {
+        let saved = source
+            .write(&client, &data_name, &body)
+            .and_then(|()| source.write(&client, &marker_name, &marker));
         if let Err(e) = saved {
-            last_err = format!("Dropbox — {e}");
-        }
-    }
-
-    if cfg.has_google() {
-        let api = google::Api::default();
-        let saved = google::upload(&api, &client, &cfg.google_token, "oxyshop.json", &body)
-            .and_then(|()| {
-                google::upload(
-                    &api,
-                    &client,
-                    &cfg.google_token,
-                    marker_filename(),
-                    &marker_body(ts),
-                )
-            });
-        if let Err(e) = saved {
-            last_err = format!("Google Drive — {e}");
+            last_err = e;
         }
     }
 
@@ -741,19 +736,99 @@ pub fn sync_save(cfg: &DavConfig, state: &AppState) -> Result<(), String> {
     }
 }
 
+/// Sends the local data of a profile the source has never seen.
+fn upload_missing(client: &reqwest::blocking::Client, source: &Source, cfg: &DavConfig) {
+    let name = profiles::data_file(&cfg.active_profile);
+    let Some(body) = load_local(cfg).and_then(|s| serde_json::to_string_pretty(&s).ok()) else {
+        return;
+    };
+    if !matches!(source.read(client, &name), Ok(None)) {
+        return;
+    }
+    let saved = source.write(client, &name, &body).and_then(|()| {
+        source.write(
+            client,
+            &profiles::marker_file(&cfg.active_profile),
+            &marker_body(now_ts()),
+        )
+    });
+    if let Err(e) = saved {
+        eprintln!("profiles: {e}");
+    }
+}
+
+/// Merges the profile list of every reachable source and writes it back where it differs.
+pub fn sync_profiles(cfg: &DavConfig, main_is_empty: bool) -> Result<Vec<Profile>, String> {
+    let client = make_client()?;
+    let mut reached = Vec::new();
+    let mut remote = Vec::new();
+    let mut last_err = None;
+    for source in sources(cfg) {
+        match source.read(&client, profiles::INDEX_FILE) {
+            Ok(text) => {
+                let list = match text {
+                    Some(t) => match profiles::parse_index(&t) {
+                        Some(list) => Some(list),
+                        None => {
+                            last_err = Some(format!("{}: invalid", profiles::INDEX_FILE));
+                            continue;
+                        }
+                    },
+                    None => None,
+                };
+                if let Some(list) = &list {
+                    remote = profiles::merge(&remote, list);
+                }
+                reached.push((source, list));
+            }
+            Err(e) => last_err = Some(e),
+        }
+    }
+    if reached.is_empty()
+        && let Some(e) = last_err
+    {
+        return Err(e);
+    }
+
+    let merged = profiles::reconcile(&cfg.profiles, &remote, main_is_empty);
+    for (source, list) in &reached {
+        let unlisted = merged.iter().filter(|p| {
+            !p.deleted
+                && list
+                    .as_ref()
+                    .is_none_or(|l| l.iter().all(|r| r.slug != p.slug))
+        });
+        for profile in unlisted {
+            upload_missing(&client, source, &cfg.for_profile(&profile.slug));
+        }
+    }
+    let single_untouched = matches!(merged.as_slice(), [p] if profiles::is_untouched_main(p));
+    if !single_untouched {
+        let body = profiles::index_json(&merged);
+        for (source, list) in reached {
+            if list.is_none_or(|l| !profiles::same(&l, &merged))
+                && let Err(e) = source.write(&client, profiles::INDEX_FILE, &body)
+            {
+                eprintln!("profiles: {e}");
+            }
+        }
+    }
+    Ok(merged)
+}
+
 pub fn dav_test(account: &DavAccount) -> Result<(), String> {
     validate_dav_url(&account.url)?;
     let client = make_client()?;
     let resp = client
-        .head(account.file_url())
+        .head(account.file_url(&profiles::data_file(profiles::MAIN)))
         .basic_auth(&account.user, Some(&account.pass))
         .send()
-        .map_err(|e| format!("{} — {}", account.file_url(), e))?;
+        .map_err(|e| format!("{} — {}", account.url, e))?;
     let s = resp.status().as_u16();
     if s < 500 {
         Ok(())
     } else {
-        Err(format!("{} — HTTP {}", account.file_url(), s))
+        Err(format!("{} — HTTP {}", account.url, s))
     }
 }
 
@@ -795,4 +870,28 @@ pub fn export_json_to(dest: &Path, state: &AppState) -> Result<PathBuf, String> 
 pub fn import_json(path: &str) -> Result<AppState, String> {
     let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
     serde_json::from_str(&text).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn backup_rotation_stays_within_one_profile() {
+        let main = profiles::backup_prefix(profiles::MAIN);
+        let other = profiles::backup_prefix("a-1");
+        assert!(is_backup_of("oxyshop_2026-12-14_101500.json", &main));
+        assert!(!is_backup_of("oxyshop_p_a-1_2026-12-14_101500.json", &main));
+        assert!(is_backup_of("oxyshop_p_a-1_2026-12-14_101500.json", &other));
+        assert!(!is_backup_of("oxyshop_2026-12-14_101500.json", &other));
+    }
+
+    #[test]
+    fn a_config_without_profiles_gets_the_main_one() {
+        let mut cfg: DavConfig = serde_json::from_str("{}").unwrap_or_default();
+        cfg.active_profile = "gone".into();
+        cfg.normalize_profiles();
+        assert_eq!(cfg.live_profiles().count(), 1);
+        assert_eq!(cfg.active_profile, profiles::MAIN);
+    }
 }

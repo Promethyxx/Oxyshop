@@ -1,0 +1,41 @@
+import { Palette } from "palette.slint";
+import { ActionBtn } from "components.slint";
+import { I18n } from "i18n.slint";
+
+export component ConfirmModal inherits Rectangle {
+    in property <string> message;
+    in property <string> confirm-label;
+    callback confirm;
+    callback cancel;
+
+    background: rgba(0, 0, 0, 0.6);
+
+    TouchArea { clicked => { root.cancel(); } }
+
+    Rectangle {
+        width: min(parent.width - 40px, 420px);
+        height: box.preferred-height;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 12px;
+        border-width: 1px;
+        border-color: Palette.card-border;
+        background: Palette.bg2;
+
+        TouchArea {}
+
+        box := VerticalLayout {
+            padding: 18px; spacing: 16px;
+
+            Text {
+                text: root.message;
+                font-size: Palette.fs; color: Palette.text; wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                ActionBtn { label: I18n.cancel; clicked => { root.cancel(); } }
+                ActionBtn { label: root.confirm-label; primary: true; clicked => { root.confirm(); } }
+            }
+        }
+    }
+}

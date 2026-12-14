@@ -1,5 +1,7 @@
+use crate::callbacks_profiles;
 use crate::data;
 use crate::nextcloud::{self, Credentials};
+use crate::profiles;
 use crate::state::{App, lock_app};
 use crate::storage::{backup_local_fn, make_client, save_config};
 use crate::{AppWindow, RefreshFn, ToastFn};
@@ -37,7 +39,12 @@ pub(crate) fn open_browser(url: &str) -> bool {
     crate::platform::get().is_some_and(|p| p.open_url(url))
 }
 
-fn wait_for_login(server: &str, folder: &str, attempt: u64) -> Result<Option<Connected>, String> {
+fn wait_for_login(
+    server: &str,
+    folder: &str,
+    file: &str,
+    attempt: u64,
+) -> Result<Option<Connected>, String> {
     let client = make_client()?;
     let login = nextcloud::start(&client, server)?;
     if !open_browser(&login.login) {
@@ -56,7 +63,7 @@ fn wait_for_login(server: &str, folder: &str, attempt: u64) -> Result<Option<Con
         nextcloud::ensure_folder(&client, &creds, folder)?;
         let url = nextcloud::folder_url(&creds.server, &creds.login_name, folder)
             .ok_or("invalid address")?;
-        let remote = nextcloud::fetch(&client, &creds, &url)?;
+        let remote = nextcloud::fetch(&client, &creds, &url, file)?;
         return Ok(Some(Connected { creds, url, remote }));
     }
     Err("timeout".to_string())
@@ -77,6 +84,7 @@ fn apply(ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected, refresh: &
         st.state = remote;
     }
     st.dav_ok = true;
+    st.session_states.clear();
     st.save();
     ui.set_cfg_url(st.config.url.clone().into());
     ui.set_cfg_user(st.config.user.clone().into());
@@ -91,6 +99,13 @@ fn apply(ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected, refresh: &
         t!("connected_uploaded")
     };
     (refresh.toast)(&format!("✅ {message}"));
+    callbacks_profiles::resync(ui, app, &refresh.all);
+}
+
+/// A login started for one profile must not end up in another one.
+pub fn cancel(ui: &AppWindow) {
+    ATTEMPT.fetch_add(1, Ordering::SeqCst);
+    ui.set_nc_waiting(false);
 }
 
 pub fn setup(
@@ -137,8 +152,9 @@ pub fn setup(
             let app = app.clone();
             let ui_weak = ui.as_weak();
             let refresh = refresh.clone();
+            let file = profiles::data_file(&lock_app(&app).config.active_profile);
             std::thread::spawn(move || {
-                let result = wait_for_login(&server, &folder, attempt);
+                let result = wait_for_login(&server, &folder, &file, attempt);
                 let _ = slint::invoke_from_event_loop(move || {
                     let Some(ui) = ui_weak.upgrade() else { return };
                     if ATTEMPT.load(Ordering::SeqCst) != attempt {

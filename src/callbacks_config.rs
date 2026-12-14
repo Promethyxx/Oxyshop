@@ -162,10 +162,14 @@ pub fn setup(
                 let language = std::mem::take(&mut st.config.language);
                 let dropbox_token = std::mem::take(&mut st.config.dropbox_token);
                 let google_token = std::mem::take(&mut st.config.google_token);
+                let profiles = std::mem::take(&mut st.config.profiles);
+                let active_profile = std::mem::take(&mut st.config.active_profile);
                 st.config = DavConfig {
                     language,
                     dropbox_token,
                     google_token,
+                    profiles,
+                    active_profile,
                     ..DavConfig::default()
                 };
                 if let Err(e) = save_cfg(&st.config) {

@@ -4,10 +4,11 @@
 use crate::categories::display_name;
 use crate::data::{self, AppState};
 use crate::expiry;
-use crate::storage::{DavConfig, save_local, sync_save};
+use crate::storage::{DavConfig, backup_local_fn, save_local, sync_save};
 use crate::wishlist::{WishColumn, WishGrouping, WishSection, format_price};
 use crate::{CatGroup, CatRow, CourseCat, CourseItem, ExpiryLotRow, MealSlot, StockItem, WishRow};
 use slint::{Color, ModelRc, SharedString, VecModel};
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 pub struct App {
@@ -19,6 +20,7 @@ pub struct App {
     pub category_edit: String,
     pub expiry_edit_key: String,
     pub expiry_edit_lot: i32,
+    pub session_states: HashMap<String, AppState>,
 }
 
 impl App {
@@ -52,6 +54,12 @@ impl App {
                 eprintln!("Synchronisation échouée : {e}");
             }
         });
+    }
+
+    pub fn reset_profile(&mut self) {
+        backup_local_fn(&self.config, &self.state);
+        self.state = AppState::with_defaults();
+        self.save();
     }
 
     pub fn save(&mut self) {

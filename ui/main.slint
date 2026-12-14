@@ -13,6 +13,9 @@ export { CatRow }
 import { ScanView } from "scan_view.slint";
 
 import { WishlistView, WishModal, WishRow } from "wishlist_view.slint";
+import { ProfileRow } from "profile_card.slint";
+export { ProfileRow }
+import { ConfirmModal } from "confirm_modal.slint";
 import { I18n } from "i18n.slint";
 export { I18n }
 export { WishRow }
@@ -36,6 +39,19 @@ export component AppWindow inherits Window {
     in property <[string]> language-names;
     in-out property <int>  language-index;
     callback set-language(int);
+
+    // ── Profiles ───────────────────────────────────────────────────────────
+    in property <[ProfileRow]> profiles;
+    in property <string> active-profile-name;
+    callback profile-add(string);
+    callback profile-use(string);
+    callback profile-rename(string, string);
+    callback profile-delete(string);
+    callback profiles-relabel;
+    callback data-reset;
+    property <int> confirm-kind: 0;
+    property <string> confirm-slug;
+    property <string> confirm-name;
 
     // ── Version ────────────────────────────────────────────────────────────
     in property <string> app-version;
@@ -379,7 +395,20 @@ export component AppWindow inherits Window {
                 gdrive-disconnect    => { root.gdrive-disconnect(); }
                 language-names:      root.language-names;
                 language-index:      root.language-index;
-                set-language(i)      => { root.set-language(i); }
+                set-language(i)      => { root.set-language(i); root.profiles-relabel(); }
+                profiles:            root.profiles;
+                profile-add(n)       => { root.profile-add(n); }
+                profile-use(s)       => { root.profile-use(s); }
+                profile-rename(s, n) => { root.profile-rename(s, n); }
+                ask-profile-delete(s, n) => {
+                    root.confirm-slug = s;
+                    root.confirm-name = n;
+                    root.confirm-kind = 1;
+                }
+                ask-reset => {
+                    root.confirm-name = root.active-profile-name;
+                    root.confirm-kind = 2;
+                }
                 dav-url      <=> root.cfg-url;
                 dav-user     <=> root.cfg-user;
                 dav-pass     <=> root.cfg-pass;
@@ -649,5 +678,22 @@ export component AppWindow inherits Window {
         x: 0; y: 0; width: root.width; height: root.height;
         message <=> root.toast-msg;
         show    <=> root.toast-show;
+    }
+
+    if root.confirm-kind != 0 : ConfirmModal {
+        x: 0; y: 0; width: root.width; height: root.height;
+        message: I18n.fill(
+            root.confirm-kind == 1 ? I18n.delete-profile-confirm : I18n.reset-confirm,
+            root.confirm-name);
+        confirm-label: root.confirm-kind == 1 ? I18n.delete : I18n.reset-button;
+        cancel => { root.confirm-kind = 0; }
+        confirm => {
+            if root.confirm-kind == 1 {
+                root.profile-delete(root.confirm-slug);
+            } else {
+                root.data-reset();
+            }
+            root.confirm-kind = 0;
+        }
     }
 }

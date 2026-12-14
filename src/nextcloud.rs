@@ -164,9 +164,10 @@ pub fn fetch(
     client: &Client,
     creds: &Credentials,
     folder_url: &str,
+    name: &str,
 ) -> Result<Option<AppState>, String> {
     let resp = client
-        .get(format!("{folder_url}oxyshop.json"))
+        .get(format!("{folder_url}{name}"))
         .basic_auth(&creds.login_name, Some(&creds.app_password))
         .send()
         .map_err(|e| e.to_string())?;
@@ -278,7 +279,11 @@ mod tests {
         let creds = poll(&client, &login.poll).unwrap().unwrap();
         ensure_folder(&client, &creds, "Oxyshop").unwrap();
         let url = folder_url(&creds.server, &creds.login_name, "Oxyshop").unwrap();
-        assert!(fetch(&client, &creds, &url).unwrap().is_none());
+        assert!(
+            fetch(&client, &creds, &url, "oxyshop.json")
+                .unwrap()
+                .is_none()
+        );
         assert_eq!(
             handle.join().unwrap(),
             vec![
