@@ -1,5 +1,5 @@
-//! Callbacks Slint pour la configuration (WebDAV 1/2, backup, export/import
-//! des données depuis l'écran Config, langue, fermeture de l'application).
+//! Slint callbacks for configuration (WebDAV 1/2, backup, export/import of
+//! data from the Config screen, language, application close).
 
 use crate::DavRow;
 use crate::language;
@@ -35,7 +35,7 @@ pub fn setup(
     rsync: &RefreshFn,
     toast: &ToastFn,
 ) {
-    // ── Thème / langue ───────────────────────────────────────────────────
+    // ── Theme / language ─────────────────────────────────────────────────
 
     ui.on_set_language({
         let app = app_state.clone();
@@ -187,7 +187,7 @@ pub fn setup(
         }
     });
 
-    // ── WebDAV supplémentaires ───────────────────────────────────────────
+    // ── Extra WebDAV accounts ────────────────────────────────────────────
 
     ui.on_extra_add({
         let app = app_state.clone();
@@ -275,7 +275,7 @@ pub fn setup(
         }
     });
 
-    // ── Export / Import des données depuis l'écran Config ───────────────
+    // ── Export / Import from the Config screen ──────────────────────────
 
     ui.on_cfg_export({
         let app = app_state.clone();
@@ -300,7 +300,7 @@ pub fn setup(
                 };
                 match dialog.save_file() {
                     Some(path) => export_json_to(&path, &st.state),
-                    None => return, // Annulé par l'utilisateur
+                    None => return, // Cancelled by the user
                 }
             };
 
@@ -352,7 +352,7 @@ pub fn setup(
             }
             #[cfg(target_os = "android")]
             {
-                // Sur Android : tente d'importer oxyshop-import.json depuis le dossier de données de l'app.
+                // On Android: try to import oxyshop-import.json from the app data directory.
                 let data_dir = crate::storage::android_data_dir();
                 let path = data_dir.join("oxyshop-import.json");
                 let path_str = path.to_string_lossy().to_string();
@@ -500,7 +500,7 @@ pub fn setup(
         }
     });
 
-    // ── Backup à la fermeture ─────────────────────────────────────────────
+    // ── Backup on exit ───────────────────────────────────────────────────
 
     ui.window().on_close_requested({
         let app = app_state.clone();

@@ -59,8 +59,8 @@ fn is_writable(dir: &std::path::Path) -> bool {
     ok
 }
 
-/// Dossier racine des données. Sur desktop : oxyshop_config/ à côté de l'exe
-/// sauf si data_dir est renseigné.
+/// Root data directory. On desktop: oxyshop_config/ next to the executable
+/// unless data_dir is set.
 fn base_dir(cfg: &DavConfig) -> PathBuf {
     #[cfg(target_os = "android")]
     {
@@ -377,7 +377,7 @@ pub fn clear_config() -> std::io::Result<()> {
     for i in 0..MAX_EXTRA {
         Vault::system().forget(&extra_account(i));
     }
-    // L'absence du fichier n'est pas une erreur : "pas de config" est un état valide.
+    // A missing file is not an error: "no config" is a valid state.
     match std::fs::remove_file(config_path()) {
         Ok(()) => Ok(()),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
@@ -385,13 +385,13 @@ pub fn clear_config() -> std::io::Result<()> {
     }
 }
 
-// ── Validation des URLs ──────────────────────────────────────────────────────
+// ── URL validation ───────────────────────────────────────────────────────────
 //
-// Toute URL WebDAV renseignée par l'utilisateur est validée avant d'être
-// utilisée pour construire une requête réseau : on vérifie qu'elle est
-// syntaxiquement correcte et qu'elle utilise un schéma http/https. Cela évite
-// les requêtes malformées ou les tentatives d'exploitation via une URL
-// bricolée (ex: "ht tp://...", "file:///etc/passwd", espaces, etc.).
+// Every WebDAV URL entered by the user is validated before it is used to
+// build a network request: we check that it is syntactically correct and
+// uses an http/https scheme. This prevents malformed requests or exploitation
+// attempts through a crafted URL (e.g. "ht tp://...", "file:///etc/passwd",
+// spaces, etc.).
 pub fn validate_dav_url(raw: &str) -> Result<Url, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
@@ -428,7 +428,7 @@ pub fn backup_local_fn(cfg: &DavConfig, state: &AppState) {
         Err(_) => return,
     };
     let _ = std::fs::write(dir.join(&fname), &text);
-    // Purge : garde les 30 plus récents
+    // Purge: keep the 30 most recent
     if let Ok(entries) = std::fs::read_dir(&dir) {
         let mut files: Vec<PathBuf> = entries
             .flatten()
@@ -459,7 +459,7 @@ fn backup_dav_upload(
         .send();
 }
 
-/// Backup complet à la fermeture (local + WebDAV).
+/// Full backup on exit (local + WebDAV).
 pub fn backup_on_exit(cfg: &DavConfig, state: &AppState) {
     backup_local_fn(cfg, state);
     let accounts = cfg.accounts();
@@ -508,7 +508,7 @@ pub fn make_client() -> Result<reqwest::blocking::Client, String> {
     builder.build().map_err(|e| format!("client: {}", e))
 }
 
-// ── Marqueur de sync ──────────────────────────────────────────────────────────
+// ── Sync marker ──────────────────────────────────────────────────────────────
 
 fn now_ts() -> u64 {
     std::time::SystemTime::now()
@@ -759,8 +759,8 @@ pub fn dav_test(account: &DavAccount) -> Result<(), String> {
 
 // ── Export / Import ───────────────────────────────────────────────────────────
 
-/// Chemin par défaut si l'utilisateur n'en choisit pas un explicitement
-/// (utilisé aussi sur Android, où il n'y a pas de sélecteur de fichier natif).
+/// Default path when the user does not pick one explicitly
+/// (also used on Android, which has no native file picker).
 pub fn default_export_path() -> PathBuf {
     #[cfg(target_os = "android")]
     {
@@ -775,14 +775,14 @@ pub fn default_export_path() -> PathBuf {
     }
 }
 
-/// Exporte vers le chemin par défaut (comportement historique / Android).
+/// Exports to the default path (legacy behavior / Android).
 #[cfg(target_os = "android")]
 pub fn export_json(_cfg: &DavConfig, state: &AppState) -> Result<PathBuf, String> {
     export_json_to(&default_export_path(), state)
 }
 
-/// Exporte vers un chemin explicite, choisi par l'utilisateur via la boîte
-/// de dialogue "Enregistrer sous" (desktop).
+/// Exports to an explicit path chosen by the user through the "Save as"
+/// dialog (desktop).
 pub fn export_json_to(dest: &Path, state: &AppState) -> Result<PathBuf, String> {
     if let Some(parent) = dest.parent() {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;

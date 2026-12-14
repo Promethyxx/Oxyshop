@@ -58,15 +58,15 @@ mod ui {
 pub use ui::*;
 rust_i18n::i18n!("locales", fallback = "en");
 
-/// Fonction de rafraîchissement d'une vue (recalcule un modèle Slint à partir
-/// de l'état applicatif courant et le pousse dans l'UI).
+/// Refresh function for a view (recomputes a Slint model from the current
+/// application state and pushes it to the UI).
 ///
-/// `Arc` (et non `Rc`) + `Send + Sync` : ces closures sont aussi appelées
-/// depuis des threads d'arrière-plan (test de connexion WebDAV notamment),
-/// via `std::thread::spawn` / `slint::invoke_from_event_loop`, qui exigent
-/// des closures `Send`.
+/// `Arc` (not `Rc`) + `Send + Sync`: these closures are also called from
+/// background threads (the WebDAV connection test in particular), through
+/// `std::thread::spawn` / `slint::invoke_from_event_loop`, which require
+/// `Send` closures.
 pub type RefreshFn = Arc<dyn Fn() + Send + Sync>;
-/// Fonction d'affichage d'un toast temporaire (mêmes contraintes que ci-dessus).
+/// Function that shows a temporary toast (same constraints as above).
 pub type ToastFn = Arc<dyn Fn(&str) + Send + Sync>;
 
 // ── Entry points ──────────────────────────────────────────────────────────────
@@ -79,7 +79,7 @@ fn android_main(app: slint::android::AndroidApp) {
     }
     platform::init(app.clone());
     if let Err(e) = slint::android::init(app) {
-        eprintln!("Erreur d'initialisation Android : {e}");
+        eprintln!("Failed to initialize Android: {e}");
         return;
     }
     run();
@@ -125,7 +125,7 @@ fn run() {
     let ui = match AppWindow::new() {
         Ok(w) => w,
         Err(e) => {
-            eprintln!("Impossible de créer la fenêtre de l'application : {e}");
+            eprintln!("Failed to create the application window: {e}");
             std::process::exit(1);
         }
     };
@@ -203,12 +203,12 @@ fn run() {
     window_state::restore(&ui);
 
     if let Err(e) = ui.run() {
-        eprintln!("Erreur lors de l'exécution de l'interface : {e}");
+        eprintln!("UI event loop error: {e}");
         std::process::exit(1);
     }
 }
 
-// ── Population initiale + closures partagées ────────────────────────────────
+// ── Initial population + shared closures ────────────────────────────────────
 
 fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     let st = lock_app(app_state);
