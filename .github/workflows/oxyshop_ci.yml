@@ -181,8 +181,8 @@ jobs:
       env:
         ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_HOME }}
         ANDROID_NDK_ROOT: ${{ env.ANDROID_NDK_HOME }}
-        CARGO_APK_OXYSHOP_KEYSTORE: ${{ github.workspace }}/keystore.jks
-        CARGO_APK_OXYSHOP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        CARGO_APK_RELEASE_KEYSTORE: ${{ github.workspace }}/keystore.jks
+        CARGO_APK_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
     - name: Rename APK
       run: |
         mkdir -p apk_out
