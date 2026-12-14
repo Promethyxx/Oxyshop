@@ -19,4 +19,6 @@ allow = [
     "BSL-1.0",
     "CC0-1.0",
     "Unicode-3.0",
+    "Unlicense",
+    "CDLA-Permissive-2.0",
 ]

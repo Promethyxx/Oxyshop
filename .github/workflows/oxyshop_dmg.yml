@@ -1,0 +1,107 @@
+name: Oxyshop macOS
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release to add the DMG to (empty for the version in Cargo.toml)
+        required: false
+        type: string
+permissions:
+  contents: write
+env:
+  APP_ID: io.github.promethyxx.Oxyshop
+  MACOSX_DEPLOYMENT_TARGET: '11.0'
+jobs:
+  build-dmg:
+    runs-on: macos-26
+    name: Build DMG Mac_ARM64
+    steps:
+    - uses: actions/checkout@v7
+    - name: Switch to the released sources
+      env:
+        GH_TOKEN: ${{ github.token }}
+        INPUT_VERSION: ${{ inputs.version }}
+      run: |
+        VERSION="${INPUT_VERSION:-$(grep '^version' Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')}"
+        if gh release view "$VERSION" > /dev/null 2>&1; then
+          git fetch --depth 1 origin "refs/tags/$VERSION"
+          if git show FETCH_HEAD:Cargo.toml | grep -q '^apple-native-keyring-store'; then
+            git checkout --quiet FETCH_HEAD
+            echo "RELEASE_TAG=$VERSION" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Release $VERSION predates macOS support: building the current branch, artifact only"
+          fi
+        else
+          echo "::warning::No release $VERSION: building the current branch, artifact only"
+        fi
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: aarch64-apple-darwin
+    - name: Cache Cargo
+      uses: actions/cache@v5
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          target
+        key: Mac_ARM64-cargo-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: Mac_ARM64-cargo-
+    - name: Build
+      run: cargo build --release --locked --target aarch64-apple-darwin
+    - name: Build app bundle
+      run: |
+        VERSION=$(grep '^version' Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
+        APP=stage/Oxyshop.app
+        mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" Oxyshop.iconset
+        cp target/aarch64-apple-darwin/release/Oxyshop "$APP/Contents/MacOS/Oxyshop"
+        chmod +x "$APP/Contents/MacOS/Oxyshop"
+
+        for size in 16 32 128 256 512; do
+          sips -z $size $size assets/Oxyshop_icon.png --out "Oxyshop.iconset/icon_${size}x${size}.png" > /dev/null
+          if [ "$size" -lt 512 ]; then
+            double=$((size * 2))
+            sips -z $double $double assets/Oxyshop_icon.png --out "Oxyshop.iconset/icon_${size}x${size}@2x.png" > /dev/null
+          fi
+        done
+        iconutil -c icns Oxyshop.iconset -o "$APP/Contents/Resources/Oxyshop.icns"
+
+        cat > "$APP/Contents/Info.plist" <<PLIST
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+          <key>CFBundleName</key><string>Oxyshop</string>
+          <key>CFBundleDisplayName</key><string>Oxyshop</string>
+          <key>CFBundleIdentifier</key><string>${APP_ID}</string>
+          <key>CFBundleExecutable</key><string>Oxyshop</string>
+          <key>CFBundleIconFile</key><string>Oxyshop</string>
+          <key>CFBundlePackageType</key><string>APPL</string>
+          <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+          <key>CFBundleVersion</key><string>${VERSION}</string>
+          <key>LSMinimumSystemVersion</key><string>${MACOSX_DEPLOYMENT_TARGET}</string>
+          <key>LSApplicationCategoryType</key><string>public.app-category.lifestyle</string>
+          <key>NSHighResolutionCapable</key><true/>
+        </dict>
+        </plist>
+        PLIST
+        plutil -lint "$APP/Contents/Info.plist"
+
+        codesign --force --sign - "$APP"
+        codesign --verify --strict "$APP"
+    - name: Build DMG
+      run: |
+        ln -s /Applications stage/Applications
+        hdiutil create -volname Oxyshop -srcfolder stage -format UDZO -ov Oxyshop_Mac_ARM64.dmg
+        hdiutil verify Oxyshop_Mac_ARM64.dmg
+    - name: Upload DMG
+      uses: actions/upload-artifact@v7
+      with:
+        name: dmg-Mac_ARM64
+        path: Oxyshop_Mac_ARM64.dmg
+        if-no-files-found: error
+    - name: Add to the release
+      if: env.RELEASE_TAG != ''
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh release upload "$RELEASE_TAG" Oxyshop_Mac_ARM64.dmg --clobber

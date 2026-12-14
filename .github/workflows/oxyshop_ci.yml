@@ -7,7 +7,12 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   APP_ID: io.github.promethyxx.Oxyshop
 jobs:
+  check:
+    name: Checks
+    uses: ./.github/workflows/oxyshop_check.yml
+
   build-windows:
+    needs: check
     runs-on: windows-latest
     name: Build Win_x64
     steps:
@@ -132,126 +137,8 @@ jobs:
         path: Oxyshop_Win_x64.msix
         if-no-files-found: error
 
-  build-flatpak:
-    runs-on: ubuntu-latest
-    name: Build Flatpak Lin_x64
-    steps:
-    - uses: actions/checkout@v7
-    - name: Install Rust
-      uses: dtolnay/rust-toolchain@stable
-      with:
-        targets: x86_64-unknown-linux-gnu
-    - name: Cache Cargo
-      uses: actions/cache@v5
-      with:
-        path: |
-          ~/.cargo/registry
-          ~/.cargo/git
-          target
-        key: Lin_x64-cargo-${{ hashFiles('**/Cargo.lock') }}
-        restore-keys: Lin_x64-cargo-
-    - name: Install Linux deps
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y gcc g++ cmake pkg-config libfontconfig1-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libwayland-dev libxkbcommon-dev libssl-dev flatpak flatpak-builder
-    - name: Build
-      run: cargo build --release --target x86_64-unknown-linux-gnu
-    - name: Prepare binary
-      run: |
-        mkdir -p stage
-        cp target/x86_64-unknown-linux-gnu/release/Oxyshop stage/Oxyshop_Lin_x64
-        chmod +x stage/Oxyshop_Lin_x64
-    - name: Setup Flatpak runtime
-      run: |
-        flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-        flatpak install --user -y --noninteractive flathub org.freedesktop.Platform//26.08 org.freedesktop.Sdk//26.08
-    - name: Build Flatpak
-      run: |
-        VERSION=$(grep '^version' Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
-        LICENSE=$(grep '^license' Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
-        if [ -z "$LICENSE" ]; then echo "license missing in Cargo.toml"; exit 1; fi
-
-        cat > Oxyshop.desktop <<EOF
-        [Desktop Entry]
-        Type=Application
-        Name=Oxyshop
-        Exec=Oxyshop
-        Icon=${APP_ID}
-        StartupWMClass=${APP_ID}
-        Categories=Utility;
-        Terminal=false
-        EOF
-
-        cat > Oxyshop.metainfo.xml <<EOF
-        <?xml version="1.0" encoding="UTF-8"?>
-        <component type="desktop-application">
-          <id>${APP_ID}</id>
-          <name>Oxyshop</name>
-          <summary>Stock, shopping and meal planner</summary>
-          <metadata_license>CC0-1.0</metadata_license>
-          <project_license>${LICENSE}</project_license>
-          <developer_name>Promethyxx</developer_name>
-          <url type="homepage">https://github.com/Promethyxx/Oxyshop</url>
-          <description>
-            <p>Stock, shopping and meal planner with WebDAV sync.</p>
-          </description>
-          <launchable type="desktop-id">${APP_ID}.desktop</launchable>
-          <provides>
-            <binary>Oxyshop</binary>
-          </provides>
-          <releases>
-            <release version="${VERSION}" date="$(date +%F)"/>
-          </releases>
-        </component>
-        EOF
-
-        cat > Oxyshop_Lin_x64.yaml <<EOF
-        app-id: ${APP_ID}
-        runtime: org.freedesktop.Platform
-        runtime-version: '26.08'
-        sdk: org.freedesktop.Sdk
-        command: Oxyshop
-        finish-args:
-          - --share=ipc
-          - --share=network
-          - --talk-name=org.freedesktop.secrets
-          - --socket=wayland
-          - --socket=fallback-x11
-          - --device=dri
-          - --filesystem=home
-        modules:
-          - name: Oxyshop
-            buildsystem: simple
-            build-commands:
-              - install -Dm755 Oxyshop /app/bin/Oxyshop
-              - install -Dm644 app.desktop /app/share/applications/${APP_ID}.desktop
-              - install -Dm644 app.metainfo.xml /app/share/metainfo/${APP_ID}.metainfo.xml
-              - install -Dm644 icon.png /app/share/icons/hicolor/512x512/apps/${APP_ID}.png
-            sources:
-              - type: file
-                path: stage/Oxyshop_Lin_x64
-                dest-filename: Oxyshop
-              - type: file
-                path: Oxyshop.desktop
-                dest-filename: app.desktop
-              - type: file
-                path: Oxyshop.metainfo.xml
-                dest-filename: app.metainfo.xml
-              - type: file
-                path: assets/Oxyshop_icon.png
-                dest-filename: icon.png
-        EOF
-
-        flatpak-builder --user --force-clean --disable-rofiles-fuse --arch=x86_64 --repo=repo build-dir Oxyshop_Lin_x64.yaml
-        flatpak build-bundle --arch=x86_64 repo Oxyshop_Lin_x64.flatpak ${APP_ID}
-    - name: Upload artifact
-      uses: actions/upload-artifact@v7
-      with:
-        name: flatpak-Lin_x64
-        path: Oxyshop_Lin_x64.flatpak
-        if-no-files-found: error
-
   build-android:
+    needs: check
     runs-on: ubuntu-latest
     name: Build Android APK
     steps:
@@ -308,7 +195,7 @@ jobs:
         path: apk_out/Oxyshop_And.apk
 
   release:
-    needs: [build-windows, build-flatpak, build-android]
+    needs: [build-windows, build-android]
     runs-on: ubuntu-latest
     name: Release
     steps:
@@ -332,7 +219,8 @@ jobs:
           | Platform | Oxyshop | Name |
           |---|:---:|---|
           | Android | ✅ | Oxyshop_And.apk |
-          | Linux x64 | ✅ | Oxyshop_Lin_x64.flatpak |
+          | Linux x64 (added on demand) | ✅ | Oxyshop_Lin_x64.flatpak |
+          | macOS ARM64 (added on demand) | ✅ | Oxyshop_Mac_ARM64.dmg |
           | Windows x64 | ✅ | Oxyshop_Win_x64.exe |
           | Windows x64 (Microsoft Store package) | ✅ | Oxyshop_Win_x64.msix |
 
@@ -340,10 +228,34 @@ jobs:
 
           ## Linux install
           `flatpak install --user Oxyshop_Lin_x64.flatpak`
+
+          ## macOS install
+          Open the `.dmg` and drag Oxyshop into Applications. The app is not notarized by Apple: after the first blocked launch, go to System Settings > Privacy & Security and click Open Anyway.
         files: |
           Oxyshop_Win_x64.exe
           Oxyshop_Win_x64.msix
-          Oxyshop_Lin_x64.flatpak
           Oxyshop_And.apk
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-store:
+    needs: release
+    if: vars.MSSTORE_PRODUCT_ID != ''
+    runs-on: windows-latest
+    name: Publish to Microsoft Store
+    steps:
+    - name: Download MSIX
+      uses: actions/download-artifact@v8
+      with:
+        name: msix-Win_x64
+    - name: Setup Microsoft Store CLI
+      uses: microsoft/microsoft-store-apppublisher@v1.4
+    - name: Configure credentials
+      run: >
+        msstore reconfigure
+        --tenantId ${{ secrets.AZURE_AD_TENANT_ID }}
+        --sellerId ${{ secrets.SELLER_ID }}
+        --clientId ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+        --clientSecret ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+    - name: Submit update
+      run: msstore publish Oxyshop_Win_x64.msix -id ${{ vars.MSSTORE_PRODUCT_ID }}

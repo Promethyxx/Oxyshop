@@ -72,7 +72,7 @@ pub fn parse_date(input: &str, today: Date) -> Option<Date> {
         return None;
     }
     let parts: Vec<&str> = input
-        .split(|c: char| matches!(c, '.' | '/' | '-' | ' ' | ','))
+        .split(['.', '/', '-', ' ', ','])
         .filter(|p| !p.is_empty())
         .collect();
     let nums: Vec<i32> = parts
@@ -300,14 +300,13 @@ impl AppState {
         let taken = n.min(l.qty).max(0);
         l.qty -= taken;
         self.expiry_prune();
-        if taken > 0 {
-            if let Some(s) = self
+        if taken > 0
+            && let Some(s) = self
                 .stock
                 .iter_mut()
                 .find(|s| s.cat == cat && s.name == name)
-            {
-                s.qty = (s.qty - taken).max(0);
-            }
+        {
+            s.qty = (s.qty - taken).max(0);
         }
         Some(taken)
     }

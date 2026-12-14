@@ -30,7 +30,7 @@ mod ocr;
 #[cfg(target_os = "android")]
 mod platform;
 #[cfg(any(target_os = "android", target_os = "windows", test))]
-#[cfg_attr(target_os = "windows", allow(dead_code))]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
 mod reminder;
 #[cfg(target_os = "android")]
 mod scan;
@@ -48,7 +48,11 @@ use state::{lock_app, make_cat_rows, make_categories, make_course_cats, make_dat
 use std::sync::{Arc, Mutex};
 use storage::{load_config, load_local, sync_load};
 
-slint::include_modules!();
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+mod ui {
+    slint::include_modules!();
+}
+pub use ui::*;
 rust_i18n::i18n!("locales", fallback = "en");
 
 /// Fonction de rafraîchissement d'une vue (recalcule un modèle Slint à partir

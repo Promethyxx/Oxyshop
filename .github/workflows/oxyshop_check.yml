@@ -1,0 +1,78 @@
+name: Oxyshop checks
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    name: Format, Clippy, tests
+    steps:
+    - uses: actions/checkout@v7
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        components: clippy, rustfmt
+    - uses: actions/cache@v5
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          target
+        key: check-cargo-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: check-cargo-
+    - name: Install system libraries
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev
+    - run: cargo fmt --check
+    - run: cargo clippy --all-targets --locked -- -D warnings
+    - run: cargo test --locked
+
+  windows:
+    runs-on: windows-latest
+    name: Clippy Windows
+    steps:
+    - uses: actions/checkout@v7
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        components: clippy
+    - run: cargo clippy --all-targets --locked -- -D warnings
+
+  android:
+    runs-on: ubuntu-latest
+    name: Clippy Android
+    steps:
+    - uses: actions/checkout@v7
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: aarch64-linux-android
+        components: clippy
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: 21
+    - uses: android-actions/setup-android@v4
+    - name: Install Android NDK and Platform
+      run: |
+        sdkmanager "ndk;30.0.14904198" "platforms;android-37.0"
+        NDK="$ANDROID_SDK_ROOT/ndk/30.0.14904198"
+        BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+        echo "ANDROID_NDK_HOME=$NDK" >> "$GITHUB_ENV"
+        echo "ANDROID_NDK_ROOT=$NDK" >> "$GITHUB_ENV"
+        echo "CC_aarch64_linux_android=$BIN/aarch64-linux-android31-clang" >> "$GITHUB_ENV"
+        echo "CXX_aarch64_linux_android=$BIN/aarch64-linux-android31-clang++" >> "$GITHUB_ENV"
+        echo "AR_aarch64_linux_android=$BIN/llvm-ar" >> "$GITHUB_ENV"
+        echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$BIN/aarch64-linux-android31-clang" >> "$GITHUB_ENV"
+        ln -sf "$ANDROID_SDK_ROOT/platforms/android-37.0" "$ANDROID_SDK_ROOT/platforms/android-37"
+    - run: cargo clippy --lib --no-default-features --target aarch64-linux-android --locked -- -D warnings
+
+  deny:
+    runs-on: ubuntu-latest
+    name: Dependencies
+    steps:
+    - uses: actions/checkout@v7
+    - uses: EmbarkStudios/cargo-deny-action@v2
