@@ -2,6 +2,7 @@ name: Oxyshop checks
 on:
   workflow_dispatch:
   workflow_call:
+  pull_request:
 permissions:
   contents: read
 concurrency:
