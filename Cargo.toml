@@ -42,6 +42,10 @@ slint = { version = "1.19", features = ["backend-winit", "renderer-femtovg"] }
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus-secret-service-keyring-store = { version = "1", features = ["rt-async-io-crypto-rust"] }
 
+# --- macOS ---
+[target.'cfg(target_os = "macos")'.dependencies]
+apple-native-keyring-store = { version = "1.0", features = ["keychain"] }
+
 # --- Windows ---
 [target.'cfg(target_os = "windows")'.dependencies]
 windows-native-keyring-store = "1"
@@ -146,3 +150,8 @@ strip         = true
 
 [profile.oxyshop]
 inherits = "release"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

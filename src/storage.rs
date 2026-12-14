@@ -39,7 +39,8 @@ pub fn app_dir() -> PathBuf {
     DIR.get_or_init(|| {
         let portable = std::env::current_exe()
             .ok()
-            .and_then(|exe| exe.parent().map(|p| p.join("oxyshop_config")));
+            .and_then(|exe| exe.parent().map(|p| p.join("oxyshop_config")))
+            .filter(|_| !cfg!(target_os = "macos"));
         match portable {
             Some(dir) if is_writable(&dir) => dir,
             _ => dirs::data_local_dir()
@@ -118,7 +119,7 @@ pub fn save_local(cfg: &DavConfig, state: &AppState) -> std::io::Result<()> {
         std::fs::create_dir_all(parent)?;
     }
     let text = serde_json::to_string_pretty(state)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+        .map_err(std::io::Error::other)?;
     std::fs::write(&path, text)
 }
 
@@ -335,10 +336,8 @@ pub fn load_config() -> DavConfig {
     for (i, account) in cfg.extra.iter_mut().enumerate() {
         clear_text |= vault.open(&extra_account(i), &mut account.pass);
     }
-    if clear_text {
-        if let Err(e) = save_config(&cfg) {
-            eprintln!("config: {e}");
-        }
+    if clear_text && let Err(e) = save_config(&cfg) {
+        eprintln!("config: {e}");
     }
     cfg
 }
@@ -360,7 +359,7 @@ pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
         vault.seal(&extra_account(i), &mut String::new());
     }
     let text = serde_json::to_string_pretty(&stored)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+        .map_err(std::io::Error::other)?;
     std::fs::write(&path, text)
 }
 

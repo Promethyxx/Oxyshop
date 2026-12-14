@@ -104,13 +104,24 @@ fn system_store() -> keyring_core::Result<Arc<CredentialStore>> {
     Ok(store)
 }
 
+#[cfg(target_os = "macos")]
+fn system_store() -> keyring_core::Result<Arc<CredentialStore>> {
+    let store: Arc<CredentialStore> = apple_native_keyring_store::keychain::Store::new()?;
+    Ok(store)
+}
+
 #[cfg(target_os = "android")]
 fn system_store() -> keyring_core::Result<Arc<CredentialStore>> {
     let store: Arc<CredentialStore> = android_native_keyring_store::Store::new()?;
     Ok(store)
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "linux", target_os = "android")))]
+#[cfg(not(any(
+    target_os = "windows",
+    target_os = "linux",
+    target_os = "macos",
+    target_os = "android"
+)))]
 fn system_store() -> keyring_core::Result<Arc<CredentialStore>> {
     Err(Error::NoDefaultStore)
 }

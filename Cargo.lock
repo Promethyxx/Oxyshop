@@ -8,6 +8,7 @@ version = "2.2.2"
 dependencies = [
  "android-activity 0.6.1",
  "android-native-keyring-store",
+ "apple-native-keyring-store",
  "base64 0.23.1",
  "dirs",
  "getrandom 0.4.4",
@@ -306,6 +307,17 @@ name = "anstyle"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c7a9e344b352bef7873e51ff425c2f90d5aa2a252db2b84289c93ff30beb3d7"
+
+[[package]]
+name = "apple-native-keyring-store"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "02e465454e78fda6f7cd9dab7eb47518ca28c59b1bc392ca865af61452741dd3"
+dependencies = [
+ "keyring-core",
+ "log",
+ "security-framework",
+]
 
 [[package]]
 name = "arboard"
