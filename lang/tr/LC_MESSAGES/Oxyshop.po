@@ -314,9 +314,6 @@ msgstr "Ürün ara..."
 msgid "No dated product"
 msgstr "Tarihli ürün yok"
 
-msgid "Tap a wish once bought"
-msgstr "Alınca isteğe dokun"
-
 msgid "New wish..."
 msgstr "Yeni istek..."
 
@@ -349,3 +346,36 @@ msgstr "🌐  DİL"
 
 msgid "Automatic"
 msgstr "Otomatik"
+
+msgid "What"
+msgstr "Ne"
+
+msgid "Price"
+msgstr "Fiyat"
+
+msgid "Total"
+msgstr "Toplam"
+
+msgid "Shop"
+msgstr "Mağaza"
+
+msgid "Style"
+msgstr "Stil"
+
+msgid "Urgency"
+msgstr "Aciliyet"
+
+msgid "Urgency (1 = most urgent)"
+msgstr "Aciliyet (1 = en acil)"
+
+msgid "All"
+msgstr "Tümü"
+
+msgid "By style"
+msgstr "Stile göre"
+
+msgid "By urgency"
+msgstr "Aciliyete göre"
+
+msgid "Tap a row to edit it"
+msgstr "Düzenlemek için bir satıra dokunun"

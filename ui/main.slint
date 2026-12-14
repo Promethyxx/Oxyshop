@@ -12,7 +12,8 @@ import { CategoryModal, CatRow } from "category_modals.slint";
 export { CatRow }
 import { ScanView } from "scan_view.slint";
 
-import { WishlistView, WishModal } from "wishlist_view.slint";
+import { WishlistView, WishModal, WishRow } from "wishlist_view.slint";
+export { WishRow }
 
 export enum Tab { Menu, Stock, Courses, Wishlist, Config }
 
@@ -92,11 +93,22 @@ export component AppWindow inherits Window {
     callback courses-reset;
 
     // ── Wishlist ───────────────────────────────────────────────────────────
-    in property <[string]>   wishes;
+    in property <[WishRow]>  wishes;
     in-out property <string> wish-input;
+    in-out property <int>    wish-group;
+    in-out property <int>    wish-sort-col;
+    in-out property <bool>   wish-sort-desc;
     in-out property <bool>   wish-modal-active;
+    in-out property <string> wish-modal-original;
     in-out property <string> wish-modal-name;
+    in-out property <string> wish-modal-price;
+    in-out property <string> wish-modal-qty;
+    in-out property <string> wish-modal-shop;
+    in-out property <string> wish-modal-style;
+    in-out property <string> wish-modal-urgency;
     callback wish-add;
+    callback wish-view-changed;
+    callback wish-save;
     callback wish-open(string);
     callback wish-cancel;
     callback wish-remove;
@@ -344,6 +356,10 @@ export component AppWindow inherits Window {
             if current-tab == Tab.Wishlist : WishlistView {
                 wishes:    root.wishes;
                 input <=>  root.wish-input;
+                group     <=> root.wish-group;
+                sort-col  <=> root.wish-sort-col;
+                sort-desc <=> root.wish-sort-desc;
+                view-changed => { root.wish-view-changed(); }
                 add        => { root.wish-add(); }
                 open(n)    => { root.wish-open(n); }
             }
@@ -530,9 +546,15 @@ export component AppWindow inherits Window {
     WishModal {
         x: 0; y: 0; width: root.width; height: root.height;
         active   <=> root.wish-modal-active;
-        name:        root.wish-modal-name;
+        field-name    <=> root.wish-modal-name;
+        field-price   <=> root.wish-modal-price;
+        field-qty     <=> root.wish-modal-qty;
+        field-shop    <=> root.wish-modal-shop;
+        field-style   <=> root.wish-modal-style;
+        field-urgency <=> root.wish-modal-urgency;
         categories:  root.cat-rows;
         cancel       => { root.wish-cancel(); }
+        save         => { root.wish-save(); }
         remove       => { root.wish-remove(); }
         to-stock(c)  => { root.wish-to-stock(c); }
     }

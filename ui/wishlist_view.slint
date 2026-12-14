@@ -2,22 +2,96 @@ import { Palette } from "palette.slint";
 import { ActionBtn } from "components.slint";
 import { CategoryPicker, CatRow } from "category_modals.slint";
 
+export struct WishRow {
+    is-section: bool,
+    section: string,
+    name: string,
+    price: string,
+    qty: string,
+    total: string,
+    shop: string,
+    style: string,
+    urgency: string,
+}
+
+component Cell inherits Rectangle {
+    in property <string> text;
+    in property <bool> numeric;
+    in property <int> weight: 400;
+
+    Text {
+        x: 6px; width: parent.width - 12px; height: parent.height;
+        text: root.text;
+        font-size: Palette.fs; font-weight: root.weight;
+        color: Palette.text;
+        horizontal-alignment: root.numeric ? right : left;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+component HeaderCell inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    in property <bool> desc;
+    in property <bool> numeric;
+    callback clicked;
+
+    Text {
+        x: 6px; width: parent.width - 12px; height: parent.height;
+        text: !root.active ? root.label : root.desc ? root.label + " ↓" : root.label + " ↑";
+        font-size: Palette.fs-md; font-weight: 700;
+        color: root.active ? Palette.gold : Palette.text2;
+        horizontal-alignment: root.numeric ? right : left;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
 export component WishlistView inherits Rectangle {
     background: Palette.bg;
 
-    in property <[string]> wishes;
+    in property <[WishRow]> wishes;
     in-out property <string> input;
+    in-out property <int> group;
+    in-out property <int> sort-col;
+    in-out property <bool> sort-desc;
 
     callback add;
     callback open(string);
+    callback view-changed;
+
+    property <float> zoom: Palette.fs / 13px;
+    property <length> price-w: 70px * zoom;
+    property <length> qty-w: 48px * zoom;
+    property <length> total-w: 80px * zoom;
+    property <length> shop-w: 90px * zoom;
+    property <length> style-w: 90px * zoom;
+    property <length> urgency-w: 100px * zoom;
+    property <length> fixed-w: price-w + qty-w + total-w + shop-w + style-w + urgency-w;
+    property <length> name-w: max(150px * zoom, root.width - 24px - fixed-w);
+    property <length> table-w: name-w + fixed-w;
+
+    function sort-by(col: int) {
+        if root.group != 0 { return; }
+        root.sort-desc = root.sort-col == col && !root.sort-desc;
+        root.sort-col = col;
+        root.view-changed();
+    }
+
+    function show(grouping: int) {
+        root.group = grouping;
+        root.view-changed();
+    }
 
     VerticalLayout {
-        padding: 20px; spacing: 12px;
+        padding: 12px; spacing: 10px;
 
         VerticalLayout {
             spacing: 2px;
             Text { text: @tr("Wishlist"); font-size: Palette.fs-title; font-weight: 700; color: Palette.text; }
-            Text { text: @tr("Tap a wish once bought"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
+            Text { text: @tr("Tap a row to edit it"); font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
         }
 
         HorizontalLayout {
@@ -49,42 +123,118 @@ export component WishlistView inherits Rectangle {
             }
         }
 
-        Flickable {
-            vertical-stretch: 1;
-            content-height: col.preferred-height;
+        HorizontalLayout {
+            spacing: 6px;
+            ActionBtn { label: @tr("All"); small: true; primary: root.group == 0; horizontal-stretch: 1; clicked => { root.show(0); } }
+            ActionBtn { label: @tr("By style"); small: true; primary: root.group == 1; horizontal-stretch: 1; clicked => { root.show(1); } }
+            ActionBtn { label: @tr("By urgency"); small: true; primary: root.group == 2; horizontal-stretch: 1; clicked => { root.show(2); } }
+        }
 
-            col := VerticalLayout {
+        // Header: scrolls sideways with the table, stays put vertically
+        Rectangle {
+            height: 30px; clip: true;
+
+            HorizontalLayout {
+                x: table.content-x;
+                width: root.table-w;
+                HeaderCell { width: root.name-w; label: @tr("What"); active: root.group == 0 && root.sort-col == 0; desc: root.sort-desc; clicked => { root.sort-by(0); } }
+                HeaderCell { width: root.price-w; label: @tr("Price"); numeric: true; active: root.group == 0 && root.sort-col == 1; desc: root.sort-desc; clicked => { root.sort-by(1); } }
+                HeaderCell { width: root.qty-w; label: @tr("Qty"); numeric: true; active: root.group == 0 && root.sort-col == 2; desc: root.sort-desc; clicked => { root.sort-by(2); } }
+                HeaderCell { width: root.total-w; label: @tr("Total"); numeric: true; active: root.group == 0 && root.sort-col == 3; desc: root.sort-desc; clicked => { root.sort-by(3); } }
+                HeaderCell { width: root.shop-w; label: @tr("Shop"); active: root.group == 0 && root.sort-col == 4; desc: root.sort-desc; clicked => { root.sort-by(4); } }
+                HeaderCell { width: root.style-w; label: @tr("Style"); active: root.group == 0 && root.sort-col == 5; desc: root.sort-desc; clicked => { root.sort-by(5); } }
+                HeaderCell { width: root.urgency-w; label: @tr("Urgency"); numeric: true; active: root.group == 0 && root.sort-col == 6; desc: root.sort-desc; clicked => { root.sort-by(6); } }
+            }
+        }
+
+        table := Flickable {
+            vertical-stretch: 1;
+            content-width: max(self.width, root.table-w);
+            content-height: rows.preferred-height;
+
+            rows := VerticalLayout {
+                width: root.table-w;
                 alignment: start;
-                spacing: 5px;
 
                 if root.wishes.length == 0 : Text {
                     text: @tr("Nothing yet");
-                    font-size: Palette.fs; color: Palette.text3; horizontal-alignment: center;
+                    font-size: Palette.fs; color: Palette.text3;
                 }
 
-                for wish in root.wishes : Rectangle {
-                    height: 50px;
-                    border-radius: 10px;
-                    border-width: 1px; border-color: Palette.card-border;
-                    background: ta.pressed ? Palette.card-border : Palette.card;
-                    Text {
-                        x: 12px; width: parent.width - 24px; height: parent.height;
-                        text: wish;
-                        font-size: Palette.fs + 0.5px; font-weight: 500; color: Palette.text;
+                for row in root.wishes : Rectangle {
+                    height: row.is-section ? 32px : 38px;
+                    background: !row.is-section && ta.pressed ? Palette.card-border : transparent;
+
+                    Rectangle {
+                        y: parent.height - 1px; height: 1px;
+                        background: Palette.card-border;
+                    }
+
+                    if row.is-section : Text {
+                        x: 6px - table.content-x;
+                        width: table.width - 12px; height: parent.height;
+                        text: row.section;
+                        font-size: Palette.fs; font-weight: 700; color: Palette.gold;
                         vertical-alignment: center; overflow: elide;
                     }
-                    ta := TouchArea { clicked => { root.open(wish); } }
+
+                    if !row.is-section : HorizontalLayout {
+                        Cell { width: root.name-w; text: row.name; weight: 500; }
+                        Cell { width: root.price-w; text: row.price; numeric: true; }
+                        Cell { width: root.qty-w; text: row.qty; numeric: true; }
+                        Cell { width: root.total-w; text: row.total; numeric: true; weight: 600; }
+                        Cell { width: root.shop-w; text: row.shop; }
+                        Cell { width: root.style-w; text: row.style; }
+                        Cell { width: root.urgency-w; text: row.urgency; numeric: true; }
+                    }
+
+                    ta := TouchArea {
+                        enabled: !row.is-section;
+                        clicked => { root.open(row.name); }
+                    }
                 }
             }
         }
     }
 }
 
+component WishField inherits VerticalLayout {
+    in property <string> label;
+    in property <InputType> kind: InputType.text;
+    in-out property <string> value;
+    callback accepted;
+
+    spacing: 3px;
+    horizontal-stretch: 1;
+
+    Text { text: root.label; font-size: Palette.fs-md; color: Palette.text2; }
+    Rectangle {
+        height: 40px; border-radius: 8px;
+        border-width: 1px; border-color: Palette.card-border;
+        background: Palette.card; clip: true;
+        TouchArea { clicked => { field.focus(); } }
+        field := TextInput {
+            x: 10px; width: parent.width - 20px; height: parent.height;
+            text <=> root.value;
+            input-type: root.kind;
+            font-size: Palette.fs + 0.5px; color: Palette.text;
+            vertical-alignment: center;
+            accepted => { root.accepted(); }
+        }
+    }
+}
+
 export component WishModal inherits Rectangle {
     in-out property <bool> active: false;
-    in property <string>   name;
+    in-out property <string> field-name;
+    in-out property <string> field-price;
+    in-out property <string> field-qty;
+    in-out property <string> field-shop;
+    in-out property <string> field-style;
+    in-out property <string> field-urgency;
     in property <[CatRow]> categories;
     callback cancel;
+    callback save;
     callback remove;
     callback to-stock(string);
 
@@ -100,44 +250,60 @@ export component WishModal inherits Rectangle {
         y: root.active ? root.height - self.height : root.height;
         x: (root.width - self.width) / 2;
         width: min(root.width, 500px);
-        height: col.preferred-height;
+        height: min(col.preferred-height, root.height - 40px);
         border-radius: 16px;
         background: Palette.bg2;
 
         TouchArea { z: 0; }
 
-        col := VerticalLayout {
+        Flickable {
             z: 1;
-            padding-top: 20px; padding-bottom: 20px;
-            padding-left: 16px; padding-right: 16px;
-            spacing: 12px;
+            width: parent.width; height: parent.height;
+            content-height: col.preferred-height;
 
-            Text {
-                text: root.name;
-                font-size: Palette.fs-title - 8px; font-weight: 600;
-                color: Palette.text; horizontal-alignment: center; wrap: word-wrap;
-            }
+            col := VerticalLayout {
+                width: parent.width;
+                padding-top: 20px; padding-bottom: 20px;
+                padding-left: 16px; padding-right: 16px;
+                spacing: 10px;
 
-            if !root.choosing : ActionBtn {
-                label: @tr("Bought → add to stock");
-                primary: true;
-                clicked => { root.choosing = true; }
-            }
-            if !root.choosing : ActionBtn {
-                label: @tr("Remove from the list");
-                clicked => { root.remove(); }
-            }
+                WishField { label: @tr("What"); value <=> root.field-name; accepted => { root.save(); } }
+                HorizontalLayout {
+                    spacing: 8px;
+                    WishField { label: @tr("Price"); kind: InputType.decimal; value <=> root.field-price; accepted => { root.save(); } }
+                    WishField { label: @tr("Qty"); kind: InputType.number; value <=> root.field-qty; accepted => { root.save(); } }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    WishField { label: @tr("Shop"); value <=> root.field-shop; accepted => { root.save(); } }
+                    WishField { label: @tr("Style"); value <=> root.field-style; accepted => { root.save(); } }
+                }
+                WishField { label: @tr("Urgency (1 = most urgent)"); kind: InputType.number; value <=> root.field-urgency; accepted => { root.save(); } }
 
-            if root.choosing : Text {
-                text: @tr("Category:");
-                font-size: Palette.fs-md; color: Palette.text2;
-            }
-            if root.choosing : CategoryPicker {
-                categories: root.categories;
-                picked(cat) => { root.to-stock(cat); }
-            }
+                if !root.choosing : HorizontalLayout {
+                    spacing: 8px;
+                    ActionBtn { label: @tr("Cancel"); horizontal-stretch: 1; clicked => { root.cancel(); } }
+                    ActionBtn { label: @tr("Save"); primary: true; horizontal-stretch: 1; clicked => { root.save(); } }
+                }
+                if !root.choosing : ActionBtn {
+                    label: @tr("Bought → add to stock");
+                    clicked => { root.choosing = true; }
+                }
+                if !root.choosing : ActionBtn {
+                    label: @tr("Remove from the list");
+                    clicked => { root.remove(); }
+                }
 
-            ActionBtn { label: @tr("Cancel"); clicked => { root.cancel(); } }
+                if root.choosing : Text {
+                    text: @tr("Category:");
+                    font-size: Palette.fs-md; color: Palette.text2;
+                }
+                if root.choosing : CategoryPicker {
+                    categories: root.categories;
+                    picked(cat) => { root.to-stock(cat); }
+                }
+                if root.choosing : ActionBtn { label: @tr("Cancel"); clicked => { root.choosing = false; } }
+            }
         }
 
         animate y { duration: 300ms; easing: ease-out; }

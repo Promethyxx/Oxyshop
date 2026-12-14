@@ -5,7 +5,8 @@ use crate::categories::display_name;
 use crate::data::{self, AppState};
 use crate::expiry;
 use crate::storage::{DavConfig, save_local, sync_save};
-use crate::{CatGroup, CatRow, CourseCat, CourseItem, ExpiryLotRow, MealSlot, StockItem};
+use crate::wishlist::{WishColumn, WishGrouping, WishSection, format_price};
+use crate::{CatGroup, CatRow, CourseCat, CourseItem, ExpiryLotRow, MealSlot, StockItem, WishRow};
 use slint::{Color, ModelRc, SharedString, VecModel};
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -171,9 +172,55 @@ pub fn make_course_cats(state: &AppState, search: &str) -> (ModelRc<CourseCat>, 
     (ModelRc::new(VecModel::from(groups)), total, 0, total)
 }
 
-pub fn make_wishes(state: &AppState) -> ModelRc<SharedString> {
-    let wishes: Vec<SharedString> = state.wishlist.iter().map(|w| w.as_str().into()).collect();
-    ModelRc::new(VecModel::from(wishes))
+pub fn make_wishes(
+    state: &AppState,
+    grouping: WishGrouping,
+    column: WishColumn,
+    desc: bool,
+) -> ModelRc<WishRow> {
+    let mut rows: Vec<WishRow> = Vec::new();
+    for (section, wishes) in state.wish_sections(grouping, column, desc) {
+        let title = match section {
+            WishSection::All => None,
+            WishSection::Style(Some(style)) => Some(style),
+            WishSection::Style(None) => Some(t!("wish_no_style").into_owned()),
+            WishSection::Urgency(Some(level)) => {
+                Some(t!("wish_urgency", level = level).into_owned())
+            }
+            WishSection::Urgency(None) => Some(t!("wish_no_urgency").into_owned()),
+        };
+        if let Some(title) = title {
+            rows.push(WishRow {
+                is_section: true,
+                section: title.into(),
+                ..WishRow::default()
+            });
+        }
+        for wish in wishes {
+            let total = wish.total_cents();
+            let details = wish.details;
+            rows.push(WishRow {
+                is_section: false,
+                section: SharedString::default(),
+                name: wish.name.into(),
+                price: details
+                    .price_cents
+                    .map(format_price)
+                    .unwrap_or_default()
+                    .into(),
+                qty: details.qty.to_string().into(),
+                total: total.map(format_price).unwrap_or_default().into(),
+                shop: details.shop.into(),
+                style: details.style.into(),
+                urgency: details
+                    .urgency
+                    .map(|u| u.to_string())
+                    .unwrap_or_default()
+                    .into(),
+            });
+        }
+    }
+    ModelRc::new(VecModel::from(rows))
 }
 
 pub fn make_cat_rows(state: &AppState) -> ModelRc<CatRow> {

@@ -314,9 +314,6 @@ msgstr "सामान खोजें..."
 msgid "No dated product"
 msgstr "तारीख वाला कोई सामान नहीं"
 
-msgid "Tap a wish once bought"
-msgstr "खरीदने पर इच्छा को टैप करें"
-
 msgid "New wish..."
 msgstr "नई इच्छा..."
 
@@ -349,3 +346,36 @@ msgstr "🌐  भाषा"
 
 msgid "Automatic"
 msgstr "स्वचालित"
+
+msgid "What"
+msgstr "क्या"
+
+msgid "Price"
+msgstr "कीमत"
+
+msgid "Total"
+msgstr "कुल"
+
+msgid "Shop"
+msgstr "दुकान"
+
+msgid "Style"
+msgstr "शैली"
+
+msgid "Urgency"
+msgstr "प्राथमिकता"
+
+msgid "Urgency (1 = most urgent)"
+msgstr "प्राथमिकता (1 = सबसे ज़रूरी)"
+
+msgid "All"
+msgstr "सभी"
+
+msgid "By style"
+msgstr "शैली अनुसार"
+
+msgid "By urgency"
+msgstr "प्राथमिकता अनुसार"
+
+msgid "Tap a row to edit it"
+msgstr "संपादित करने के लिए पंक्ति पर टैप करें"

@@ -314,9 +314,6 @@ msgstr "Cerca prodotto..."
 msgid "No dated product"
 msgstr "Nessun prodotto con data"
 
-msgid "Tap a wish once bought"
-msgstr "Tocca un desiderio dopo l'acquisto"
-
 msgid "New wish..."
 msgstr "Nuovo desiderio..."
 
@@ -349,3 +346,36 @@ msgstr "🌐  LINGUA"
 
 msgid "Automatic"
 msgstr "Automatica"
+
+msgid "What"
+msgstr "Cosa"
+
+msgid "Price"
+msgstr "Prezzo"
+
+msgid "Total"
+msgstr "Totale"
+
+msgid "Shop"
+msgstr "Negozio"
+
+msgid "Style"
+msgstr "Stile"
+
+msgid "Urgency"
+msgstr "Urgenza"
+
+msgid "Urgency (1 = most urgent)"
+msgstr "Urgenza (1 = il più urgente)"
+
+msgid "All"
+msgstr "Tutto"
+
+msgid "By style"
+msgstr "Per stile"
+
+msgid "By urgency"
+msgstr "Per urgenza"
+
+msgid "Tap a row to edit it"
+msgstr "Tocca una riga per modificarla"

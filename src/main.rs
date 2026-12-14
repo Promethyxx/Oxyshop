@@ -50,6 +50,7 @@ use state::{
 };
 use std::sync::{Arc, Mutex};
 use storage::{load_config, load_local, sync_load};
+use wishlist::{WishColumn, WishGrouping};
 
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 mod ui {
@@ -217,7 +218,7 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
 
     ui.set_categories(cats);
     ui.set_cat_rows(make_cat_rows(&st.state));
-    ui.set_wishes(make_wishes(&st.state));
+    set_wishes(ui, &st.state);
     ui.set_cfg_tolerance_str(st.state.default_tolerance.value.to_string().into());
     ui.set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
     ui.set_cat_icons(callbacks_categories::icon_model());
@@ -282,6 +283,15 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     ui.set_keystore_warning(keystore_warning());
 }
 
+fn set_wishes(ui: &AppWindow, state: &AppState) {
+    ui.set_wishes(make_wishes(
+        state,
+        WishGrouping::from_index(ui.get_wish_group()),
+        WishColumn::from_index(ui.get_wish_sort_col()),
+        ui.get_wish_sort_desc(),
+    ));
+}
+
 fn make_refresh_stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
     let ui_weak = ui.as_weak();
     let app = app_state.clone();
@@ -292,7 +302,7 @@ fn make_refresh_stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn 
         let cats = make_categories(&st.state, &search);
         ui.set_categories(cats);
         ui.set_cat_rows(make_cat_rows(&st.state));
-        ui.set_wishes(make_wishes(&st.state));
+        set_wishes(&ui, &st.state);
         ui.set_cfg_tolerance_str(st.state.default_tolerance.value.to_string().into());
         ui.set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
         ui.set_stat_total(st.state.stock.len() as i32);

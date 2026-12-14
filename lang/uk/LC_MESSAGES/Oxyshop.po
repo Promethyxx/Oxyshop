@@ -314,9 +314,6 @@ msgstr "Знайти товар..."
 msgid "No dated product"
 msgstr "Немає товарів із датою"
 
-msgid "Tap a wish once bought"
-msgstr "Торкніться бажання після покупки"
-
 msgid "New wish..."
 msgstr "Нове бажання..."
 
@@ -349,3 +346,36 @@ msgstr "🌐  МОВА"
 
 msgid "Automatic"
 msgstr "Автоматично"
+
+msgid "What"
+msgstr "Що"
+
+msgid "Price"
+msgstr "Ціна"
+
+msgid "Total"
+msgstr "Разом"
+
+msgid "Shop"
+msgstr "Магазин"
+
+msgid "Style"
+msgstr "Стиль"
+
+msgid "Urgency"
+msgstr "Терміновість"
+
+msgid "Urgency (1 = most urgent)"
+msgstr "Терміновість (1 = найтерміновіше)"
+
+msgid "All"
+msgstr "Усе"
+
+msgid "By style"
+msgstr "За стилем"
+
+msgid "By urgency"
+msgstr "За терміновістю"
+
+msgid "Tap a row to edit it"
+msgstr "Торкніться рядка, щоб змінити"

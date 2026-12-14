@@ -314,9 +314,6 @@ msgstr "상품 검색..."
 msgid "No dated product"
 msgstr "날짜가 있는 상품 없음"
 
-msgid "Tap a wish once bought"
-msgstr "구매하면 탭하세요"
-
 msgid "New wish..."
 msgstr "새 위시..."
 
@@ -349,3 +346,36 @@ msgstr "🌐  언어"
 
 msgid "Automatic"
 msgstr "자동"
+
+msgid "What"
+msgstr "품목"
+
+msgid "Price"
+msgstr "가격"
+
+msgid "Total"
+msgstr "합계"
+
+msgid "Shop"
+msgstr "상점"
+
+msgid "Style"
+msgstr "스타일"
+
+msgid "Urgency"
+msgstr "긴급도"
+
+msgid "Urgency (1 = most urgent)"
+msgstr "긴급도 (1 = 가장 긴급)"
+
+msgid "All"
+msgstr "전체"
+
+msgid "By style"
+msgstr "스타일별"
+
+msgid "By urgency"
+msgstr "긴급도별"
+
+msgid "Tap a row to edit it"
+msgstr "행을 눌러 편집"

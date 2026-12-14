@@ -314,9 +314,6 @@ msgstr "Найти товар..."
 msgid "No dated product"
 msgstr "Нет товаров с датой"
 
-msgid "Tap a wish once bought"
-msgstr "Нажмите на желание после покупки"
-
 msgid "New wish..."
 msgstr "Новое желание..."
 
@@ -349,3 +346,36 @@ msgstr "🌐  ЯЗЫК"
 
 msgid "Automatic"
 msgstr "Автоматически"
+
+msgid "What"
+msgstr "Что"
+
+msgid "Price"
+msgstr "Цена"
+
+msgid "Total"
+msgstr "Итого"
+
+msgid "Shop"
+msgstr "Магазин"
+
+msgid "Style"
+msgstr "Стиль"
+
+msgid "Urgency"
+msgstr "Срочность"
+
+msgid "Urgency (1 = most urgent)"
+msgstr "Срочность (1 = самое срочное)"
+
+msgid "All"
+msgstr "Все"
+
+msgid "By style"
+msgstr "По стилю"
+
+msgid "By urgency"
+msgstr "По срочности"
+
+msgid "Tap a row to edit it"
+msgstr "Нажмите на строку, чтобы изменить"

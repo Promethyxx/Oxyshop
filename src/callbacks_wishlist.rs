@@ -1,7 +1,31 @@
 use crate::state::{App, lock_app};
+use crate::wishlist::{WishError, format_price, parse_details};
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
+
+/// Stores the edit form and returns the new name, or the message to show.
+fn apply_form(ui: &AppWindow, st: &mut App) -> Result<String, String> {
+    let original = ui.get_wish_modal_original();
+    let name = ui.get_wish_modal_name().trim().to_string();
+    let details = parse_details(
+        &ui.get_wish_modal_price(),
+        &ui.get_wish_modal_qty(),
+        &ui.get_wish_modal_shop(),
+        &ui.get_wish_modal_style(),
+        &ui.get_wish_modal_urgency(),
+    )
+    .ok_or_else(|| t!("wish_invalid_number").into_owned())?;
+    st.state
+        .wish_update(&original, &name, details)
+        .map_err(|e| match e {
+            WishError::EmptyName => t!("wish_empty_name").into_owned(),
+            WishError::Duplicate => t!("already_listed").into_owned(),
+            WishError::Missing => t!("wish_gone").into_owned(),
+        })?;
+    ui.set_wish_modal_original(name.as_str().into());
+    Ok(name)
+}
 
 pub fn setup(
     ui: &AppWindow,
@@ -34,13 +58,37 @@ pub fn setup(
         }
     });
 
+    ui.on_wish_view_changed({
+        let rs = rs.clone();
+        move || rs()
+    });
+
     ui.on_wish_open({
+        let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move |name| {
-            if let Some(ui) = ui_weak.upgrade() {
-                ui.set_wish_modal_name(name);
-                ui.set_wish_modal_active(true);
-            }
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let details = lock_app(&app).state.wish_details(&name);
+            ui.set_wish_modal_original(name.clone());
+            ui.set_wish_modal_name(name);
+            ui.set_wish_modal_price(
+                details
+                    .price_cents
+                    .map(format_price)
+                    .unwrap_or_default()
+                    .into(),
+            );
+            ui.set_wish_modal_qty(details.qty.to_string().into());
+            ui.set_wish_modal_shop(details.shop.into());
+            ui.set_wish_modal_style(details.style.into());
+            ui.set_wish_modal_urgency(
+                details
+                    .urgency
+                    .map(|u| u.to_string())
+                    .unwrap_or_default()
+                    .into(),
+            );
+            ui.set_wish_modal_active(true);
         }
     });
 
@@ -53,6 +101,29 @@ pub fn setup(
         }
     });
 
+    ui.on_wish_save({
+        let app = app_state.clone();
+        let ui_weak = ui.as_weak();
+        let rs = rs.clone();
+        let toast = toast.clone();
+        move || {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            let mut st = lock_app(&app);
+            let saved = apply_form(&ui, &mut st);
+            if saved.is_ok() {
+                st.save();
+            }
+            drop(st);
+            match saved {
+                Ok(_) => {
+                    ui.set_wish_modal_active(false);
+                    rs();
+                }
+                Err(msg) => toast(&format!("⚠️ {msg}")),
+            }
+        }
+    });
+
     ui.on_wish_remove({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
@@ -60,7 +131,7 @@ pub fn setup(
         let toast = toast.clone();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let name = ui.get_wish_modal_name().to_string();
+            let name = ui.get_wish_modal_original().to_string();
             let mut st = lock_app(&app);
             let done = st.state.wish_remove(&name);
             if done {
@@ -83,17 +154,22 @@ pub fn setup(
         let toast = toast.clone();
         move |cat| {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let name = ui.get_wish_modal_name().to_string();
             let mut st = lock_app(&app);
+            let name = match apply_form(&ui, &mut st) {
+                Ok(name) => name,
+                Err(msg) => {
+                    drop(st);
+                    toast(&format!("⚠️ {msg}"));
+                    return;
+                }
+            };
             let done = st.state.wish_to_stock(&name, &cat);
-            if done {
-                st.save();
-            }
+            st.save();
             drop(st);
             ui.set_wish_modal_active(false);
+            rs();
             if done {
                 toast(&format!("✓ {name} → {cat}"));
-                rs();
                 rc();
             }
         }

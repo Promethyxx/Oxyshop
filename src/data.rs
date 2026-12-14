@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StockItem {
@@ -68,6 +68,38 @@ pub fn accent_idx(hex: &str) -> i32 {
         .unwrap_or(0) as i32
 }
 
+// ── Wishlist ─────────────────────────────────────────────────────────────────
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct WishDetails {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price_cents: Option<u64>,
+    #[serde(default = "default_wish_qty")]
+    pub qty: u32,
+    #[serde(default)]
+    pub shop: String,
+    #[serde(default)]
+    pub style: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub urgency: Option<u32>,
+}
+
+fn default_wish_qty() -> u32 {
+    1
+}
+
+impl Default for WishDetails {
+    fn default() -> Self {
+        Self {
+            price_cents: None,
+            qty: default_wish_qty(),
+            shop: String::new(),
+            style: String::new(),
+            urgency: None,
+        }
+    }
+}
+
 // ── App state ────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -84,6 +116,9 @@ pub struct AppState {
     pub default_tolerance: Tolerance,
     #[serde(default)]
     pub wishlist: Vec<String>,
+    /// Kept apart from `wishlist` so that older versions can still read the file.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub wish_details: BTreeMap<String, WishDetails>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_modified: Option<String>,
 }
