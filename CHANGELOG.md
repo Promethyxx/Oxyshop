@@ -1,3 +1,13 @@
+## [2.4.0] - 2026-12-14
+
+### 🚀 Features
+
+- Turn the wishlist into a sortable table with style and urgency views
+- Add profiles and a data reset button to Config
+
+### 🚜 Refactor
+
+- Move all translations to per-language TOML files
 ## [2.3.0] - 2026-12-14
 
 ### 🚀 Features
@@ -25,6 +35,7 @@
 - Pass the Android keystore password through environment variables
 - Translate code comments and log messages to English
 - Fix Android signing variable names
+- Bump version to 2.3.0
 ## [2.2.2] - 2026-12-12
 
 ### 📚 Documentation
