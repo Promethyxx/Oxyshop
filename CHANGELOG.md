@@ -1,3 +1,9 @@
+## [Unreleased]
+
+### 🚀 Features
+
+- Add macOS support
+
 ## [2.2.2] - 2026-12-13
 
 ### 🐛 Bug Fixes

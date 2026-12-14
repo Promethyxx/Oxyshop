@@ -14,7 +14,7 @@
   <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-2024%20edition-orange.svg" alt="Rust"></a>
 </p>
 
-- **Platforms:** `Android` · `Linux x64` · `Windows x64`
+- **Platforms:** `Android` · `Linux x64` · `Windows x64` · `macOS ARM64`
 - **Languages:** English · French · German · Spanish · Italian · Dutch · Portuguese · Turkish · Russian · Ukrainian · Polish · Chinese (Simplified) · Japanese · Korean · Hindi
 
 Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.md](PRIVACY.md)
