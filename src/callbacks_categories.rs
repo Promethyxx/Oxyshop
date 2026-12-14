@@ -139,7 +139,10 @@ pub fn setup(
             st.save();
             drop(st);
             ui.set_cat_modal_active(false);
-            toast(&format!("🗑️ {}", t!("category_deleted", name = display_name(&name))));
+            toast(&format!(
+                "🗑️ {}",
+                t!("category_deleted", name = display_name(&name))
+            ));
             rs();
             rc();
         }

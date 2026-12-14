@@ -3,7 +3,6 @@ use crate::reminder::{self, Message, Snapshot};
 use crate::state::App;
 use jiff::Span;
 use std::path::PathBuf;
-use windows::core::HSTRING;
 use windows::ApplicationModel::Package;
 use windows::Data::Xml::Dom::XmlDocument;
 use windows::Foundation::DateTime;
@@ -11,6 +10,7 @@ use windows::UI::Notifications::{
     ScheduledToastNotification, ToastNotification, ToastNotificationManager, ToastNotifier,
 };
 use windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
+use windows::core::HSTRING;
 
 const APP_ID: &str = "io.github.promethyxx.Oxyshop";
 const HORIZON_DAYS: i64 = 30;
@@ -51,7 +51,9 @@ fn catch_up(app: &App) -> Outcome<()> {
     if !snapshot.enabled || i32::from(now.hour()) < snapshot.hour || reminder::is_done(&dir, date) {
         return Ok(());
     }
-    let Some(message) = snapshot.message(date) else { return Ok(()) };
+    let Some(message) = snapshot.message(date) else {
+        return Ok(());
+    };
     let tag = to_iso(date);
     if !in_action_center(&tag).unwrap_or(false) {
         show(&message, Some(&tag))?;
@@ -97,11 +99,15 @@ fn notifier() -> Outcome<ToastNotifier> {
         .create(format!(r"Software\Classes\AppUserModelId\{APP_ID}"))?;
     key.set_string("DisplayName", "Oxyshop")?;
     unsafe { SetCurrentProcessExplicitAppUserModelID(&HSTRING::from(APP_ID))? };
-    Ok(ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(APP_ID))?)
+    Ok(ToastNotificationManager::CreateToastNotifierWithId(
+        &HSTRING::from(APP_ID),
+    )?)
 }
 
 fn escape(text: &str) -> String {
-    text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    text.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 fn toast_xml(message: &Message) -> Outcome<XmlDocument> {
@@ -139,7 +145,9 @@ fn reschedule(app: &App) -> Outcome<()> {
         if offset == 0 && i32::from(now.hour()) >= snapshot.hour {
             continue;
         }
-        let Some(message) = snapshot.message(date) else { continue };
+        let Some(message) = snapshot.message(date) else {
+            continue;
+        };
         let at = date
             .at(i8::try_from(snapshot.hour)?, 0, 0, 0)
             .to_zoned_datetime(now.time_zone().clone())?
@@ -148,7 +156,10 @@ fn reschedule(app: &App) -> Outcome<()> {
         let delivery = DateTime {
             universal_time: (at + FILETIME_EPOCH_OFFSET_SECS) * TICKS_PER_SEC,
         };
-        let toast = ScheduledToastNotification::CreateScheduledToastNotification(&toast_xml(&message)?, delivery)?;
+        let toast = ScheduledToastNotification::CreateScheduledToastNotification(
+            &toast_xml(&message)?,
+            delivery,
+        )?;
         toast.SetTag(&HSTRING::from(to_iso(date)))?;
         notifier.AddToSchedule(&toast)?;
     }

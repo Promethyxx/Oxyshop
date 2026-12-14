@@ -1,7 +1,7 @@
 use crate::data::Tolerance;
 use crate::expiry;
+use crate::state::{App, lock_app, make_lots};
 use crate::storage::{backup_local_fn, save_config};
-use crate::state::{lock_app, make_lots, App};
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
@@ -95,8 +95,9 @@ fn setup_auto_removal(
         let toast = toast.clone();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let tolerance = Tolerance::parse(&ui.get_cfg_tolerance_str(), ui.get_cfg_tolerance_unit())
-                .unwrap_or_default();
+            let tolerance =
+                Tolerance::parse(&ui.get_cfg_tolerance_str(), ui.get_cfg_tolerance_unit())
+                    .unwrap_or_default();
             let mut st = lock_app(&app);
             st.state.default_tolerance = tolerance;
             st.save();
@@ -120,7 +121,12 @@ fn open_add_lot(ui: &AppWindow, st: &mut App) {
     let Some((cat, name)) = st.state.expiry_resolve_key(&key) else {
         return;
     };
-    let qty = st.state.stock.iter().find(|s| s.cat == cat && s.name == name).map_or(0, |s| s.qty);
+    let qty = st
+        .state
+        .stock
+        .iter()
+        .find(|s| s.cat == cat && s.name == name)
+        .map_or(0, |s| s.qty);
     let undated = (qty - st.state.expiry_dated(&cat, &name)).max(1);
     st.expiry_edit_lot = -1;
     ui.set_lot_modal_is_edit(false);
@@ -292,7 +298,9 @@ pub fn setup(
             let lot = st.expiry_edit_lot;
             let name = ui.get_lot_modal_title().to_string();
             let taken = if lot >= 0 {
-                st.state.expiry_retire(&key, lot as usize, i32::MAX).unwrap_or(0)
+                st.state
+                    .expiry_retire(&key, lot as usize, i32::MAX)
+                    .unwrap_or(0)
             } else {
                 0
             };

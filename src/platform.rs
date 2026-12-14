@@ -1,5 +1,5 @@
 use jni::objects::{JObject, JValue};
-use jni::{jni_sig, jni_str, Env, JavaVM};
+use jni::{Env, JavaVM, jni_sig, jni_str};
 use slint::android::AndroidApp;
 use std::ffi::CString;
 use std::mem::ManuallyDrop;
@@ -32,15 +32,22 @@ impl Platform {
     pub fn read_asset(&self, name: &str) -> Result<Vec<u8>, String> {
         let manager = self.app.asset_manager();
         let cname = CString::new(name).map_err(|e| e.to_string())?;
-        let mut asset = manager.open(&cname).ok_or_else(|| format!("asset not found: {name}"))?;
+        let mut asset = manager
+            .open(&cname)
+            .ok_or_else(|| format!("asset not found: {name}"))?;
         let buf = asset.buffer().map_err(|e| e.to_string())?;
         Ok(buf.to_vec())
     }
 
-    pub fn with_activity<R>(&self, f: impl FnOnce(&mut Env, &JObject) -> jni::errors::Result<R>) -> Option<R> {
+    pub fn with_activity<R>(
+        &self,
+        f: impl FnOnce(&mut Env, &JObject) -> jni::errors::Result<R>,
+    ) -> Option<R> {
         let vm = unsafe { JavaVM::from_raw(self.app.vm_as_ptr() as *mut _) };
         vm.attach_current_thread(|env| {
-            let activity = ManuallyDrop::new(unsafe { JObject::from_raw(env, self.app.activity_as_ptr() as jni::sys::jobject) });
+            let activity = ManuallyDrop::new(unsafe {
+                JObject::from_raw(env, self.app.activity_as_ptr() as jni::sys::jobject)
+            });
             f(env, &activity)
         })
         .ok()

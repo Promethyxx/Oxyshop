@@ -1,5 +1,5 @@
 use crate::dates::{self, Candidate};
-use image::{imageops, Rgb, RgbImage};
+use image::{Rgb, RgbImage, imageops};
 use ocrs::{ImageSource, OcrEngine, OcrEngineParams};
 use rten::{Dimension, Model};
 
@@ -37,7 +37,12 @@ pub fn letterbox(img: &RgbImage, aspect: f32) -> RgbImage {
         ((h as f32 * aspect).round() as u32, h)
     };
     let mut canvas = RgbImage::from_pixel(cw, ch, edge_color(img));
-    imageops::overlay(&mut canvas, img, ((cw - w) / 2) as i64, ((ch - h) / 2) as i64);
+    imageops::overlay(
+        &mut canvas,
+        img,
+        ((cw - w) / 2) as i64,
+        ((ch - h) / 2) as i64,
+    );
     canvas
 }
 
@@ -52,7 +57,12 @@ fn tiles(img: &RgbImage, n: u32) -> Vec<(String, RgbImage)> {
             let crop = imageops::crop_imm(img, c * step_w, r * step_h, tw, th).to_image();
             let scale = (1400 / tw.max(th).max(1)).clamp(1, 4);
             let tile = if scale > 1 {
-                imageops::resize(&crop, tw * scale, th * scale, imageops::FilterType::Lanczos3)
+                imageops::resize(
+                    &crop,
+                    tw * scale,
+                    th * scale,
+                    imageops::FilterType::Lanczos3,
+                )
             } else {
                 crop
             };
@@ -126,8 +136,14 @@ fn halves(img: &RgbImage, tag: &str, v: &mut Vec<(String, RgbImage)>) {
     let (w, h) = img.dimensions();
     if w as f32 / h as f32 > 1.8 {
         let part = (w as f32 * 0.56) as u32;
-        v.push((format!("{tag}-left"), imageops::crop_imm(img, 0, 0, part, h).to_image()));
-        v.push((format!("{tag}-right"), imageops::crop_imm(img, w - part, 0, part, h).to_image()));
+        v.push((
+            format!("{tag}-left"),
+            imageops::crop_imm(img, 0, 0, part, h).to_image(),
+        ));
+        v.push((
+            format!("{tag}-right"),
+            imageops::crop_imm(img, w - part, 0, part, h).to_image(),
+        ));
     }
 }
 
@@ -139,7 +155,15 @@ fn variants(img: &RgbImage, tile_grid: u32) -> Vec<(String, RgbImage)> {
     v.push(("blur".to_string(), blurred.clone()));
     if w > 1000 {
         let nh = ((h as f32) * 1000.0 / (w as f32)).max(1.0) as u32;
-        v.push(("small".to_string(), autocontrast(&imageops::resize(img, 1000, nh, imageops::FilterType::Triangle))));
+        v.push((
+            "small".to_string(),
+            autocontrast(&imageops::resize(
+                img,
+                1000,
+                nh,
+                imageops::FilterType::Triangle,
+            )),
+        ));
     }
     halves(img, "original", &mut v);
     halves(&blurred, "blur", &mut v);
@@ -157,7 +181,9 @@ impl Scanner {
         let det = Model::load(detection).map_err(|e| e.to_string())?;
         let rec = Model::load(recognition).map_err(|e| e.to_string())?;
         let aspect = match det.input_shape(0).as_deref() {
-            Some([_, _, Dimension::Fixed(h), Dimension::Fixed(w)]) if *h > 0 => *w as f32 / *h as f32,
+            Some([_, _, Dimension::Fixed(h), Dimension::Fixed(w)]) if *h > 0 => {
+                *w as f32 / *h as f32
+            }
             _ => 1.0,
         };
         let engine = OcrEngine::new(OcrEngineParams {
@@ -171,11 +197,18 @@ impl Scanner {
 
     pub fn text(&self, img: &RgbImage) -> Result<String, String> {
         let img = &letterbox(img, self.aspect);
-        let src = ImageSource::from_bytes(img.as_raw(), img.dimensions()).map_err(|e| e.to_string())?;
+        let src =
+            ImageSource::from_bytes(img.as_raw(), img.dimensions()).map_err(|e| e.to_string())?;
         let input = self.engine.prepare_input(src).map_err(|e| e.to_string())?;
-        let words = self.engine.detect_words(&input).map_err(|e| e.to_string())?;
+        let words = self
+            .engine
+            .detect_words(&input)
+            .map_err(|e| e.to_string())?;
         let lines = self.engine.find_text_lines(&input, &words);
-        let texts = self.engine.recognize_text(&input, &lines).map_err(|e| e.to_string())?;
+        let texts = self
+            .engine
+            .recognize_text(&input, &lines)
+            .map_err(|e| e.to_string())?;
         Ok(texts
             .into_iter()
             .flatten()
@@ -185,7 +218,12 @@ impl Scanner {
             .join("\n"))
     }
 
-    pub fn scan(&self, img: &RgbImage, tile_grid: u32, log: &mut Vec<String>) -> Result<Vec<Candidate>, String> {
+    pub fn scan(
+        &self,
+        img: &RgbImage,
+        tile_grid: u32,
+        log: &mut Vec<String>,
+    ) -> Result<Vec<Candidate>, String> {
         let today = jiff::ZonedDateTime::now().date();
         let mut all: Vec<Candidate> = Vec::new();
         for (name, v) in variants(img, tile_grid) {
@@ -204,7 +242,11 @@ impl Scanner {
         Ok(all)
     }
 
-    pub fn scan_with_fallback(&self, img: &RgbImage, log: &mut Vec<String>) -> Result<Vec<Candidate>, String> {
+    pub fn scan_with_fallback(
+        &self,
+        img: &RgbImage,
+        log: &mut Vec<String>,
+    ) -> Result<Vec<Candidate>, String> {
         let first = self.scan(img, 0, log)?;
         if !first.is_empty() {
             return Ok(first);

@@ -53,7 +53,10 @@ impl Snapshot {
                     .filter_map(|l| l.date.as_deref().and_then(from_iso))
                     .map(|d| tolerance.last_day(d))
                     .min()?;
-                Some(Entry { name: e.name.clone(), date: to_iso(date) })
+                Some(Entry {
+                    name: e.name.clone(),
+                    date: to_iso(date),
+                })
             })
             .collect();
         let courses = state
@@ -64,10 +67,21 @@ impl Snapshot {
                     .stock
                     .iter()
                     .filter(move |i| i.cat == cat.name && i.obj > 0 && i.qty < i.obj)
-                    .map(move |i| Course { name: i.name.clone(), need: i.obj - i.qty, color: cat.color.clone() })
+                    .map(move |i| Course {
+                        name: i.name.clone(),
+                        need: i.obj - i.qty,
+                        color: cat.color.clone(),
+                    })
             })
             .collect();
-        Self { enabled, days, hour, lang: lang.to_string(), entries, courses }
+        Self {
+            enabled,
+            days,
+            hour,
+            lang: lang.to_string(),
+            entries,
+            courses,
+        }
     }
 
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
@@ -116,7 +130,10 @@ impl Snapshot {
         if due.len() > MAX_LINES {
             lines.push(format!("+{}", due.len() - MAX_LINES));
         }
-        Some(Message { title, body: lines.join("\n") })
+        Some(Message {
+            title,
+            body: lines.join("\n"),
+        })
     }
 }
 
@@ -145,7 +162,8 @@ pub fn delay_secs(now_secs: i64, hour: i32, done_today: bool) -> i64 {
 
 pub fn next_delay(dir: &Path, hour: i32) -> i64 {
     let now = jiff::ZonedDateTime::now();
-    let now_secs = i64::from(now.hour()) * 3600 + i64::from(now.minute()) * 60 + i64::from(now.second());
+    let now_secs =
+        i64::from(now.hour()) * 3600 + i64::from(now.minute()) * 60 + i64::from(now.second());
     delay_secs(now_secs, hour, is_done(dir, now.date()))
 }
 
@@ -167,7 +185,10 @@ mod tests {
             expiry: vec![ExpiryItem {
                 name: "eggs".into(),
                 cat: "c".into(),
-                lots: vec![ExpiryLot { qty: 2, date: Some("2027-01-10".into()) }],
+                lots: vec![ExpiryLot {
+                    qty: 2,
+                    date: Some("2027-01-10".into()),
+                }],
             }],
             ..AppState::default()
         };

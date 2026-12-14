@@ -83,7 +83,11 @@ pub fn pick_sizes(configs: &[i32]) -> Option<((i32, i32), (i32, i32))> {
         .iter()
         .filter(|(w, h)| *w <= MAX_PREVIEW_WIDTH && ((*w as f32 / *h as f32) - ratio).abs() < 0.02)
         .max_by_key(|(w, h)| w * h)
-        .or_else(|| yuv.iter().filter(|(w, _)| *w <= MAX_PREVIEW_WIDTH).max_by_key(|(w, h)| w * h))?;
+        .or_else(|| {
+            yuv.iter()
+                .filter(|(w, _)| *w <= MAX_PREVIEW_WIDTH)
+                .max_by_key(|(w, h)| w * h)
+        })?;
     Some((preview, still))
 }
 
@@ -133,7 +137,9 @@ unsafe fn plane(img: *mut AImage, idx: c_int) -> Option<(&'static [u8], usize, u
         let mut len: c_int = 0;
         let mut row: i32 = 0;
         let mut pix: i32 = 0;
-        if AImage_getPlaneData(img, idx, &mut data, &mut len) != media_status_t::AMEDIA_OK || data.is_null() {
+        if AImage_getPlaneData(img, idx, &mut data, &mut len) != media_status_t::AMEDIA_OK
+            || data.is_null()
+        {
             return None;
         }
         if AImage_getPlaneRowStride(img, idx, &mut row) != media_status_t::AMEDIA_OK {
@@ -142,7 +148,11 @@ unsafe fn plane(img: *mut AImage, idx: c_int) -> Option<(&'static [u8], usize, u
         if AImage_getPlanePixelStride(img, idx, &mut pix) != media_status_t::AMEDIA_OK {
             return None;
         }
-        Some((std::slice::from_raw_parts(data, len as usize), row as usize, pix as usize))
+        Some((
+            std::slice::from_raw_parts(data, len as usize),
+            row as usize,
+            pix as usize,
+        ))
     }
 }
 
@@ -177,7 +187,11 @@ unsafe fn yuv_to_frame(img: *mut AImage, rotation: i32) -> Option<Frame> {
             }
         }
         let (out, rw, rh) = rotate_rgb(&rgb, sw, sh, rotation);
-        Some(Frame { width: rw as u32, height: rh as u32, rgb: out })
+        Some(Frame {
+            width: rw as u32,
+            height: rh as u32,
+            rgb: out,
+        })
     }
 }
 
@@ -185,7 +199,9 @@ unsafe extern "C" fn on_preview(ctx: *mut c_void, reader: *mut AImageReader) {
     unsafe {
         let shared = &*(ctx as *const Shared);
         let mut img: *mut AImage = ptr::null_mut();
-        if AImageReader_acquireLatestImage(reader, &mut img) != media_status_t::AMEDIA_OK || img.is_null() {
+        if AImageReader_acquireLatestImage(reader, &mut img) != media_status_t::AMEDIA_OK
+            || img.is_null()
+        {
             return;
         }
         if let Some(f) = yuv_to_frame(img, shared.rotation) {
@@ -202,12 +218,16 @@ unsafe extern "C" fn on_still(ctx: *mut c_void, reader: *mut AImageReader) {
         let shared = &*(ctx as *const Shared);
         loop {
             let mut img: *mut AImage = ptr::null_mut();
-            if AImageReader_acquireNextImage(reader, &mut img) != media_status_t::AMEDIA_OK || img.is_null() {
+            if AImageReader_acquireNextImage(reader, &mut img) != media_status_t::AMEDIA_OK
+                || img.is_null()
+            {
                 return;
             }
             let mut data: *mut u8 = ptr::null_mut();
             let mut len: c_int = 0;
-            if AImage_getPlaneData(img, 0, &mut data, &mut len) == media_status_t::AMEDIA_OK && !data.is_null() {
+            if AImage_getPlaneData(img, 0, &mut data, &mut len) == media_status_t::AMEDIA_OK
+                && !data.is_null()
+            {
                 let bytes = std::slice::from_raw_parts(data, len as usize).to_vec();
                 if let Ok(mut slot) = shared.still.lock() {
                     slot.push(bytes);
@@ -225,7 +245,9 @@ unsafe extern "C" fn on_session_state(_ctx: *mut c_void, _s: *mut ACameraCapture
 unsafe fn entry_i32(meta: *const ACameraMetadata, tag: u32) -> Option<Vec<i32>> {
     unsafe {
         let mut e: ACameraMetadata_const_entry = std::mem::zeroed();
-        if ACameraMetadata_getConstEntry(meta, tag, &mut e) != camera_status_t::ACAMERA_OK || e.data.i32_.is_null() {
+        if ACameraMetadata_getConstEntry(meta, tag, &mut e) != camera_status_t::ACAMERA_OK
+            || e.data.i32_.is_null()
+        {
             return None;
         }
         Some(std::slice::from_raw_parts(e.data.i32_, e.count as usize).to_vec())
@@ -235,7 +257,9 @@ unsafe fn entry_i32(meta: *const ACameraMetadata, tag: u32) -> Option<Vec<i32>> 
 unsafe fn entry_u8(meta: *const ACameraMetadata, tag: u32) -> Option<Vec<u8>> {
     unsafe {
         let mut e: ACameraMetadata_const_entry = std::mem::zeroed();
-        if ACameraMetadata_getConstEntry(meta, tag, &mut e) != camera_status_t::ACAMERA_OK || e.data.u8_.is_null() {
+        if ACameraMetadata_getConstEntry(meta, tag, &mut e) != camera_status_t::ACAMERA_OK
+            || e.data.u8_.is_null()
+        {
             return None;
         }
         Some(std::slice::from_raw_parts(e.data.u8_, e.count as usize).to_vec())
@@ -245,13 +269,18 @@ unsafe fn entry_u8(meta: *const ACameraMetadata, tag: u32) -> Option<Vec<u8>> {
 unsafe fn back_camera(manager: *mut ACameraManager) -> Result<CString, String> {
     unsafe {
         let mut list: *mut ACameraIdList = ptr::null_mut();
-        cam_ok(ACameraManager_getCameraIdList(manager, &mut list), "getCameraIdList")?;
+        cam_ok(
+            ACameraManager_getCameraIdList(manager, &mut list),
+            "getCameraIdList",
+        )?;
         let mut found: Option<CString> = None;
         let count = (*list).numCameras.max(0) as usize;
         for i in 0..count {
             let id = CStr::from_ptr(*(*list).cameraIds.add(i));
             let mut meta: *mut ACameraMetadata = ptr::null_mut();
-            if ACameraManager_getCameraCharacteristics(manager, id.as_ptr(), &mut meta) != camera_status_t::ACAMERA_OK {
+            if ACameraManager_getCameraCharacteristics(manager, id.as_ptr(), &mut meta)
+                != camera_status_t::ACAMERA_OK
+            {
                 continue;
             }
             let facing = entry_u8(meta, acamera_metadata_tag::ACAMERA_LENS_FACING.0);
@@ -279,8 +308,14 @@ impl Camera {
             }
             let id = back_camera(manager)?;
             let mut meta: *mut ACameraMetadata = ptr::null_mut();
-            cam_ok(ACameraManager_getCameraCharacteristics(manager, id.as_ptr(), &mut meta), "characteristics")?;
-            let configs = entry_i32(meta, acamera_metadata_tag::ACAMERA_SCALER_AVAILABLE_STREAM_CONFIGURATIONS.0);
+            cam_ok(
+                ACameraManager_getCameraCharacteristics(manager, id.as_ptr(), &mut meta),
+                "characteristics",
+            )?;
+            let configs = entry_i32(
+                meta,
+                acamera_metadata_tag::ACAMERA_SCALER_AVAILABLE_STREAM_CONFIGURATIONS.0,
+            );
             let orientation = entry_i32(meta, acamera_metadata_tag::ACAMERA_SENSOR_ORIENTATION.0)
                 .and_then(|v| v.first().copied())
                 .unwrap_or(90);
@@ -301,30 +336,68 @@ impl Camera {
                 onError: Some(on_device_error),
             });
             let mut device: *mut ACameraDevice = ptr::null_mut();
-            cam_ok(ACameraManager_openCamera(manager, id.as_ptr(), &mut *device_callbacks, &mut device), "openCamera")?;
+            cam_ok(
+                ACameraManager_openCamera(
+                    manager,
+                    id.as_ptr(),
+                    &mut *device_callbacks,
+                    &mut device,
+                ),
+                "openCamera",
+            )?;
 
             let mut preview_reader: *mut AImageReader = ptr::null_mut();
-            media_ok(AImageReader_new(pw, ph, FORMAT_YUV, 3, &mut preview_reader), "preview reader")?;
+            media_ok(
+                AImageReader_new(pw, ph, FORMAT_YUV, 3, &mut preview_reader),
+                "preview reader",
+            )?;
             let mut still_reader: *mut AImageReader = ptr::null_mut();
-            media_ok(AImageReader_new(sw, sh, FORMAT_JPEG, 4, &mut still_reader), "still reader")?;
+            media_ok(
+                AImageReader_new(sw, sh, FORMAT_JPEG, 4, &mut still_reader),
+                "still reader",
+            )?;
 
-            let mut preview_listener = Box::new(AImageReader_ImageListener { context: ctx, onImageAvailable: Some(on_preview) });
-            let mut still_listener = Box::new(AImageReader_ImageListener { context: ctx, onImageAvailable: Some(on_still) });
-            media_ok(AImageReader_setImageListener(preview_reader, &mut *preview_listener), "preview listener")?;
-            media_ok(AImageReader_setImageListener(still_reader, &mut *still_listener), "still listener")?;
+            let mut preview_listener = Box::new(AImageReader_ImageListener {
+                context: ctx,
+                onImageAvailable: Some(on_preview),
+            });
+            let mut still_listener = Box::new(AImageReader_ImageListener {
+                context: ctx,
+                onImageAvailable: Some(on_still),
+            });
+            media_ok(
+                AImageReader_setImageListener(preview_reader, &mut *preview_listener),
+                "preview listener",
+            )?;
+            media_ok(
+                AImageReader_setImageListener(still_reader, &mut *still_listener),
+                "still listener",
+            )?;
 
             let mut preview_window: *mut ANativeWindow = ptr::null_mut();
             let mut still_window: *mut ANativeWindow = ptr::null_mut();
-            media_ok(AImageReader_getWindow(preview_reader, &mut preview_window), "preview window")?;
-            media_ok(AImageReader_getWindow(still_reader, &mut still_window), "still window")?;
+            media_ok(
+                AImageReader_getWindow(preview_reader, &mut preview_window),
+                "preview window",
+            )?;
+            media_ok(
+                AImageReader_getWindow(still_reader, &mut still_window),
+                "still window",
+            )?;
 
             let mut container: *mut ACaptureSessionOutputContainer = ptr::null_mut();
-            cam_ok(ACaptureSessionOutputContainer_create(&mut container), "output container")?;
+            cam_ok(
+                ACaptureSessionOutputContainer_create(&mut container),
+                "output container",
+            )?;
             let mut outputs = Vec::new();
             for w in [preview_window, still_window] {
                 let mut out: *mut ACaptureSessionOutput = ptr::null_mut();
                 cam_ok(ACaptureSessionOutput_create(w, &mut out), "session output")?;
-                cam_ok(ACaptureSessionOutputContainer_add(container, out), "add output")?;
+                cam_ok(
+                    ACaptureSessionOutputContainer_add(container, out),
+                    "add output",
+                )?;
                 outputs.push(out);
             }
 
@@ -335,36 +408,101 @@ impl Camera {
                 onActive: Some(on_session_state),
             });
             let mut session: *mut ACameraCaptureSession = ptr::null_mut();
-            cam_ok(ACameraDevice_createCaptureSession(device, container, &*session_callbacks, &mut session), "createCaptureSession")?;
+            cam_ok(
+                ACameraDevice_createCaptureSession(
+                    device,
+                    container,
+                    &*session_callbacks,
+                    &mut session,
+                ),
+                "createCaptureSession",
+            )?;
 
             let mut targets = Vec::new();
-            let mut make_request = |template: ACameraDevice_request_template, window: *mut ANativeWindow| -> Result<*mut ACaptureRequest, String> {
+            let mut make_request = |template: ACameraDevice_request_template,
+                                    window: *mut ANativeWindow|
+             -> Result<*mut ACaptureRequest, String> {
                 let mut req: *mut ACaptureRequest = ptr::null_mut();
-                cam_ok(ACameraDevice_createCaptureRequest(device, template, &mut req), "createCaptureRequest")?;
+                cam_ok(
+                    ACameraDevice_createCaptureRequest(device, template, &mut req),
+                    "createCaptureRequest",
+                )?;
                 let mut target: *mut ACameraOutputTarget = ptr::null_mut();
-                cam_ok(ACameraOutputTarget_create(window, &mut target), "output target")?;
+                cam_ok(
+                    ACameraOutputTarget_create(window, &mut target),
+                    "output target",
+                )?;
                 cam_ok(ACaptureRequest_addTarget(req, target), "add target")?;
                 targets.push(target);
                 let af = AF_CONTINUOUS_PICTURE;
-                cam_ok(ACaptureRequest_setEntry_u8(req, acamera_metadata_tag::ACAMERA_CONTROL_AF_MODE.0, 1, &af), "af mode")?;
+                cam_ok(
+                    ACaptureRequest_setEntry_u8(
+                        req,
+                        acamera_metadata_tag::ACAMERA_CONTROL_AF_MODE.0,
+                        1,
+                        &af,
+                    ),
+                    "af mode",
+                )?;
                 let fps = [24i32, 30i32];
                 cam_ok(
-                    ACaptureRequest_setEntry_i32(req, acamera_metadata_tag::ACAMERA_CONTROL_AE_TARGET_FPS_RANGE.0, 2, fps.as_ptr()),
+                    ACaptureRequest_setEntry_i32(
+                        req,
+                        acamera_metadata_tag::ACAMERA_CONTROL_AE_TARGET_FPS_RANGE.0,
+                        2,
+                        fps.as_ptr(),
+                    ),
                     "fps range",
                 )?;
                 Ok(req)
             };
-            let mut preview_request = make_request(ACameraDevice_request_template::TEMPLATE_PREVIEW, preview_window)?;
-            let still_request = make_request(ACameraDevice_request_template::TEMPLATE_STILL_CAPTURE, still_window)?;
+            let mut preview_request = make_request(
+                ACameraDevice_request_template::TEMPLATE_PREVIEW,
+                preview_window,
+            )?;
+            let still_request = make_request(
+                ACameraDevice_request_template::TEMPLATE_STILL_CAPTURE,
+                still_window,
+            )?;
             let quality = JPEG_QUALITY;
             let hq = HIGH_QUALITY_MODE;
-            cam_ok(ACaptureRequest_setEntry_u8(still_request, acamera_metadata_tag::ACAMERA_JPEG_QUALITY.0, 1, &quality), "jpeg quality")?;
-            cam_ok(ACaptureRequest_setEntry_u8(still_request, acamera_metadata_tag::ACAMERA_EDGE_MODE.0, 1, &hq), "edge mode")?;
-            cam_ok(ACaptureRequest_setEntry_u8(still_request, acamera_metadata_tag::ACAMERA_NOISE_REDUCTION_MODE.0, 1, &hq), "noise reduction")?;
+            cam_ok(
+                ACaptureRequest_setEntry_u8(
+                    still_request,
+                    acamera_metadata_tag::ACAMERA_JPEG_QUALITY.0,
+                    1,
+                    &quality,
+                ),
+                "jpeg quality",
+            )?;
+            cam_ok(
+                ACaptureRequest_setEntry_u8(
+                    still_request,
+                    acamera_metadata_tag::ACAMERA_EDGE_MODE.0,
+                    1,
+                    &hq,
+                ),
+                "edge mode",
+            )?;
+            cam_ok(
+                ACaptureRequest_setEntry_u8(
+                    still_request,
+                    acamera_metadata_tag::ACAMERA_NOISE_REDUCTION_MODE.0,
+                    1,
+                    &hq,
+                ),
+                "noise reduction",
+            )?;
 
             let mut seq: c_int = 0;
             cam_ok(
-                ACameraCaptureSession_setRepeatingRequest(session, ptr::null_mut(), 1, &mut preview_request, &mut seq),
+                ACameraCaptureSession_setRepeatingRequest(
+                    session,
+                    ptr::null_mut(),
+                    1,
+                    &mut preview_request,
+                    &mut seq,
+                ),
                 "setRepeatingRequest",
             )?;
 
@@ -405,7 +543,13 @@ impl Camera {
         let mut reqs = [self.still_request; BURST];
         unsafe {
             cam_ok(
-                ACameraCaptureSession_capture(self.session, ptr::null_mut(), BURST as c_int, reqs.as_mut_ptr(), &mut seq),
+                ACameraCaptureSession_capture(
+                    self.session,
+                    ptr::null_mut(),
+                    BURST as c_int,
+                    reqs.as_mut_ptr(),
+                    &mut seq,
+                ),
                 "capture",
             )
         }
@@ -449,7 +593,8 @@ mod tests {
     #[test]
     fn picks_matching_sizes() {
         let cfg = [
-            35, 1920, 1080, 0, 35, 1280, 960, 0, 35, 640, 480, 0, 35, 4000, 3000, 0, 256, 4000, 3000, 0, 256, 1920, 1080, 0, 256, 4080, 3072, 1,
+            35, 1920, 1080, 0, 35, 1280, 960, 0, 35, 640, 480, 0, 35, 4000, 3000, 0, 256, 4000,
+            3000, 0, 256, 1920, 1080, 0, 256, 4080, 3072, 1,
         ];
         assert_eq!(pick_sizes(&cfg), Some(((1280, 960), (4000, 3000))));
     }

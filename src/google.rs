@@ -25,7 +25,11 @@ impl Default for Api {
                 client_id: CLIENT_ID.into(),
                 client_secret: Some(client_secret()),
                 redirect: format!("http://127.0.0.1:{}/", oauth::PORT),
-                query: vec![("scope", SCOPE), ("access_type", "offline"), ("prompt", "consent")],
+                query: vec![
+                    ("scope", SCOPE),
+                    ("access_type", "offline"),
+                    ("prompt", "consent"),
+                ],
             },
             files_url: "https://www.googleapis.com/drive/v3/files".into(),
             upload_url: "https://www.googleapis.com/upload/drive/v3/files".into(),
@@ -34,7 +38,9 @@ impl Default for Api {
 }
 
 fn with_query(base: &str, params: &[(&str, &str)]) -> Result<String, String> {
-    url::Url::parse_with_params(base, params).map(String::from).map_err(|e| e.to_string())
+    url::Url::parse_with_params(base, params)
+        .map(String::from)
+        .map_err(|e| e.to_string())
 }
 
 fn find(api: &Api, client: &Client, token: &str, name: &str) -> Result<Option<String>, String> {
@@ -59,13 +65,21 @@ fn find(api: &Api, client: &Client, token: &str, name: &str) -> Result<Option<St
 }
 
 /// `Ok(None)` when the file does not exist yet.
-pub fn download(api: &Api, client: &Client, refresh_token: &str, name: &str) -> Result<Option<String>, String> {
+pub fn download(
+    api: &Api,
+    client: &Client,
+    refresh_token: &str,
+    name: &str,
+) -> Result<Option<String>, String> {
     let token = oauth::access_token(&api.provider, client, refresh_token)?;
     let Some(id) = find(api, client, &token, name)? else {
         return Ok(None);
     };
     let response = client
-        .get(with_query(&format!("{}/{id}", api.files_url), &[("alt", "media")])?)
+        .get(with_query(
+            &format!("{}/{id}", api.files_url),
+            &[("alt", "media")],
+        )?)
         .bearer_auth(&token)
         .send()
         .map_err(|e| e.to_string())?;
@@ -75,11 +89,20 @@ pub fn download(api: &Api, client: &Client, refresh_token: &str, name: &str) -> 
     response.text().map(Some).map_err(|e| e.to_string())
 }
 
-pub fn upload(api: &Api, client: &Client, refresh_token: &str, name: &str, body: &str) -> Result<(), String> {
+pub fn upload(
+    api: &Api,
+    client: &Client,
+    refresh_token: &str,
+    name: &str,
+    body: &str,
+) -> Result<(), String> {
     let token = oauth::access_token(&api.provider, client, refresh_token)?;
     let request = match find(api, client, &token, name)? {
         Some(id) => client
-            .patch(with_query(&format!("{}/{id}", api.upload_url), &[("uploadType", "media")])?)
+            .patch(with_query(
+                &format!("{}/{id}", api.upload_url),
+                &[("uploadType", "media")],
+            )?)
             .header("Content-Type", "application/json")
             .body(body.to_string()),
         None => {
@@ -90,11 +113,17 @@ pub fn upload(api: &Api, client: &Client, refresh_token: &str, name: &str, body:
             );
             client
                 .post(with_query(&api.upload_url, &[("uploadType", "multipart")])?)
-                .header("Content-Type", format!("multipart/related; boundary={BOUNDARY}"))
+                .header(
+                    "Content-Type",
+                    format!("multipart/related; boundary={BOUNDARY}"),
+                )
                 .body(multipart)
         }
     };
-    let response = request.bearer_auth(token).send().map_err(|e| e.to_string())?;
+    let response = request
+        .bearer_auth(token)
+        .send()
+        .map_err(|e| e.to_string())?;
     if response.status().is_success() {
         Ok(())
     } else {
@@ -126,14 +155,25 @@ mod tests {
         let client = Client::new();
         upload(&api, &client, "glong", "oxyshop.json", "{\"a\":1}").unwrap();
         upload(&api, &client, "glong", "oxyshop.json", "{\"a\":2}").unwrap();
-        assert_eq!(download(&api, &client, "glong", "oxyshop.json").unwrap().as_deref(), Some("content"));
+        assert_eq!(
+            download(&api, &client, "glong", "oxyshop.json")
+                .unwrap()
+                .as_deref(),
+            Some("content")
+        );
         assert_eq!(download(&api, &client, "glong", "none.json").unwrap(), None);
         let requests = server.join().unwrap();
         assert!(requests[0].contains("grant_type=refresh_token&refresh_token=glong"));
         assert!(requests[0].contains("client_secret=GOCSPX-"));
         assert!(requests[1].contains("appDataFolder") && requests[1].contains("Bearer gshort"));
-        assert!(requests[2].starts_with("POST /upload?uploadType=multipart") && requests[2].contains("\"parents\":[\"appDataFolder\"]"));
-        assert!(requests[4].starts_with("PATCH /upload/abc?uploadType=media") && requests[4].ends_with("{\"a\":2}"));
+        assert!(
+            requests[2].starts_with("POST /upload?uploadType=multipart")
+                && requests[2].contains("\"parents\":[\"appDataFolder\"]")
+        );
+        assert!(
+            requests[4].starts_with("PATCH /upload/abc?uploadType=media")
+                && requests[4].ends_with("{\"a\":2}")
+        );
         assert!(requests[6].contains("GET /files/abc?alt=media"));
     }
 }

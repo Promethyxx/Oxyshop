@@ -14,12 +14,17 @@ pub struct Vault {
 impl Vault {
     pub fn new(store: Option<Arc<CredentialStore>>) -> Self {
         let insecure = AtomicBool::new(store.is_none());
-        Self { store, known: Mutex::default(), insecure }
+        Self {
+            store,
+            known: Mutex::default(),
+            insecure,
+        }
     }
 
     pub fn system() -> &'static Vault {
         static VAULT: OnceLock<Vault> = OnceLock::new();
-        VAULT.get_or_init(|| Vault::new(system_store().map_err(|e| eprintln!("keystore: {e}")).ok()))
+        VAULT
+            .get_or_init(|| Vault::new(system_store().map_err(|e| eprintln!("keystore: {e}")).ok()))
     }
 
     pub fn insecure(&self) -> bool {
@@ -32,7 +37,9 @@ impl Vault {
         if !secret.is_empty() {
             return true;
         }
-        let Some(entry) = self.entry(account) else { return false };
+        let Some(entry) = self.entry(account) else {
+            return false;
+        };
         match entry.get_password() {
             Ok(value) => {
                 self.remember(account, &value);
@@ -47,7 +54,12 @@ impl Vault {
     /// Moves `secret` into the keystore and empties it. It is left untouched
     /// when the keystore refuses it, so that it is never lost.
     pub fn seal(&self, account: &str, secret: &mut String) {
-        let known = self.known.lock().unwrap_or_else(|e| e.into_inner()).get(account).cloned();
+        let known = self
+            .known
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(account)
+            .cloned();
         if secret.is_empty() {
             if known.is_some_and(|k| !k.is_empty()) {
                 self.forget(account);
@@ -58,7 +70,9 @@ impl Vault {
             secret.clear();
             return;
         }
-        let Some(entry) = self.entry(account) else { return };
+        let Some(entry) = self.entry(account) else {
+            return;
+        };
         match entry.set_password(secret) {
             Ok(()) => {
                 self.remember(account, secret);
@@ -69,7 +83,9 @@ impl Vault {
     }
 
     pub fn forget(&self, account: &str) {
-        let Some(entry) = self.entry(account) else { return };
+        let Some(entry) = self.entry(account) else {
+            return;
+        };
         match entry.delete_credential() {
             Ok(()) | Err(Error::NoEntry) => self.remember(account, ""),
             Err(e) => self.fail(&e),
@@ -78,7 +94,9 @@ impl Vault {
 
     fn entry(&self, account: &str) -> Option<Entry> {
         let store = self.store.as_ref()?;
-        Entry::new_in_store(store, SERVICE, account).map_err(|e| self.fail(&e)).ok()
+        Entry::new_in_store(store, SERVICE, account)
+            .map_err(|e| self.fail(&e))
+            .ok()
     }
 
     fn remember(&self, account: &str, value: &str) {

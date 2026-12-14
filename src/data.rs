@@ -53,7 +53,7 @@ pub struct Category {
 pub struct MealEntry {
     pub time: String,
     pub label: String,
-    pub accent: String, // hex color e.g. "#E8A87C"
+    pub accent: String,  // hex color e.g. "#E8A87C"
     pub content: String, // multi-line text, options separated by \n
 }
 
@@ -62,7 +62,10 @@ pub const ACCENT_COLORS: &[&str] = &[
 ];
 
 pub fn accent_idx(hex: &str) -> i32 {
-    ACCENT_COLORS.iter().position(|&c| c.eq_ignore_ascii_case(hex)).unwrap_or(0) as i32
+    ACCENT_COLORS
+        .iter()
+        .position(|&c| c.eq_ignore_ascii_case(hex))
+        .unwrap_or(0) as i32
 }
 
 // ── App state ────────────────────────────────────────────────────────────────
@@ -102,30 +105,36 @@ impl AppState {
 
 pub fn cat_icon(cat: &str) -> &'static str {
     match cat {
-        "Boissons"   => "🥤",
+        "Boissons" => "🥤",
         "Condiments" => "🧂",
         "Nourriture" => "🍽️",
-        "Snack"      => "🍪",
-        "Menage"     => "🧹",
-        "SDB"        => "🧴",
-        "Stock"      => "📦",
-        _            => "📁",
+        "Snack" => "🍪",
+        "Menage" => "🧹",
+        "SDB" => "🧴",
+        "Stock" => "📦",
+        _ => "📁",
     }
 }
 
 /// Returns a hex color string for the category label in Courses view
 pub fn cat_color_hex(cat: &str) -> &'static str {
     match cat {
-        "Boissons"   => "#85CDCA",
+        "Boissons" => "#85CDCA",
         "Condiments" => "#E8A87C",
         "Nourriture" => "#D96459",
-        "Snack"      => "#F2D388",
-        "Menage"     => "#C7B198",
-        "SDB"        => "#B794D6",
-        _            => "#808080",
+        "Snack" => "#F2D388",
+        "Menage" => "#C7B198",
+        "SDB" => "#B794D6",
+        _ => "#808080",
     }
 }
 
 pub const CAT_ORDER: &[&str] = &[
-    "Boissons", "Condiments", "Nourriture", "Snack", "Menage", "SDB", "Stock",
+    "Boissons",
+    "Condiments",
+    "Nourriture",
+    "Snack",
+    "Menage",
+    "SDB",
+    "Stock",
 ];

@@ -1,6 +1,6 @@
 use crate::data;
 use crate::nextcloud::{self, Credentials};
-use crate::state::{lock_app, App};
+use crate::state::{App, lock_app};
 use crate::storage::{backup_local_fn, make_client, save_config};
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
@@ -85,7 +85,11 @@ fn apply(ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected, refresh: &
     for f in &refresh.all {
         f();
     }
-    let message = if loaded { t!("connected_loaded") } else { t!("connected_uploaded") };
+    let message = if loaded {
+        t!("connected_loaded")
+    } else {
+        t!("connected_uploaded")
+    };
     (refresh.toast)(&format!("✅ {message}"));
 }
 
@@ -121,7 +125,11 @@ pub fn setup(
                 return;
             };
             let folder = ui.get_nc_folder().trim().trim_matches('/').to_string();
-            let folder = if folder.is_empty() { DEFAULT_FOLDER.to_string() } else { folder };
+            let folder = if folder.is_empty() {
+                DEFAULT_FOLDER.to_string()
+            } else {
+                folder
+            };
             ui.set_nc_server(server.clone().into());
             ui.set_nc_folder(folder.clone().into());
             ui.set_nc_waiting(true);

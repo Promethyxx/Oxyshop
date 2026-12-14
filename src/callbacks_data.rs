@@ -1,12 +1,12 @@
 //! Callbacks Slint pour le stock, les modales (item/objectif/quantité),
 //! les courses et les repas.
 
-use crate::state::{lock_app, App};
+use crate::data::{self, ACCENT_COLORS, AppState, Tolerance, accent_idx};
+use crate::state::{App, lock_app};
 #[cfg(target_os = "android")]
 use crate::storage::export_json;
 #[cfg(not(target_os = "android"))]
 use crate::storage::{export_json_to, import_json};
-use crate::data::{self, accent_idx, AppState, Tolerance, ACCENT_COLORS};
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
@@ -48,7 +48,11 @@ fn setup_stock(
             let Some(ui) = ui_weak.upgrade() else { return };
             ui.set_item_modal_is_edit(false);
             ui.set_item_modal_name("".into());
-            ui.set_item_modal_cat(if cat.is_empty() { first.unwrap_or_default().into() } else { cat });
+            ui.set_item_modal_cat(if cat.is_empty() {
+                first.unwrap_or_default().into()
+            } else {
+                cat
+            });
             ui.set_item_modal_qty_str("0".into());
             ui.set_item_modal_obj_str("0".into());
             ui.set_item_modal_tolerance_str("".into());
@@ -79,10 +83,15 @@ fn setup_stock(
         let rc = rc.clone();
         move |gi| {
             let mut st = lock_app(&app);
-            let used = st.state.stock.get_mut(gi as usize).filter(|item| item.qty > 0).map(|item| {
-                item.qty -= 1;
-                (item.cat.clone(), item.name.clone())
-            });
+            let used = st
+                .state
+                .stock
+                .get_mut(gi as usize)
+                .filter(|item| item.qty > 0)
+                .map(|item| {
+                    item.qty -= 1;
+                    (item.cat.clone(), item.name.clone())
+                });
             if let Some((cat, name)) = used {
                 st.state.expiry_consume(&cat, &name, 1);
             }
@@ -129,7 +138,8 @@ fn setup_stock(
                 Ok(path) => toast(&format!(
                     "📤 {} : {}",
                     t!("exported"),
-                    path.file_name().map(|n| n.to_string_lossy().to_string())
+                    path.file_name()
+                        .map(|n| n.to_string_lossy().to_string())
                         .unwrap_or_else(|| path.to_string_lossy().to_string())
                 )),
                 Err(e) => toast(&format!("⚠️ {}", e)),
@@ -148,7 +158,9 @@ fn setup_stock(
         move || {
             #[cfg(not(target_os = "android"))]
             {
-                let file = rfd::FileDialog::new().add_filter("JSON", &["json"]).pick_file();
+                let file = rfd::FileDialog::new()
+                    .add_filter("JSON", &["json"])
+                    .pick_file();
                 if let Some(path) = file {
                     let path_str = path.to_string_lossy().to_string();
                     match import_json(&path_str) {
@@ -206,7 +218,10 @@ fn setup_stock(
                 ui.set_item_modal_qty_str(item.qty.to_string().into());
                 ui.set_item_modal_obj_str(item.obj.to_string().into());
                 ui.set_item_modal_tolerance_str(
-                    item.tolerance.map(|t| t.value.to_string()).unwrap_or_default().into(),
+                    item.tolerance
+                        .map(|t| t.value.to_string())
+                        .unwrap_or_default()
+                        .into(),
                 );
                 ui.set_item_modal_tolerance_unit(item.tolerance.map_or(0, |t| t.unit_index()));
                 ui.set_item_modal_active(true);
@@ -313,12 +328,24 @@ fn setup_modals(
 
             if is_edit && gi < st.state.stock.len() {
                 let old = st.state.stock[gi].clone();
-                st.state.stock[gi] = data::StockItem { name: name.clone(), cat: cat.clone(), qty, obj, tolerance };
+                st.state.stock[gi] = data::StockItem {
+                    name: name.clone(),
+                    cat: cat.clone(),
+                    qty,
+                    obj,
+                    tolerance,
+                };
                 st.state.expiry_rename(&old.cat, &old.name, &cat, &name);
                 st.state.expiry_consume(&cat, &name, old.qty - qty);
                 toast(&format!("✓ {}", t!("edited", name = name)));
             } else {
-                st.state.stock.push(data::StockItem { name: name.clone(), cat: cat.clone(), qty, obj, tolerance });
+                st.state.stock.push(data::StockItem {
+                    name: name.clone(),
+                    cat: cat.clone(),
+                    qty,
+                    obj,
+                    tolerance,
+                });
                 toast(&format!("✓ {}", t!("added", name = name)));
             }
             st.state.categories_migrate();
@@ -544,11 +571,20 @@ fn setup_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rm: &RefreshFn, toas
             }
             let content = ui.get_meal_modal_content().to_string();
             let aidx = ui.get_meal_modal_accent_idx() as usize;
-            let accent = ACCENT_COLORS.get(aidx).copied().unwrap_or("#E8A87C").to_string();
+            let accent = ACCENT_COLORS
+                .get(aidx)
+                .copied()
+                .unwrap_or("#E8A87C")
+                .to_string();
             let is_edit = ui.get_meal_modal_is_edit();
 
             let mut st = lock_app(&app);
-            let entry = data::MealEntry { time, label: label.clone(), accent, content };
+            let entry = data::MealEntry {
+                time,
+                label: label.clone(),
+                accent,
+                content,
+            };
             let msg;
             if is_edit {
                 let i = st.meal_target as usize;

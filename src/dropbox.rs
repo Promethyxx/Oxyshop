@@ -1,4 +1,4 @@
-use crate::oauth::{self, Provider, PORT};
+use crate::oauth::{self, PORT, Provider};
 use reqwest::blocking::Client;
 
 const APP_KEY: &str = "1qh95tklnpysky0";
@@ -25,12 +25,20 @@ impl Default for Api {
 }
 
 /// `Ok(None)` when the file does not exist yet. `name` is relative to the app folder.
-pub fn download(api: &Api, client: &Client, refresh_token: &str, name: &str) -> Result<Option<String>, String> {
+pub fn download(
+    api: &Api,
+    client: &Client,
+    refresh_token: &str,
+    name: &str,
+) -> Result<Option<String>, String> {
     let token = oauth::access_token(&api.provider, client, refresh_token)?;
     let response = client
         .post(format!("{}/download", api.content_url))
         .bearer_auth(token)
-        .header("Dropbox-API-Arg", serde_json::json!({ "path": format!("/{name}") }).to_string())
+        .header(
+            "Dropbox-API-Arg",
+            serde_json::json!({ "path": format!("/{name}") }).to_string(),
+        )
         .send()
         .map_err(|e| e.to_string())?;
     let status = response.status();
@@ -44,9 +52,16 @@ pub fn download(api: &Api, client: &Client, refresh_token: &str, name: &str) -> 
     }
 }
 
-pub fn upload(api: &Api, client: &Client, refresh_token: &str, name: &str, body: &str) -> Result<(), String> {
+pub fn upload(
+    api: &Api,
+    client: &Client,
+    refresh_token: &str,
+    name: &str,
+    body: &str,
+) -> Result<(), String> {
     let token = oauth::access_token(&api.provider, client, refresh_token)?;
-    let argument = serde_json::json!({ "path": format!("/{name}"), "mode": "overwrite", "mute": true });
+    let argument =
+        serde_json::json!({ "path": format!("/{name}"), "mode": "overwrite", "mute": true });
     let response = client
         .post(format!("{}/upload", api.content_url))
         .bearer_auth(token)
@@ -68,7 +83,9 @@ pub mod tests {
     use std::io::{BufRead, BufReader, Read, Write};
     use std::net::TcpListener;
 
-    pub fn serve(answers: Vec<(&'static str, &'static str)>) -> (String, std::thread::JoinHandle<Vec<String>>) {
+    pub fn serve(
+        answers: Vec<(&'static str, &'static str)>,
+    ) -> (String, std::thread::JoinHandle<Vec<String>>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let server = std::thread::spawn(move || {
@@ -116,8 +133,16 @@ pub mod tests {
         api.content_url = base;
         let client = Client::new();
         upload(&api, &client, "long", "oxyshop.json", "{}").unwrap();
-        assert_eq!(download(&api, &client, "long", "oxyshop.json").unwrap().as_deref(), Some("content"));
-        assert_eq!(download(&api, &client, "long", "missing.json").unwrap(), None);
+        assert_eq!(
+            download(&api, &client, "long", "oxyshop.json")
+                .unwrap()
+                .as_deref(),
+            Some("content")
+        );
+        assert_eq!(
+            download(&api, &client, "long", "missing.json").unwrap(),
+            None
+        );
         let requests = server.join().unwrap();
         assert!(requests[0].contains("grant_type=refresh_token&refresh_token=long"));
         assert!(requests[1].contains("Bearer short") && requests[1].contains("/oxyshop.json"));

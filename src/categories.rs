@@ -1,5 +1,5 @@
-use rust_i18n::t;
 use crate::data::{AppState, CAT_ORDER, Category, StockItem, cat_color_hex, cat_icon};
+use rust_i18n::t;
 
 pub const FALLBACK_CATEGORY: &str = "Divers";
 
@@ -29,7 +29,10 @@ pub const CATEGORY_COLORS: &[&str] = &[
 ];
 
 pub fn default_categories() -> Vec<Category> {
-    CAT_ORDER.iter().map(|name| default_category(name)).collect()
+    CAT_ORDER
+        .iter()
+        .map(|name| default_category(name))
+        .collect()
 }
 
 fn default_category(name: &str) -> Category {
@@ -82,7 +85,9 @@ impl AppState {
         self.categories
             .iter()
             .filter(|c| Some(c.name.as_str()) != except)
-            .any(|c| c.name.to_lowercase() == wanted || display_name(&c.name).to_lowercase() == wanted)
+            .any(|c| {
+                c.name.to_lowercase() == wanted || display_name(&c.name).to_lowercase() == wanted
+            })
     }
 
     pub fn category_add(&mut self, name: &str, icon: &str, color: &str) -> bool {
@@ -172,7 +177,12 @@ impl AppState {
             .position(|s| s.cat == to && s.name == name)
         {
             Some(dst) => {
-                let StockItem { qty, obj, tolerance, .. } = self.stock[src];
+                let StockItem {
+                    qty,
+                    obj,
+                    tolerance,
+                    ..
+                } = self.stock[src];
                 self.stock[dst].qty += qty;
                 self.stock[dst].obj = self.stock[dst].obj.max(obj);
                 self.stock[dst].tolerance = self.stock[dst].tolerance.or(tolerance);

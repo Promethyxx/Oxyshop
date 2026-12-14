@@ -1,13 +1,13 @@
 //! Callbacks Slint pour la configuration (WebDAV 1/2, backup, export/import
 //! des données depuis l'écran Config, langue, fermeture de l'application).
 
-use crate::language;
-use crate::state::{lock_app, App};
-use crate::storage::{
-    backup_on_exit, clear_config, dav_test, import_json, save_config as save_cfg, DavAccount,
-    DavConfig, MAX_EXTRA,
-};
 use crate::DavRow;
+use crate::language;
+use crate::state::{App, lock_app};
+use crate::storage::{
+    DavAccount, DavConfig, MAX_EXTRA, backup_on_exit, clear_config, dav_test, import_json,
+    save_config as save_cfg,
+};
 #[cfg(not(target_os = "android"))]
 use crate::storage::{default_export_path, export_json_to};
 use crate::{AppWindow, RefreshFn, ToastFn};
@@ -120,17 +120,27 @@ pub fn setup(
                             ui.set_toast_msg(format!("✅ {}", t!("connection_ok")).into());
                             ui.set_toast_show(true);
                             let ui_w = ui_weak2.clone();
-                            slint::Timer::single_shot(std::time::Duration::from_millis(2000), move || {
-                                if let Some(u) = ui_w.upgrade() { u.set_toast_show(false); }
-                            });
+                            slint::Timer::single_shot(
+                                std::time::Duration::from_millis(2000),
+                                move || {
+                                    if let Some(u) = ui_w.upgrade() {
+                                        u.set_toast_show(false);
+                                    }
+                                },
+                            );
                         }
                         Err(e) => {
                             ui.set_toast_msg(format!("⚠️ {}", e).into());
                             ui.set_toast_show(true);
                             let ui_w = ui_weak2.clone();
-                            slint::Timer::single_shot(std::time::Duration::from_millis(3000), move || {
-                                if let Some(u) = ui_w.upgrade() { u.set_toast_show(false); }
-                            });
+                            slint::Timer::single_shot(
+                                std::time::Duration::from_millis(3000),
+                                move || {
+                                    if let Some(u) = ui_w.upgrade() {
+                                        u.set_toast_show(false);
+                                    }
+                                },
+                            );
                         }
                     }
                 });
@@ -152,7 +162,12 @@ pub fn setup(
                 let language = std::mem::take(&mut st.config.language);
                 let dropbox_token = std::mem::take(&mut st.config.dropbox_token);
                 let google_token = std::mem::take(&mut st.config.google_token);
-                st.config = DavConfig { language, dropbox_token, google_token, ..DavConfig::default() };
+                st.config = DavConfig {
+                    language,
+                    dropbox_token,
+                    google_token,
+                    ..DavConfig::default()
+                };
                 if let Err(e) = save_cfg(&st.config) {
                     eprintln!("Écriture config échouée : {e}");
                 }
@@ -191,7 +206,9 @@ pub fn setup(
         let app = app_state.clone();
         move |index, field, text| {
             let mut st = lock_app(&app);
-            let Some(account) = st.config.extra.get_mut(index as usize) else { return };
+            let Some(account) = st.config.extra.get_mut(index as usize) else {
+                return;
+            };
             match field {
                 0 => account.url = text.to_string(),
                 1 => account.user = text.to_string(),
@@ -294,7 +311,8 @@ pub fn setup(
                 Ok(p) => toast(&format!(
                     "📤 {} : {}",
                     t!("exported"),
-                    p.file_name().map(|n| n.to_string_lossy().to_string())
+                    p.file_name()
+                        .map(|n| n.to_string_lossy().to_string())
                         .unwrap_or_else(|| p.to_string_lossy().to_string())
                 )),
                 Err(e) => toast(&format!("⚠️ {}", e)),
@@ -310,7 +328,9 @@ pub fn setup(
         move || {
             #[cfg(not(target_os = "android"))]
             {
-                let file = rfd::FileDialog::new().add_filter("JSON", &["json"]).pick_file();
+                let file = rfd::FileDialog::new()
+                    .add_filter("JSON", &["json"])
+                    .pick_file();
                 if let Some(path) = file {
                     let path_str = path.to_string_lossy().to_string();
                     match import_json(&path_str) {
@@ -321,7 +341,7 @@ pub fn setup(
                                 st.state = new_state;
                                 st.state.migrate();
                                 st.save();
-            }
+                            }
                             toast(&format!("📥 {}", t!("imported", count = count)));
                             rs();
                             rc();

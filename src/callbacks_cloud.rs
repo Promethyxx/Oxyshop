@@ -1,9 +1,11 @@
 use crate::callbacks_nextcloud::open_browser;
 use crate::data;
 use crate::oauth::{self, Provider};
-use crate::state::{lock_app, App};
-use crate::storage::{backup_local_fn, dropbox_fetch, google_fetch, make_client, save_config, DavConfig};
-use crate::{dropbox, google, AppWindow, RefreshFn, ToastFn};
+use crate::state::{App, lock_app};
+use crate::storage::{
+    DavConfig, backup_local_fn, dropbox_fetch, google_fetch, make_client, save_config,
+};
+use crate::{AppWindow, RefreshFn, ToastFn, dropbox, google};
 use slint::ComponentHandle;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -35,7 +37,11 @@ impl Kind {
         }
     }
 
-    fn fetch(self, client: &reqwest::blocking::Client, token: &str) -> Result<Option<data::AppState>, String> {
+    fn fetch(
+        self,
+        client: &reqwest::blocking::Client,
+        token: &str,
+    ) -> Result<Option<data::AppState>, String> {
         match self {
             Kind::Dropbox => dropbox_fetch(client, token),
             Kind::Google => google_fetch(client, token),
@@ -98,7 +104,13 @@ fn wait_for_login(kind: Kind, attempt: u64) -> Result<Option<Connected>, String>
     Ok(Some(Connected { token, remote }))
 }
 
-fn apply(kind: Kind, ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected, refresh: &Refresh) {
+fn apply(
+    kind: Kind,
+    ui: &AppWindow,
+    app: &Arc<Mutex<App>>,
+    connected: Connected,
+    refresh: &Refresh,
+) {
     let mut st = lock_app(app);
     // With WebDAV already in use, the data on screen is the reference.
     let remote = connected.remote.filter(|_| !st.config.has_webdav());
@@ -119,7 +131,11 @@ fn apply(kind: Kind, ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected
     for f in &refresh.all {
         f();
     }
-    let message = if loaded { t!("connected_loaded") } else { t!("connected_uploaded") };
+    let message = if loaded {
+        t!("connected_loaded")
+    } else {
+        t!("connected_uploaded")
+    };
     (refresh.toast)(&format!("✅ {message}"));
 }
 
@@ -170,7 +186,9 @@ fn setup_kind(kind: Kind, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refresh: 
                     eprintln!("Écriture config échouée : {e}");
                 }
                 st.dav_ok = st.dav_ok
-                    && (st.config.has_webdav() || st.config.has_dropbox() || st.config.has_google());
+                    && (st.config.has_webdav()
+                        || st.config.has_dropbox()
+                        || st.config.has_google());
             }
             let Some(ui) = ui_weak.upgrade() else { return };
             kind.set_connected(&ui, false);
@@ -213,7 +231,15 @@ pub fn setup(
     };
     ui.set_dbx_connected(dropbox);
     ui.set_gdrive_connected(google);
-    ui.set_cloud_provider(if dropbox { 1 } else if google { 2 } else if generic { 3 } else { 0 });
+    ui.set_cloud_provider(if dropbox {
+        1
+    } else if google {
+        2
+    } else if generic {
+        3
+    } else {
+        0
+    });
 
     setup_kind(Kind::Dropbox, ui, app_state, &refresh);
     setup_kind(Kind::Google, ui, app_state, &refresh);

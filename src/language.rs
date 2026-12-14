@@ -42,7 +42,11 @@ pub fn code(index: i32) -> &'static str {
 }
 
 pub fn resolve(setting: &str, system: Option<&str>) -> &'static str {
-    let wanted = if setting.is_empty() { system.unwrap_or(FALLBACK) } else { setting };
+    let wanted = if setting.is_empty() {
+        system.unwrap_or(FALLBACK)
+    } else {
+        setting
+    };
     let base = wanted.split(['-', '_', '.']).next().unwrap_or(FALLBACK);
     LANGUAGES
         .iter()

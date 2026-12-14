@@ -1,13 +1,16 @@
+use crate::AppWindow;
 use crate::camera::{self, Camera};
 use crate::dates::Candidate;
 use crate::ocr::{self, Scanner};
 use crate::platform::{self, Platform};
-use crate::AppWindow;
-use image::{imageops, ImageFormat, RgbImage};
-use slint::{ComponentHandle, Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString, Timer, TimerMode, VecModel};
+use image::{ImageFormat, RgbImage, imageops};
+use slint::{
+    ComponentHandle, Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString, Timer, TimerMode,
+    VecModel,
+};
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::{mpsc, Arc};
+use std::sync::{Arc, mpsc};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -64,7 +67,11 @@ fn crop_roi(jpeg: &[u8], rotation: i32) -> Result<RgbImage, String> {
     .to_image())
 }
 
-fn process_stills(jpegs: &[Vec<u8>], rotation: i32, scanner: &Scanner) -> Result<Vec<Candidate>, String> {
+fn process_stills(
+    jpegs: &[Vec<u8>],
+    rotation: i32,
+    scanner: &Scanner,
+) -> Result<Vec<Candidate>, String> {
     let mut best: Option<(f64, RgbImage)> = None;
     let mut last_err = String::from("no image");
     for jpeg in jpegs {
@@ -161,7 +168,10 @@ pub fn setup(ui: &AppWindow) {
             if st.waiting_still {
                 let expired = st.scan_deadline.is_some_and(|d| Instant::now() >= d);
                 let min = if expired { 1 } else { camera::BURST };
-                let still = st.camera.as_ref().and_then(|c| c.take_stills(min).map(|j| (j, c.rotation())));
+                let still = st
+                    .camera
+                    .as_ref()
+                    .and_then(|c| c.take_stills(min).map(|j| (j, c.rotation())));
                 if expired && still.is_none() {
                     st.waiting_still = false;
                     st.scanning = false;
@@ -189,7 +199,11 @@ pub fn setup(ui: &AppWindow) {
                 match out.result {
                     Ok(list) if !list.is_empty() => {
                         let weak = list[0].score < WEAK_SCORE;
-                        let dates = list.iter().take(MAX_CHOICES).map(|c| c.date.strftime("%d.%m.%Y").to_string()).collect();
+                        let dates = list
+                            .iter()
+                            .take(MAX_CHOICES)
+                            .map(|c| c.date.strftime("%d.%m.%Y").to_string())
+                            .collect();
                         set_results(&ui, dates);
                         ui.set_scan_status(if weak {
                             t!("scan_uncertain").as_ref().into()
@@ -262,7 +276,9 @@ pub fn setup(ui: &AppWindow) {
             });
             ui.set_scan_active(true);
             let tick = tick.clone();
-            timer.start(TimerMode::Repeated, Duration::from_millis(40), move || tick());
+            timer.start(TimerMode::Repeated, Duration::from_millis(40), move || {
+                tick()
+            });
         }
     });
 

@@ -1,15 +1,47 @@
 use jiff::civil::Date;
 
 const MONTHS: [(&str, u32); 24] = [
-    ("JAN", 1), ("JANV", 1), ("FEB", 2), ("FEV", 2), ("FEVR", 2), ("MAR", 3), ("MARS", 3),
-    ("APR", 4), ("AVR", 4), ("AVRIL", 4), ("MAY", 5), ("MAI", 5), ("JUN", 6), ("JUIN", 6),
-    ("JUL", 7), ("JUIL", 7), ("AUG", 8), ("AOU", 8), ("AOUT", 8), ("SEP", 9), ("SEPT", 9),
-    ("OCT", 10), ("NOV", 11), ("DEC", 12),
+    ("JAN", 1),
+    ("JANV", 1),
+    ("FEB", 2),
+    ("FEV", 2),
+    ("FEVR", 2),
+    ("MAR", 3),
+    ("MARS", 3),
+    ("APR", 4),
+    ("AVR", 4),
+    ("AVRIL", 4),
+    ("MAY", 5),
+    ("MAI", 5),
+    ("JUN", 6),
+    ("JUIN", 6),
+    ("JUL", 7),
+    ("JUIL", 7),
+    ("AUG", 8),
+    ("AOU", 8),
+    ("AOUT", 8),
+    ("SEP", 9),
+    ("SEPT", 9),
+    ("OCT", 10),
+    ("NOV", 11),
+    ("DEC", 12),
 ];
 
 const KEYWORDS: [&str; 14] = [
-    "EXP", "BBE", "BBD", "DLC", "DLUO", "MHD", "BEST BEFORE", "USE BY", "A CONSOMMER",
-    "CONSOMMER", "AVANT", "UTILISER", "PERIME", "VERW",
+    "EXP",
+    "BBE",
+    "BBD",
+    "DLC",
+    "DLUO",
+    "MHD",
+    "BEST BEFORE",
+    "USE BY",
+    "A CONSOMMER",
+    "CONSOMMER",
+    "AVANT",
+    "UTILISER",
+    "PERIME",
+    "VERW",
 ];
 
 #[derive(Debug, Clone, PartialEq)]
@@ -20,7 +52,12 @@ pub struct Candidate {
 }
 
 fn make_date(y: i32, m: u32, d: u32) -> Option<Date> {
-    Date::new(i16::try_from(y).ok()?, i8::try_from(m).ok()?, i8::try_from(d).ok()?).ok()
+    Date::new(
+        i16::try_from(y).ok()?,
+        i8::try_from(m).ok()?,
+        i8::try_from(d).ok()?,
+    )
+    .ok()
 }
 
 fn last_day(year: i32, month: u32) -> Option<Date> {
@@ -96,7 +133,9 @@ fn parse_numeric(run: &str, today: Date) -> Vec<(Date, i32)> {
                     out.extend(ymd(num(&p[0..4]), num(&p[4..6]), num(&p[6..8])).map(|d| (d, 3)));
                 }
                 6 => {
-                    out.extend(ymd(year4(num(&p[4..6])), num(&p[2..4]), num(&p[0..2])).map(|d| (d, 0)));
+                    out.extend(
+                        ymd(year4(num(&p[4..6])), num(&p[2..4]), num(&p[0..2])).map(|d| (d, 0)),
+                    );
                     out.extend(my(num(&p[2..6]), num(&p[0..2])).map(|d| (d, 4)));
                 }
                 4 => {
@@ -150,10 +189,19 @@ fn parse_named(text: &str, today: Date) -> Vec<Date> {
     let mut out = Vec::new();
     for (i, t) in toks.iter().enumerate() {
         let (word, glued_day, glued_year) = split_glued(t);
-        let Some(month) = month_from_word(&word) else { continue };
-        let day = glued_day.or_else(|| i.checked_sub(1).and_then(|j| toks[j].parse::<u32>().ok()).filter(|d| (1..=31).contains(d)));
-        let year = glued_year
-            .or_else(|| toks.get(i + 1).and_then(|n| n.parse::<i32>().ok()).filter(|y| (*y >= 100 && *y < 10000) || (0..100).contains(y)));
+        let Some(month) = month_from_word(&word) else {
+            continue;
+        };
+        let day = glued_day.or_else(|| {
+            i.checked_sub(1)
+                .and_then(|j| toks[j].parse::<u32>().ok())
+                .filter(|d| (1..=31).contains(d))
+        });
+        let year = glued_year.or_else(|| {
+            toks.get(i + 1)
+                .and_then(|n| n.parse::<i32>().ok())
+                .filter(|y| (*y >= 100 && *y < 10000) || (0..100).contains(y))
+        });
         if let Some(y) = year {
             let y = year4(y);
             match day {
@@ -169,7 +217,10 @@ fn parse_named(text: &str, today: Date) -> Vec<Date> {
 fn split_glued(t: &str) -> (String, Option<u32>, Option<i32>) {
     let lead: String = t.chars().take_while(|c| c.is_ascii_digit()).collect();
     let rest = &t[lead.len()..];
-    let word: String = rest.chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+    let word: String = rest
+        .chars()
+        .take_while(|c| c.is_ascii_alphabetic())
+        .collect();
     let tail = &rest[word.len()..];
     let day = lead.parse::<u32>().ok().filter(|d| (1..=31).contains(d));
     let year = tail.parse::<i32>().ok();
@@ -232,12 +283,20 @@ pub fn extract(text: &str, today: Date) -> Vec<Candidate> {
                     if variant == run {
                         score += 3;
                     }
-                    out.push(Candidate { date: d, score, source: variant.clone() });
+                    out.push(Candidate {
+                        date: d,
+                        score,
+                        source: variant.clone(),
+                    });
                 }
             }
         }
         for d in parse_named(line, today) {
-            out.push(Candidate { date: d, score: 25 + if kw { 20 } else { 0 }, source: (*line).to_string() });
+            out.push(Candidate {
+                date: d,
+                score: 25 + if kw { 20 } else { 0 },
+                source: (*line).to_string(),
+            });
         }
     }
     out.sort_by(|a, b| b.score.cmp(&a.score).then(b.date.cmp(&a.date)));
@@ -282,7 +341,10 @@ mod tests {
     }
 
     fn score_of(text: &str, date: Option<Date>) -> Option<i32> {
-        extract(text, today()).iter().find(|c| Some(c.date) == date).map(|c| c.score)
+        extract(text, today())
+            .iter()
+            .find(|c| Some(c.date) == date)
+            .map(|c| c.score)
     }
 
     #[test]
@@ -290,7 +352,10 @@ mod tests {
         assert_eq!(best("11/26"), d(2026, 11, 30));
         assert_eq!(best("12/28"), d(2028, 12, 31));
         assert_eq!(best("223\n1.27"), d(2027, 1, 31));
-        assert!(score_of("223\n1.27", d(2027, 1, 31)).unwrap() < score_of("15.03.2027", d(2027, 3, 15)).unwrap());
+        assert!(
+            score_of("223\n1.27", d(2027, 1, 31)).unwrap()
+                < score_of("15.03.2027", d(2027, 3, 15)).unwrap()
+        );
         assert_eq!(best("EXP 15.03.2027\n1.27"), d(2027, 3, 15));
     }
 
@@ -315,7 +380,10 @@ mod tests {
     #[test]
     fn keyword_wins() {
         assert_eq!(best("LOT 120425\nEXP 15.03.2027"), d(2027, 3, 15));
-        assert_eq!(best("A consommer de preference avant le 20.08.2027\nL4125"), d(2027, 8, 20));
+        assert_eq!(
+            best("A consommer de preference avant le 20.08.2027\nL4125"),
+            d(2027, 8, 20)
+        );
     }
 
     #[test]
@@ -334,11 +402,20 @@ mod tests {
 
     #[test]
     fn real_photos() {
-        assert_eq!(best("Best Fore\nMinOsenot med\n06/01/27 08:34 14"), d(2027, 1, 6));
-        assert_eq!(best("entro il:\n12-12.202T\nAPE4 1 F346 07:26 M3/3"), d(2027, 12, 12));
+        assert_eq!(
+            best("Best Fore\nMinOsenot med\n06/01/27 08:34 14"),
+            d(2027, 1, 6)
+        );
+        assert_eq!(
+            best("entro il:\n12-12.202T\nAPE4 1 F346 07:26 M3/3"),
+            d(2027, 12, 12)
+        );
         assert_eq!(best("12.12.202\nAPE4 L R346 07:26 M3/3"), None);
         assert_eq!(best("28/02/27\n07:43\nRS 6Ss01"), d(2027, 2, 28));
-        assert_eq!(best("Mindestens haltbar bis:\n31 12.2026 L245.R."), d(2026, 12, 31));
+        assert_eq!(
+            best("Mindestens haltbar bis:\n31 12.2026 L245.R."),
+            d(2026, 12, 31)
+        );
         assert_eq!(best("25.11.2027\n1 2603121007"), d(2027, 11, 25));
     }
 

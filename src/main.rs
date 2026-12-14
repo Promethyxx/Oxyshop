@@ -1,30 +1,30 @@
 #[macro_use]
 extern crate rust_i18n;
 
-#[cfg(target_os = "android")]
-mod camera;
 mod callbacks_categories;
+mod callbacks_cloud;
 mod callbacks_config;
 mod callbacks_data;
-mod callbacks_cloud;
 mod callbacks_expiry;
 mod callbacks_nextcloud;
 mod callbacks_wishlist;
+#[cfg(target_os = "android")]
+mod camera;
 mod categories;
 mod data;
 #[cfg(target_os = "android")]
 mod dates;
 mod dropbox;
-mod google;
 mod expiry;
+mod google;
 mod language;
 mod nextcloud;
-mod oauth;
 #[cfg(target_os = "android")]
 mod notify;
 #[cfg(target_os = "windows")]
 #[path = "notify_windows.rs"]
 mod notify;
+mod oauth;
 #[cfg(target_os = "android")]
 mod ocr;
 #[cfg(target_os = "android")]
@@ -34,17 +34,20 @@ mod platform;
 mod reminder;
 #[cfg(target_os = "android")]
 mod scan;
-#[cfg(target_os = "android")]
-mod widget;
 mod secrets;
 mod state;
 mod storage;
+#[cfg(target_os = "android")]
+mod widget;
 #[cfg(not(target_os = "android"))]
 mod window_state;
 mod wishlist;
 
 use data::AppState;
-use state::{lock_app, make_cat_rows, make_categories, make_course_cats, make_dated, make_meals, make_wishes, App};
+use state::{
+    App, lock_app, make_cat_rows, make_categories, make_course_cats, make_dated, make_meals,
+    make_wishes,
+};
 use std::sync::{Arc, Mutex};
 use storage::{load_config, load_local, sync_load};
 
@@ -95,10 +98,16 @@ fn run() {
     let (mut state, dav_ok) = if config.sync_configured() {
         match sync_load(&config) {
             Ok(s) => (s, true),
-            Err(_) => (load_local(&config).unwrap_or_else(AppState::with_defaults), false),
+            Err(_) => (
+                load_local(&config).unwrap_or_else(AppState::with_defaults),
+                false,
+            ),
         }
     } else {
-        (load_local(&config).unwrap_or_else(AppState::with_defaults), false)
+        (
+            load_local(&config).unwrap_or_else(AppState::with_defaults),
+            false,
+        )
     };
     state.migrate();
 
@@ -138,21 +147,45 @@ fn run() {
     let refresh_sync = make_refresh_sync(&ui, &app_state);
     let toast = make_toast(&ui);
 
-    callbacks_data::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &refresh_meals, &toast);
+    callbacks_data::setup(
+        &ui,
+        &app_state,
+        &refresh_stock,
+        &refresh_courses,
+        &refresh_meals,
+        &toast,
+    );
     callbacks_expiry::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
-    callbacks_config::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &refresh_sync, &toast);
+    callbacks_config::setup(
+        &ui,
+        &app_state,
+        &refresh_stock,
+        &refresh_courses,
+        &refresh_sync,
+        &toast,
+    );
     callbacks_categories::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
     callbacks_wishlist::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
     callbacks_nextcloud::setup(
         &ui,
         &app_state,
-        &[&refresh_stock, &refresh_courses, &refresh_meals, &refresh_sync],
+        &[
+            &refresh_stock,
+            &refresh_courses,
+            &refresh_meals,
+            &refresh_sync,
+        ],
         &toast,
     );
     callbacks_cloud::setup(
         &ui,
         &app_state,
-        &[&refresh_stock, &refresh_courses, &refresh_meals, &refresh_sync],
+        &[
+            &refresh_stock,
+            &refresh_courses,
+            &refresh_meals,
+            &refresh_sync,
+        ],
         &toast,
     );
     #[cfg(target_os = "android")]
@@ -191,8 +224,20 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     ui.set_cat_colors(callbacks_categories::color_model());
     ui.set_stat_total(st.state.stock.len() as i32);
     ui.set_stat_ok(st.state.stock.iter().filter(|i| i.qty >= i.obj).count() as i32);
-    ui.set_stat_low(st.state.stock.iter().filter(|i| i.qty > 0 && i.qty < i.obj).count() as i32);
-    ui.set_stat_empty(st.state.stock.iter().filter(|i| i.qty <= 0 && i.obj > 0).count() as i32);
+    ui.set_stat_low(
+        st.state
+            .stock
+            .iter()
+            .filter(|i| i.qty > 0 && i.qty < i.obj)
+            .count() as i32,
+    );
+    ui.set_stat_empty(
+        st.state
+            .stock
+            .iter()
+            .filter(|i| i.qty <= 0 && i.obj > 0)
+            .count() as i32,
+    );
 
     ui.set_course_cats(cc);
     ui.set_course_total(ct);
@@ -220,19 +265,17 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     ui.set_cfg_notify_enabled(st.config.notify_enabled);
     ui.set_cfg_notify_days(st.config.notify_days);
     ui.set_cfg_notify_hour(st.config.notify_hour);
-    ui.set_current_tab(
-        if st.config.tab_stock {
-            Tab::Stock
-        } else if st.config.tab_menu {
-            Tab::Menu
-        } else if st.config.tab_courses {
-            Tab::Courses
-        } else if st.config.tab_wishlist {
-            Tab::Wishlist
-        } else {
-            Tab::Config
-        },
-    );
+    ui.set_current_tab(if st.config.tab_stock {
+        Tab::Stock
+    } else if st.config.tab_menu {
+        Tab::Menu
+    } else if st.config.tab_courses {
+        Tab::Courses
+    } else if st.config.tab_wishlist {
+        Tab::Wishlist
+    } else {
+        Tab::Config
+    });
 
     ui.set_sync_state(st.sync_state_int());
     ui.set_sync_label(st.sync_label());
@@ -254,8 +297,20 @@ fn make_refresh_stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn 
         ui.set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
         ui.set_stat_total(st.state.stock.len() as i32);
         ui.set_stat_ok(st.state.stock.iter().filter(|i| i.qty >= i.obj).count() as i32);
-        ui.set_stat_low(st.state.stock.iter().filter(|i| i.qty > 0 && i.qty < i.obj).count() as i32);
-        ui.set_stat_empty(st.state.stock.iter().filter(|i| i.qty <= 0 && i.obj > 0).count() as i32);
+        ui.set_stat_low(
+            st.state
+                .stock
+                .iter()
+                .filter(|i| i.qty > 0 && i.qty < i.obj)
+                .count() as i32,
+        );
+        ui.set_stat_empty(
+            st.state
+                .stock
+                .iter()
+                .filter(|i| i.qty <= 0 && i.obj > 0)
+                .count() as i32,
+        );
         let desc = ui.get_stock_sort() == 2;
         ui.set_stock_dated(make_dated(&st.state, &search, desc));
     })

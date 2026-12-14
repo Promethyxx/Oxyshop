@@ -38,7 +38,12 @@ pub fn normalize_server(input: &str) -> Option<String> {
         format!("https://{input}")
     };
     let url = web_url(&full)?;
-    let base = url.as_str().split("/index.php").next()?.split("/remote.php").next()?;
+    let base = url
+        .as_str()
+        .split("/index.php")
+        .next()?
+        .split("/remote.php")
+        .next()?;
     Some(base.trim_end_matches('/').to_string())
 }
 
@@ -155,7 +160,11 @@ pub fn ensure_folder(client: &Client, creds: &Credentials, folder: &str) -> Resu
 }
 
 /// Data already stored in the folder. Any doubt is an error, so nothing gets overwritten.
-pub fn fetch(client: &Client, creds: &Credentials, folder_url: &str) -> Result<Option<AppState>, String> {
+pub fn fetch(
+    client: &Client,
+    creds: &Credentials,
+    folder_url: &str,
+) -> Result<Option<AppState>, String> {
     let resp = client
         .get(format!("{folder_url}oxyshop.json"))
         .basic_auth(&creds.login_name, Some(&creds.app_password))
@@ -176,8 +185,14 @@ mod tests {
 
     #[test]
     fn server_input_is_normalized() {
-        assert_eq!(normalize_server(" cloud.example.com/ ").unwrap(), "https://cloud.example.com");
-        assert_eq!(normalize_server("https://x.org/nc/index.php/apps").unwrap(), "https://x.org/nc");
+        assert_eq!(
+            normalize_server(" cloud.example.com/ ").unwrap(),
+            "https://cloud.example.com"
+        );
+        assert_eq!(
+            normalize_server("https://x.org/nc/index.php/apps").unwrap(),
+            "https://x.org/nc"
+        );
         assert_eq!(normalize_server("ftp://x.org"), None);
         assert_eq!(normalize_server("  "), None);
     }
@@ -185,13 +200,26 @@ mod tests {
     #[test]
     fn folder_address_is_encoded_and_split_back() {
         let url = folder_url("https://x.org/nc", "jo doe", "Apps/Mes courses").unwrap();
-        assert_eq!(url, "https://x.org/nc/remote.php/dav/files/jo%20doe/Apps/Mes%20courses/");
-        assert_eq!(split_dav_url(&url).unwrap(), ("https://x.org/nc".into(), "Apps/Mes courses".into()));
-        assert_eq!(split_dav_url("https://x.org/remote.php/webdav/Oxy/").unwrap().1, "Oxy");
+        assert_eq!(
+            url,
+            "https://x.org/nc/remote.php/dav/files/jo%20doe/Apps/Mes%20courses/"
+        );
+        assert_eq!(
+            split_dav_url(&url).unwrap(),
+            ("https://x.org/nc".into(), "Apps/Mes courses".into())
+        );
+        assert_eq!(
+            split_dav_url("https://x.org/remote.php/webdav/Oxy/")
+                .unwrap()
+                .1,
+            "Oxy"
+        );
         assert_eq!(split_dav_url("https://dav.example.com/files/"), None);
     }
 
-    fn serve(answers: Vec<(&'static str, String)>) -> (String, std::thread::JoinHandle<Vec<String>>) {
+    fn serve(
+        answers: Vec<(&'static str, String)>,
+    ) -> (String, std::thread::JoinHandle<Vec<String>>) {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let server = format!("http://{}", listener.local_addr().unwrap());
         let base = server.clone();
@@ -231,9 +259,15 @@ mod tests {
     #[test]
     fn login_flow_against_a_fake_server() {
         let (server, handle) = serve(vec![
-            ("200 OK", r#"{"poll":{"token":"t","endpoint":"BASE/poll"},"login":"BASE/go"}"#.into()),
+            (
+                "200 OK",
+                r#"{"poll":{"token":"t","endpoint":"BASE/poll"},"login":"BASE/go"}"#.into(),
+            ),
             ("404 Not Found", String::new()),
-            ("200 OK", r#"{"server":"BASE","loginName":"jo","appPassword":"p"}"#.into()),
+            (
+                "200 OK",
+                r#"{"server":"BASE","loginName":"jo","appPassword":"p"}"#.into(),
+            ),
             ("201 Created", String::new()),
             ("405 Method Not Allowed", String::new()),
             ("404 Not Found", String::new()),

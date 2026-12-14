@@ -1,8 +1,12 @@
 use crate::data::{AppState, ExpiryItem, ExpiryLot, StockItem, Tolerance, ToleranceUnit};
-use jiff::{civil::Date, Span};
+use jiff::{Span, civil::Date};
 
 const MAX_TOLERANCE: i32 = 999;
-const UNITS: [ToleranceUnit; 3] = [ToleranceUnit::Day, ToleranceUnit::Month, ToleranceUnit::Year];
+const UNITS: [ToleranceUnit; 3] = [
+    ToleranceUnit::Day,
+    ToleranceUnit::Month,
+    ToleranceUnit::Year,
+];
 
 impl Tolerance {
     /// An empty or invalid number means no value.
@@ -55,7 +59,12 @@ pub fn quick_date(kind: i32, from: Date) -> Option<Date> {
 }
 
 fn make_date(y: i32, m: u32, d: u32) -> Option<Date> {
-    Date::new(i16::try_from(y).ok()?, i8::try_from(m).ok()?, i8::try_from(d).ok()?).ok()
+    Date::new(
+        i16::try_from(y).ok()?,
+        i8::try_from(m).ok()?,
+        i8::try_from(d).ok()?,
+    )
+    .ok()
 }
 
 fn last_day_of_month(year: i32, month: u32) -> Option<Date> {
@@ -113,7 +122,9 @@ pub fn parse_date(input: &str, today: Date) -> Option<Date> {
 }
 
 pub fn days_until(date: Date, today: Date) -> i64 {
-    date.since(today).map(|s| i64::from(s.get_days())).unwrap_or(0)
+    date.since(today)
+        .map(|s| i64::from(s.get_days()))
+        .unwrap_or(0)
 }
 
 pub fn lot_status(days: Option<i64>) -> i32 {
@@ -186,7 +197,11 @@ impl AppState {
         }
         self.expiry_prune();
         for e in &self.expiry {
-            if !self.stock.iter().any(|s| s.cat == e.cat && s.name == e.name) {
+            if !self
+                .stock
+                .iter()
+                .any(|s| s.cat == e.cat && s.name == e.name)
+            {
                 self.stock.push(StockItem {
                     name: e.name.clone(),
                     cat: e.cat.clone(),
@@ -229,7 +244,11 @@ impl AppState {
     /// Dating more units than the stock holds raises the stock.
     pub fn expiry_cover(&mut self, cat: &str, name: &str) {
         let dated = self.expiry_dated(cat, name);
-        if let Some(s) = self.stock.iter_mut().find(|s| s.cat == cat && s.name == name) {
+        if let Some(s) = self
+            .stock
+            .iter_mut()
+            .find(|s| s.cat == cat && s.name == name)
+        {
             s.qty = s.qty.max(dated);
         }
     }
@@ -262,13 +281,7 @@ impl AppState {
         });
     }
 
-    pub fn expiry_set_lot(
-        &mut self,
-        key: &str,
-        lot: usize,
-        qty: i32,
-        date: Option<Date>,
-    ) -> bool {
+    pub fn expiry_set_lot(&mut self, key: &str, lot: usize, qty: i32, date: Option<Date>) -> bool {
         let Some(idx) = self.expiry_find_key(key) else {
             return false;
         };
@@ -344,7 +357,11 @@ impl AppState {
             if total == 0 {
                 continue;
             }
-            if let Some(s) = self.stock.iter_mut().find(|s| s.cat == e.cat && s.name == e.name) {
+            if let Some(s) = self
+                .stock
+                .iter_mut()
+                .find(|s| s.cat == e.cat && s.name == e.name)
+            {
                 s.qty = (s.qty - total).max(0);
             }
             removed.push((e.name.clone(), total));
@@ -369,17 +386,33 @@ mod tests {
 
     fn state(qty: i32, lots: &[(i32, Option<&str>)]) -> AppState {
         let mut s = AppState::with_defaults();
-        s.stock = vec![StockItem { name: "a".into(), cat: "c".into(), qty, obj: 1, tolerance: None }];
+        s.stock = vec![StockItem {
+            name: "a".into(),
+            cat: "c".into(),
+            qty,
+            obj: 1,
+            tolerance: None,
+        }];
         s.expiry = vec![ExpiryItem {
             name: "a".into(),
             cat: "c".into(),
-            lots: lots.iter().map(|(q, d)| ExpiryLot { qty: *q, date: d.map(String::from) }).collect(),
+            lots: lots
+                .iter()
+                .map(|(q, d)| ExpiryLot {
+                    qty: *q,
+                    date: d.map(String::from),
+                })
+                .collect(),
         }];
         s
     }
 
     fn lots(s: &AppState) -> Vec<(i32, String)> {
-        s.expiry.iter().flat_map(|e| &e.lots).map(|l| (l.qty, l.date.clone().unwrap_or_default())).collect()
+        s.expiry
+            .iter()
+            .flat_map(|e| &e.lots)
+            .map(|l| (l.qty, l.date.clone().unwrap_or_default()))
+            .collect()
     }
 
     #[test]
@@ -400,7 +433,14 @@ mod tests {
 
     #[test]
     fn remove_expired_keeps_today_and_lowers_stock() {
-        let mut s = state(5, &[(2, Some("2026-12-31")), (1, Some("2027-01-01")), (1, Some("2027-02-01"))]);
+        let mut s = state(
+            5,
+            &[
+                (2, Some("2026-12-31")),
+                (1, Some("2027-01-01")),
+                (1, Some("2027-02-01")),
+            ],
+        );
         let today = from_iso("2027-01-01").unwrap();
         assert_eq!(s.expiry_remove_expired(today), vec![("a".to_string(), 2)]);
         assert_eq!(s.stock[0].qty, 3);
@@ -419,10 +459,20 @@ mod tests {
     #[test]
     fn product_tolerance_overrides_default() {
         let mut s = state(2, &[(2, Some("2027-01-01"))]);
-        s.default_tolerance = Tolerance { value: 1, unit: ToleranceUnit::Year };
+        s.default_tolerance = Tolerance {
+            value: 1,
+            unit: ToleranceUnit::Year,
+        };
         s.stock[0].tolerance = Tolerance::parse("28", 0);
-        assert!(s.expiry_remove_expired(from_iso("2027-01-29").unwrap()).is_empty());
-        assert_eq!(s.expiry_remove_expired(from_iso("2027-01-30").unwrap()).len(), 1);
+        assert!(
+            s.expiry_remove_expired(from_iso("2027-01-29").unwrap())
+                .is_empty()
+        );
+        assert_eq!(
+            s.expiry_remove_expired(from_iso("2027-01-30").unwrap())
+                .len(),
+            1
+        );
     }
 
     #[test]
@@ -441,7 +491,10 @@ mod tests {
         s.expiry.push(ExpiryItem {
             name: "salad".into(),
             cat: "c".into(),
-            lots: vec![ExpiryLot { qty: 2, date: Some("2027-01-01".into()) }],
+            lots: vec![ExpiryLot {
+                qty: 2,
+                date: Some("2027-01-01".into()),
+            }],
         });
         s.expiry_migrate();
         s.expiry_migrate();

@@ -2,7 +2,7 @@ use crate::expiry::{rel_text, today};
 use crate::reminder::Snapshot;
 use crate::storage::android_data_dir;
 use jni::objects::{JClass, JObject, JString, JValue};
-use jni::{jni_sig, jni_str, Env, EnvUnowned};
+use jni::{Env, EnvUnowned, jni_sig, jni_str};
 use std::path::{Path, PathBuf};
 
 const EXPIRY_PROVIDER: &str = "io.github.promethyxx.oxyshop.ExpiryWidget";
@@ -31,7 +31,9 @@ struct Panel {
 }
 
 pub fn refresh() {
-    let Some(plat) = crate::platform::get() else { return };
+    let Some(plat) = crate::platform::get() else {
+        return;
+    };
     plat.with_activity(|env, activity| render_or_clear(env, activity, &android_data_dir()));
 }
 
@@ -44,7 +46,9 @@ fn render_or_clear(env: &mut Env, context: &JObject, dir: &Path) -> jni::errors:
 }
 
 fn render(env: &mut Env, context: &JObject, dir: &Path) -> jni::errors::Result<()> {
-    let Some(snapshot) = Snapshot::load(dir) else { return Ok(()) };
+    let Some(snapshot) = Snapshot::load(dir) else {
+        return Ok(());
+    };
     for panel in [expiry_panel(&snapshot), shopping_panel(&snapshot)] {
         push(env, context, &panel)?;
     }
@@ -61,7 +65,12 @@ fn expiry_panel(s: &Snapshot) -> Panel {
                 0 | 1 => GOLD,
                 _ => AMBER,
             };
-            Row { name: name.to_string(), value: rel_text(days, &s.lang), value_color: color, dot_color: color }
+            Row {
+                name: name.to_string(),
+                value: rel_text(days, &s.lang),
+                value_color: color,
+                dot_color: color,
+            }
         })
         .collect();
     Panel {
@@ -100,10 +109,20 @@ fn parse_hex(hex: &str) -> Option<u32> {
 
 fn push(env: &mut Env, context: &JObject, panel: &Panel) -> jni::errors::Result<()> {
     let pkg = env
-        .call_method(context, jni_str!("getPackageName"), jni_sig!("()Ljava/lang/String;"), &[])?
+        .call_method(
+            context,
+            jni_str!("getPackageName"),
+            jni_sig!("()Ljava/lang/String;"),
+            &[],
+        )?
         .l()?;
     let res = env
-        .call_method(context, jni_str!("getResources"), jni_sig!("()Landroid/content/res/Resources;"), &[])?
+        .call_method(
+            context,
+            jni_str!("getResources"),
+            jni_sig!("()Landroid/content/res/Resources;"),
+            &[],
+        )?
         .l()?;
     let layout = res_id(env, &res, &pkg, panel.layout, "layout")?;
     let row_layout = res_id(env, &res, &pkg, "widget_row", "layout")?;
@@ -214,7 +233,11 @@ fn push(env: &mut Env, context: &JObject, panel: &Panel) -> jni::errors::Result<
     Ok(())
 }
 
-fn remote_views<'local>(env: &mut Env<'local>, pkg: &JObject, layout: i32) -> jni::errors::Result<JObject<'local>> {
+fn remote_views<'local>(
+    env: &mut Env<'local>,
+    pkg: &JObject,
+    layout: i32,
+) -> jni::errors::Result<JObject<'local>> {
     env.new_object(
         jni_str!("android/widget/RemoteViews"),
         jni_sig!("(Ljava/lang/String;I)V"),
@@ -251,7 +274,12 @@ fn launch<'local>(
     flags: i32,
 ) -> jni::errors::Result<JObject<'local>> {
     let pm = env
-        .call_method(context, jni_str!("getPackageManager"), jni_sig!("()Landroid/content/pm/PackageManager;"), &[])?
+        .call_method(
+            context,
+            jni_str!("getPackageManager"),
+            jni_sig!("()Landroid/content/pm/PackageManager;"),
+            &[],
+        )?
         .l()?;
     let intent = env
         .call_method(
@@ -267,30 +295,57 @@ fn launch<'local>(
     env.call_static_method(
         jni_str!("android/app/PendingIntent"),
         jni_str!("getActivity"),
-        jni_sig!("(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;"),
-        &[JValue::Object(context), JValue::Int(request), JValue::Object(&intent), JValue::Int(flags)],
+        jni_sig!(
+            "(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;"
+        ),
+        &[
+            JValue::Object(context),
+            JValue::Int(request),
+            JValue::Object(&intent),
+            JValue::Int(flags),
+        ],
     )?
     .l()
 }
 
-fn res_id(env: &mut Env, res: &JObject, pkg: &JObject, name: &str, kind: &str) -> jni::errors::Result<i32> {
+fn res_id(
+    env: &mut Env,
+    res: &JObject,
+    pkg: &JObject,
+    name: &str,
+    kind: &str,
+) -> jni::errors::Result<i32> {
     let name = env.new_string(name)?;
     let kind = env.new_string(kind)?;
     env.call_method(
         res,
         jni_str!("getIdentifier"),
         jni_sig!("(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)I"),
-        &[JValue::Object(&name), JValue::Object(&kind), JValue::Object(pkg)],
+        &[
+            JValue::Object(&name),
+            JValue::Object(&kind),
+            JValue::Object(pkg),
+        ],
     )?
     .i()
 }
 
 fn files_dir(env: &mut Env, context: &JObject) -> jni::errors::Result<PathBuf> {
     let file = env
-        .call_method(context, jni_str!("getFilesDir"), jni_sig!("()Ljava/io/File;"), &[])?
+        .call_method(
+            context,
+            jni_str!("getFilesDir"),
+            jni_sig!("()Ljava/io/File;"),
+            &[],
+        )?
         .l()?;
     let path = env
-        .call_method(&file, jni_str!("getAbsolutePath"), jni_sig!("()Ljava/lang/String;"), &[])?
+        .call_method(
+            &file,
+            jni_str!("getAbsolutePath"),
+            jni_sig!("()Ljava/lang/String;"),
+            &[],
+        )?
         .l()?;
     let path = env.cast_local::<JString>(path)?;
     Ok(PathBuf::from(path.try_to_string(env)?))

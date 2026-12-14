@@ -1,12 +1,12 @@
-use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use reqwest::blocking::Client;
 use sha2::{Digest, Sha256};
 use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
-use url::{form_urlencoded, Url};
+use url::{Url, form_urlencoded};
 
 pub const PORT: u16 = 53682;
 
@@ -86,7 +86,12 @@ pub fn start(provider: &Provider) -> Result<Login, String> {
     params.push(("code_challenge", code_challenge.as_str()));
     params.extend(provider.query.iter().copied());
     let url = Url::parse_with_params(&provider.authorize_url, params).map_err(|e| e.to_string())?;
-    Ok(Login { url: url.into(), verifier, state, listeners })
+    Ok(Login {
+        url: url.into(),
+        verifier,
+        state,
+        listeners,
+    })
 }
 
 /// Reads one browser request. `None` means it is not the answer we wait for.
@@ -103,7 +108,11 @@ fn answer(stream: TcpStream, state: &str) -> Option<Result<String, String>> {
 
     let target = line.split_whitespace().nth(1)?;
     let url = Url::parse("http://localhost").ok()?.join(target).ok()?;
-    let value = |name: &str| url.query_pairs().find(|(k, _)| k == name).map(|(_, v)| v.into_owned());
+    let value = |name: &str| {
+        url.query_pairs()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.into_owned())
+    };
     let result = if value("state").as_deref() != Some(state) {
         None
     } else if let Some(code) = value("code") {
@@ -126,7 +135,11 @@ fn answer(stream: TcpStream, state: &str) -> Option<Result<String, String>> {
 
 impl Login {
     /// Waits for the browser to come back. `Ok(None)` when cancelled.
-    pub fn wait(&self, timeout: Duration, cancelled: impl Fn() -> bool) -> Result<Option<String>, String> {
+    pub fn wait(
+        &self,
+        timeout: Duration,
+        cancelled: impl Fn() -> bool,
+    ) -> Result<Option<String>, String> {
         let started = Instant::now();
         while started.elapsed() < timeout {
             if cancelled() {
@@ -149,7 +162,12 @@ impl Login {
     }
 
     /// Trades the code for a long-lived refresh token.
-    pub fn finish(&self, provider: &Provider, client: &Client, code: &str) -> Result<String, String> {
+    pub fn finish(
+        &self,
+        provider: &Provider,
+        client: &Client,
+        code: &str,
+    ) -> Result<String, String> {
         let answer = token_request(
             provider,
             client,
@@ -160,17 +178,26 @@ impl Login {
                 ("redirect_uri", &provider.redirect),
             ],
         )?;
-        answer["refresh_token"].as_str().map(String::from).ok_or_else(|| "no refresh token".into())
+        answer["refresh_token"]
+            .as_str()
+            .map(String::from)
+            .ok_or_else(|| "no refresh token".into())
     }
 }
 
-fn token_request(provider: &Provider, client: &Client, fields: &[(&str, &str)]) -> Result<serde_json::Value, String> {
+fn token_request(
+    provider: &Provider,
+    client: &Client,
+    fields: &[(&str, &str)],
+) -> Result<serde_json::Value, String> {
     let mut all: Vec<(&str, &str)> = fields.to_vec();
     all.push(("client_id", &provider.client_id));
     if let Some(secret) = &provider.client_secret {
         all.push(("client_secret", secret));
     }
-    let body = form_urlencoded::Serializer::new(String::new()).extend_pairs(all).finish();
+    let body = form_urlencoded::Serializer::new(String::new())
+        .extend_pairs(all)
+        .finish();
     let response = client
         .post(&provider.token_url)
         .header("Content-Type", "application/x-www-form-urlencoded")
@@ -183,20 +210,36 @@ fn token_request(provider: &Provider, client: &Client, fields: &[(&str, &str)]) 
     response.json().map_err(|e| e.to_string())
 }
 
-pub fn access_token(provider: &Provider, client: &Client, refresh_token: &str) -> Result<String, String> {
+pub fn access_token(
+    provider: &Provider,
+    client: &Client,
+    refresh_token: &str,
+) -> Result<String, String> {
     let mut cached = ACCESS.lock().unwrap_or_else(|e| e.into_inner());
     let now = Instant::now();
     cached.retain(|a| a.expires > now);
-    if let Some(a) = cached.iter().find(|a| a.client_id == provider.client_id && a.refresh_token == refresh_token) {
+    if let Some(a) = cached
+        .iter()
+        .find(|a| a.client_id == provider.client_id && a.refresh_token == refresh_token)
+    {
         return Ok(a.access_token.clone());
     }
     let answer = token_request(
         provider,
         client,
-        &[("grant_type", "refresh_token"), ("refresh_token", refresh_token)],
+        &[
+            ("grant_type", "refresh_token"),
+            ("refresh_token", refresh_token),
+        ],
     )?;
-    let access_token = answer["access_token"].as_str().ok_or("no access token")?.to_string();
-    let lifetime = answer["expires_in"].as_u64().unwrap_or(0).saturating_sub(60);
+    let access_token = answer["access_token"]
+        .as_str()
+        .ok_or("no access token")?
+        .to_string();
+    let lifetime = answer["expires_in"]
+        .as_u64()
+        .unwrap_or(0)
+        .saturating_sub(60);
     cached.push(Access {
         client_id: provider.client_id.clone(),
         refresh_token: refresh_token.to_string(),
@@ -233,7 +276,9 @@ mod tests {
     #[test]
     fn browser_comes_back_with_the_code() {
         let login = start(&provider()).unwrap();
-        assert!(login.url.contains("code_challenge_method=S256") && login.url.contains("scope=files"));
+        assert!(
+            login.url.contains("code_challenge_method=S256") && login.url.contains("scope=files")
+        );
         let state = login.state.clone();
         let browser = std::thread::spawn(move || {
             let visit = |target: String| {

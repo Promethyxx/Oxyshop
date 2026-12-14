@@ -4,7 +4,7 @@
 use crate::categories::display_name;
 use crate::data::{self, AppState};
 use crate::expiry;
-use crate::storage::{save_local, sync_save, DavConfig};
+use crate::storage::{DavConfig, save_local, sync_save};
 use crate::{CatGroup, CatRow, CourseCat, CourseItem, ExpiryLotRow, MealSlot, StockItem};
 use slint::{Color, ModelRc, SharedString, VecModel};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -130,7 +130,9 @@ pub fn make_categories(state: &AppState, search: &str) -> ModelRc<CatGroup> {
 }
 
 fn matches_search(item: &data::StockItem, q: &str) -> bool {
-    q.is_empty() || item.name.to_lowercase().contains(q) || display_name(&item.cat).to_lowercase().contains(q)
+    q.is_empty()
+        || item.name.to_lowercase().contains(q)
+        || display_name(&item.cat).to_lowercase().contains(q)
 }
 
 pub fn make_course_cats(state: &AppState, search: &str) -> (ModelRc<CourseCat>, i32, i32, i32) {
@@ -143,7 +145,9 @@ pub fn make_course_cats(state: &AppState, search: &str) -> (ModelRc<CourseCat>, 
             .stock
             .iter()
             .enumerate()
-            .filter(|(_, i)| i.cat == cat.name && i.obj > 0 && i.qty < i.obj && matches_search(i, &q))
+            .filter(|(_, i)| {
+                i.cat == cat.name && i.obj > 0 && i.qty < i.obj && matches_search(i, &q)
+            })
             .map(|(gi, item)| CourseItem {
                 name: item.name.clone().into(),
                 cat: item.cat.clone().into(),
@@ -201,7 +205,11 @@ pub fn make_dated(state: &AppState, search: &str, desc: bool) -> ModelRc<StockIt
             continue;
         }
         let Some(first) = state.expiry_find(&item.cat, &item.name).and_then(|i| {
-            state.expiry[i].lots.iter().filter_map(|l| l.date.as_deref().and_then(expiry::from_iso)).min()
+            state.expiry[i]
+                .lots
+                .iter()
+                .filter_map(|l| l.date.as_deref().and_then(expiry::from_iso))
+                .min()
         }) else {
             continue;
         };
@@ -215,7 +223,12 @@ pub fn make_dated(state: &AppState, search: &str, desc: bool) -> ModelRc<StockIt
                 qty: item.qty,
                 obj: item.obj,
                 global_index: gi as i32,
-                expiry_text: format!("{} · {}", expiry::to_display(first), expiry::rel_text(days, &rust_i18n::locale())).into(),
+                expiry_text: format!(
+                    "{} · {}",
+                    expiry::to_display(first),
+                    expiry::rel_text(days, &rust_i18n::locale())
+                )
+                .into(),
                 expiry_status: expiry::lot_status(Some(days)),
             },
         ));
@@ -224,7 +237,9 @@ pub fn make_dated(state: &AppState, search: &str, desc: bool) -> ModelRc<StockIt
     if desc {
         rows.reverse();
     }
-    ModelRc::new(VecModel::from(rows.into_iter().map(|(_, _, r)| r).collect::<Vec<_>>()))
+    ModelRc::new(VecModel::from(
+        rows.into_iter().map(|(_, _, r)| r).collect::<Vec<_>>(),
+    ))
 }
 
 pub fn make_lots(state: &AppState, cat: &str, name: &str) -> ModelRc<ExpiryLotRow> {
@@ -249,7 +264,9 @@ pub fn make_lots(state: &AppState, cat: &str, name: &str) -> ModelRc<ExpiryLotRo
         }
     }
     rows.sort_by_key(|(d, _)| *d);
-    ModelRc::new(VecModel::from(rows.into_iter().map(|(_, r)| r).collect::<Vec<_>>()))
+    ModelRc::new(VecModel::from(
+        rows.into_iter().map(|(_, r)| r).collect::<Vec<_>>(),
+    ))
 }
 
 pub fn make_meals(meals: &[data::MealEntry]) -> ModelRc<MealSlot> {
