@@ -1,13 +1,35 @@
-## [2.2.2] - 2026-12-13
+## [2.3.0] - 2026-12-14
+
+### 🚀 Features
+
+- Add macOS support
+- Version the Nextcloud User-Agent
 
 ### 🐛 Bug Fixes
 
-- Start with an empty app and translate built-in categories
+- Clippy warnings in the Android-only code
 
 ### 📚 Documentation
 
 - Update README
+- Changelog 2.2.2, README quick start, commit convention
 
+### 🎨 Styling
+
+- Apply rustfmt
+
+### ⚙️ Miscellaneous Tasks
+
+- Add checks and on-demand Flatpak and DMG workflows
+- Trigger the checks on pull requests
+- Pass the Android keystore password through environment variables
+- Translate code comments and log messages to English
+- Fix Android signing variable names
+## [2.2.2] - 2026-12-12
+
+### 📚 Documentation
+
+- Update changelog
 ## [2.2.1] - 2026-12-12
 
 ### ⚙️ Miscellaneous Tasks
