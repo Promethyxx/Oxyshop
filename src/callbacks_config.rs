@@ -504,6 +504,7 @@ pub fn setup(
 
     ui.window().on_close_requested({
         let app = app_state.clone();
+        #[cfg(not(target_os = "android"))]
         let ui_weak = ui.as_weak();
         move || {
             #[cfg(not(target_os = "android"))]

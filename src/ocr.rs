@@ -104,8 +104,8 @@ pub fn autocontrast(img: &RgbImage) -> RgbImage {
     let scale = 255.0 / (hi - lo) as f32;
     let mut out = img.clone();
     for p in out.pixels_mut() {
-        for c in 0..3 {
-            p.0[c] = ((p.0[c] as f32 - lo as f32) * scale).clamp(0.0, 255.0) as u8;
+        for c in &mut p.0 {
+            *c = ((*c as f32 - lo as f32) * scale).clamp(0.0, 255.0) as u8;
         }
     }
     out

@@ -68,7 +68,7 @@ fn base_dir(cfg: &DavConfig) -> PathBuf {
         if let Some(p) = ANDROID_DATA_DIR.get() {
             return p.clone();
         }
-        return PathBuf::from(".");
+        PathBuf::from(".")
     }
     #[cfg(not(target_os = "android"))]
     {
