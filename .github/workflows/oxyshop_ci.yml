@@ -69,6 +69,13 @@ jobs:
         }
         $source.Dispose()
 
+        $tags = @{ tl = 'fil' }
+        $resources = (Get-ChildItem i18n -Filter *.toml | Sort-Object Name | ForEach-Object {
+          $code = $_.BaseName
+          $tag = if ($tags.ContainsKey($code)) { $tags[$code] } else { $code }
+          "<Resource Language=`"$tag`" />"
+        }) -join "`n    "
+
         @"
         <?xml version="1.0" encoding="utf-8"?>
         <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -88,21 +95,7 @@ jobs:
             <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
           </Dependencies>
           <Resources>
-            <Resource Language="en-us" />
-            <Resource Language="fr-fr" />
-            <Resource Language="de-de" />
-            <Resource Language="es-es" />
-            <Resource Language="it-it" />
-            <Resource Language="nl-nl" />
-            <Resource Language="pt-pt" />
-            <Resource Language="tr-tr" />
-            <Resource Language="ru-ru" />
-            <Resource Language="uk-ua" />
-            <Resource Language="pl-pl" />
-            <Resource Language="zh-cn" />
-            <Resource Language="ja-jp" />
-            <Resource Language="ko-kr" />
-            <Resource Language="hi-in" />
+            $resources
           </Resources>
           <Applications>
             <Application Id="Oxyshop" Executable="Oxyshop.exe" EntryPoint="Windows.FullTrustApplication">
