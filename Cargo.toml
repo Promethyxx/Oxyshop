@@ -2,7 +2,11 @@
 name = "Oxyshop"
 version = "2.4.0"
 edition = "2024"
+description = "Stock, shopping and meal planner with WebDAV, Dropbox and Google Drive sync"
 license = "GPL-3.0-or-later"
+repository = "https://github.com/Promethyxx/oxyshop"
+readme = "README.md"
+publish = false
 
 [features]
 default = ["desktop"]
