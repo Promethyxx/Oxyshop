@@ -101,10 +101,41 @@ fn config_path() -> PathBuf {
 
 // ── Local JSON ────────────────────────────────────────────────────────────────
 
+fn sibling(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(suffix);
+    PathBuf::from(name)
+}
+
+fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let tmp = sibling(path, ".tmp");
+    let written = (|| {
+        let mut file = std::fs::File::create(&tmp)?;
+        file.write_all(text.as_bytes())?;
+        file.sync_all()
+    })();
+    if let Err(e) = written {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
+    std::fs::rename(&tmp, path).inspect_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+    })
+}
+
+fn is_valid_json(text: &str) -> bool {
+    serde_json::from_str::<serde::de::IgnoredAny>(text).is_ok()
+}
+
+fn read_state(path: &Path) -> Option<AppState> {
+    let text = std::fs::read_to_string(path).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
 pub fn load_local(cfg: &DavConfig) -> Option<AppState> {
     let path = data_path(cfg);
-    let text = std::fs::read_to_string(&path).ok()?;
-    serde_json::from_str(&text).ok()
+    read_state(&path).or_else(|| read_state(&sibling(&path, ".bak")))
 }
 
 pub fn save_local(cfg: &DavConfig, state: &AppState) -> std::io::Result<()> {
@@ -116,7 +147,12 @@ pub fn save_local(cfg: &DavConfig, state: &AppState) -> std::io::Result<()> {
         std::fs::create_dir_all(parent)?;
     }
     let text = serde_json::to_string_pretty(state).map_err(std::io::Error::other)?;
-    std::fs::write(&path, text)
+    if let Ok(previous) = std::fs::read_to_string(&path)
+        && is_valid_json(&previous)
+    {
+        let _ = std::fs::copy(&path, sibling(&path, ".bak"));
+    }
+    write_atomic(&path, &text)
 }
 
 // ── Config ────────────────────────────────────────────────────────────────────
@@ -388,7 +424,7 @@ pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
         vault.seal(&extra_account(i), &mut String::new());
     }
     let text = serde_json::to_string_pretty(&stored).map_err(std::io::Error::other)?;
-    std::fs::write(&path, text)
+    write_atomic(&path, &text)
 }
 
 pub fn clear_config() -> std::io::Result<()> {
@@ -455,7 +491,7 @@ pub fn backup_local_fn(cfg: &DavConfig, state: &AppState) {
         Ok(t) => t,
         Err(_) => return,
     };
-    let _ = std::fs::write(dir.join(&fname), &text);
+    let _ = write_atomic(&dir.join(&fname), &text);
     // Purge: keep the 30 most recent
     if let Ok(entries) = std::fs::read_dir(&dir) {
         let mut files: Vec<PathBuf> = entries
