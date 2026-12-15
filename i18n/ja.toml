@@ -1,3 +1,4 @@
+lang_name = "日本語"
 disconnected = "未接続"
 name_exists = "この名前は既にあります"
 category_deleted = "%{name} を削除しました"

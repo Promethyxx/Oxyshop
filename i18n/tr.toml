@@ -1,3 +1,4 @@
+lang_name = "Türkçe"
 disconnected = "Bağlantı yok"
 name_exists = "Bu ad zaten var"
 category_deleted = "%{name} silindi"

@@ -1,3 +1,4 @@
+lang_name = "한국어"
 disconnected = "연결 끊김"
 name_exists = "이미 있는 이름입니다"
 category_deleted = "%{name} 삭제됨"

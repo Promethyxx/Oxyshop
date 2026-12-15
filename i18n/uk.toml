@@ -1,3 +1,4 @@
+lang_name = "Українська"
 disconnected = "Немає зв'язку"
 name_exists = "Така назва вже є"
 category_deleted = "Видалено: %{name}"

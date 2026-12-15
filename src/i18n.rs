@@ -3,23 +3,35 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// One entry per language: add the TOML file in `i18n/` and register it here. English comes first.
-const SOURCES: [(&str, &str); 15] = [
-    ("en", include_str!("../i18n/en.toml")),
-    ("fr", include_str!("../i18n/fr.toml")),
-    ("de", include_str!("../i18n/de.toml")),
-    ("es", include_str!("../i18n/es.toml")),
-    ("it", include_str!("../i18n/it.toml")),
-    ("nl", include_str!("../i18n/nl.toml")),
-    ("pt", include_str!("../i18n/pt.toml")),
-    ("tr", include_str!("../i18n/tr.toml")),
-    ("ru", include_str!("../i18n/ru.toml")),
-    ("uk", include_str!("../i18n/uk.toml")),
-    ("pl", include_str!("../i18n/pl.toml")),
-    ("zh", include_str!("../i18n/zh.toml")),
-    ("ja", include_str!("../i18n/ja.toml")),
-    ("ko", include_str!("../i18n/ko.toml")),
-    ("hi", include_str!("../i18n/hi.toml")),
+/// One entry per language: add the TOML file in `i18n/` and register it here with its English name. English comes first.
+const SOURCES: [(&str, &str, &str); 27] = [
+    ("en", "English", include_str!("../i18n/en.toml")),
+    ("am", "Amharic", include_str!("../i18n/am.toml")),
+    ("bn", "Bengali", include_str!("../i18n/bn.toml")),
+    ("zh", "Chinese, Simplified", include_str!("../i18n/zh.toml")),
+    ("nl", "Dutch", include_str!("../i18n/nl.toml")),
+    ("fr", "French", include_str!("../i18n/fr.toml")),
+    ("de", "German", include_str!("../i18n/de.toml")),
+    ("ha", "Hausa", include_str!("../i18n/ha.toml")),
+    ("hi", "Hindi", include_str!("../i18n/hi.toml")),
+    ("id", "Indonesian", include_str!("../i18n/id.toml")),
+    ("it", "Italian", include_str!("../i18n/it.toml")),
+    ("ja", "Japanese", include_str!("../i18n/ja.toml")),
+    ("ko", "Korean", include_str!("../i18n/ko.toml")),
+    ("mr", "Marathi", include_str!("../i18n/mr.toml")),
+    ("pcm", "Nigerian Pidgin", include_str!("../i18n/pcm.toml")),
+    ("pl", "Polish", include_str!("../i18n/pl.toml")),
+    ("pt", "Portuguese, Brazil", include_str!("../i18n/pt.toml")),
+    ("ru", "Russian", include_str!("../i18n/ru.toml")),
+    ("es", "Spanish", include_str!("../i18n/es.toml")),
+    ("sw", "Swahili", include_str!("../i18n/sw.toml")),
+    ("tl", "Tagalog", include_str!("../i18n/tl.toml")),
+    ("ta", "Tamil", include_str!("../i18n/ta.toml")),
+    ("te", "Telugu", include_str!("../i18n/te.toml")),
+    ("th", "Thai", include_str!("../i18n/th.toml")),
+    ("tr", "Turkish", include_str!("../i18n/tr.toml")),
+    ("uk", "Ukrainian", include_str!("../i18n/uk.toml")),
+    ("vi", "Vietnamese", include_str!("../i18n/vi.toml")),
 ];
 
 static CURRENT: AtomicUsize = AtomicUsize::new(0);
@@ -31,13 +43,49 @@ fn tables() -> &'static HashMap<&'static str, Table> {
     TABLES.get_or_init(|| {
         SOURCES
             .iter()
-            .map(|&(lang, text)| (lang, toml::from_str(text).unwrap_or_default()))
+            .map(|&(lang, _, text)| (lang, toml::from_str(text).unwrap_or_default()))
             .collect()
     })
 }
 
+/// The closest language to a locale code such as `fr`, if there is one.
+pub fn supported(code: &str) -> Option<&'static str> {
+    let code = code.to_ascii_lowercase();
+    let wanted = match code.as_str() {
+        "fil" => "tl",
+        "in" => "id",
+        other => other,
+    };
+    SOURCES
+        .iter()
+        .find(|(lang, _, _)| *lang == wanted)
+        .map(|&(lang, _, _)| lang)
+}
+
+/// The English name, followed by the native one when they differ.
+fn label(native: &str, english: &str) -> String {
+    if native == english {
+        native.to_string()
+    } else {
+        format!("{english} ({native})")
+    }
+}
+
+/// Every language as `(code, label)`, sorted by English name.
+pub fn languages() -> Vec<(&'static str, String)> {
+    let mut sources = SOURCES.to_vec();
+    sources.sort_by_key(|&(_, english, _)| english);
+    sources
+        .into_iter()
+        .map(|(code, english, _)| {
+            let native = lookup(code, "lang_name").unwrap_or(english);
+            (code, label(native, english))
+        })
+        .collect()
+}
+
 pub fn set_locale(code: &str) {
-    let index = SOURCES.iter().position(|(lang, _)| *lang == code);
+    let index = SOURCES.iter().position(|(lang, _, _)| *lang == code);
     CURRENT.store(index.unwrap_or(0), Ordering::Relaxed);
 }
 
@@ -82,6 +130,35 @@ mod tests {
     use std::collections::BTreeSet;
 
     #[test]
+    fn languages_are_sorted_by_english_name() {
+        let codes: Vec<_> = languages().into_iter().map(|(code, _)| code).collect();
+        assert_eq!(codes.len(), SOURCES.len());
+        assert_eq!(codes.first(), Some(&"am"));
+        assert_eq!(codes.last(), Some(&"vi"));
+    }
+
+    #[test]
+    fn labels_add_the_english_name_only_when_it_differs() {
+        assert_eq!(label("日本語", "Japanese"), "Japanese (日本語)");
+        assert_eq!(label("Hausa", "Hausa"), "Hausa");
+    }
+
+    #[test]
+    fn a_locale_maps_to_a_language() {
+        assert_eq!(supported("FR"), Some("fr"));
+        assert_eq!(supported("fil"), Some("tl"));
+        assert_eq!(supported("in"), Some("id"));
+        assert_eq!(supported("xx"), None);
+    }
+
+    #[test]
+    fn every_language_names_itself() {
+        for (lang, _, _) in SOURCES {
+            assert!(lookup(lang, "lang_name").is_some(), "{lang}");
+        }
+    }
+
+    #[test]
     fn every_language_has_the_same_keys() {
         let keys = |lang: &str| -> BTreeSet<&String> {
             tables()
@@ -90,7 +167,7 @@ mod tests {
                 .unwrap_or_default()
         };
         assert!(!keys("en").is_empty());
-        for (lang, _) in SOURCES {
+        for (lang, _, _) in SOURCES {
             assert_eq!(keys(lang), keys("en"), "{lang}");
         }
     }

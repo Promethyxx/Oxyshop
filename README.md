@@ -37,7 +37,7 @@ Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.md](PRIVACY.md)
 - Wishlist and meals menu
 - Local JSON storage, with optional synchronization through WebDAV, Nextcloud, Dropbox or Google Drive
 - Sync passwords and tokens kept in the system keystore
-- 15 languages, light and dark themes, adjustable font size
+- 27 languages, light and dark themes, adjustable font size
 
 ## Quick Start
 

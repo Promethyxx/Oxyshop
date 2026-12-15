@@ -1,3 +1,4 @@
+lang_name = "Français"
 disconnected = "Déconnecté"
 name_exists = "Ce nom existe déjà"
 category_deleted = "%{name} supprimée"

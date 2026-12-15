@@ -1,35 +1,18 @@
 use crate::{AppWindow, I18n, i18n};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
-const LANGUAGES: [(&str, &str); 15] = [
-    ("fr", "Français"),
-    ("en", "English"),
-    ("de", "Deutsch"),
-    ("es", "Español"),
-    ("it", "Italiano"),
-    ("nl", "Nederlands"),
-    ("pt", "Português"),
-    ("tr", "Türkçe"),
-    ("ru", "Русский"),
-    ("uk", "Українська"),
-    ("pl", "Polski"),
-    ("zh", "中文"),
-    ("ja", "日本語"),
-    ("ko", "한국어"),
-    ("hi", "हिन्दी"),
-];
 const FALLBACK: &str = "en";
 
 pub fn names() -> ModelRc<SharedString> {
-    let names: Vec<SharedString> = std::iter::once("")
-        .chain(LANGUAGES.iter().map(|(_, name)| *name))
+    let names: Vec<SharedString> = std::iter::once(String::new())
+        .chain(i18n::languages().into_iter().map(|(_, label)| label))
         .map(SharedString::from)
         .collect();
     ModelRc::new(VecModel::from(names))
 }
 
 pub fn index(setting: &str) -> i32 {
-    LANGUAGES
+    i18n::languages()
         .iter()
         .position(|(code, _)| *code == setting)
         .map_or(0, |i| i as i32 + 1)
@@ -38,7 +21,7 @@ pub fn index(setting: &str) -> i32 {
 pub fn code(index: i32) -> &'static str {
     usize::try_from(index - 1)
         .ok()
-        .and_then(|i| LANGUAGES.get(i))
+        .and_then(|i| i18n::languages().into_iter().nth(i))
         .map_or("", |(code, _)| code)
 }
 
@@ -49,10 +32,7 @@ pub fn resolve(setting: &str, system: Option<&str>) -> &'static str {
         setting
     };
     let base = wanted.split(['-', '_', '.']).next().unwrap_or(FALLBACK);
-    LANGUAGES
-        .iter()
-        .find(|(code, _)| code.eq_ignore_ascii_case(base))
-        .map_or(FALLBACK, |(code, _)| code)
+    i18n::supported(base).unwrap_or(FALLBACK)
 }
 
 pub fn apply(ui: &AppWindow, setting: &str) {
@@ -211,6 +191,8 @@ mod tests {
         assert_eq!(resolve("", Some("pt_BR.UTF-8")), "pt");
         assert_eq!(resolve("de", Some("fr-CH")), "de");
         assert_eq!(resolve("", Some("zh-Hans-CN")), "zh");
+        assert_eq!(resolve("", Some("fil_PH.UTF-8")), "tl");
+        assert_eq!(resolve("", Some("pcm-NG")), "pcm");
         assert_eq!(resolve("", Some("sv-SE")), "en");
         assert_eq!(resolve("", None), "en");
     }
@@ -234,7 +216,7 @@ mod tests {
     #[test]
     fn dropdown_index_round_trips() {
         assert_eq!(code(index("")), "");
-        for (c, _) in LANGUAGES {
+        for (c, _) in i18n::languages() {
             assert_eq!(code(index(c)), c);
         }
     }

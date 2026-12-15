@@ -1,3 +1,4 @@
+lang_name = "简体中文"
 disconnected = "未连接"
 name_exists = "该名称已存在"
 category_deleted = "已删除 %{name}"
