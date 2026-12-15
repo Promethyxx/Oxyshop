@@ -15,7 +15,7 @@
 </p>
 
 - **Platforms:** `Android` · `Linux x64` · `Windows x64`
-- **Languages:** English · French · German · Spanish · Italian · Dutch · Portuguese · Turkish · Russian · Ukrainian · Polish · Chinese (Simplified) · Japanese · Korean · Hindi
+- **Languages:** English · French · Amharic · Bengali · Chinese (Simplified) · Dutch · German · Hausa · Hindi · Indonesian · Italian · Japanese · Korean · Marathi · Nigerian Pidgin · Polish · Portuguese (Brazil) · Russian · Spanish · Swahili · Tagalog · Tamil · Telugu · Thai · Turkish · Ukrainian · Vietnamese
 
 Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.md](PRIVACY.md)
 
@@ -56,6 +56,8 @@ Tips:
 
 ## 🟢 IN PROGRESS
 - MS Store release
+### chore:
+- Add languages: Arabic, Egyptian Arabic, Iranian Persian, Urdu
 ### feat:
 - Native cloud storage integrations: OneDrive, iCloud, MEGA, pCloud, Proton Drive
 - Support for Open Food Facts barcodes
