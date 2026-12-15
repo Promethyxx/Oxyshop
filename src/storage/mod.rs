@@ -1,0 +1,21 @@
+mod config;
+mod local;
+mod paths;
+mod sync;
+
+#[cfg(not(target_os = "android"))]
+pub use paths::app_dir;
+#[cfg(target_os = "android")]
+pub use paths::{android_data_dir, set_android_data_dir};
+
+pub use config::{DavAccount, DavConfig, MAX_EXTRA, clear_config, load_config, save_config};
+#[cfg(target_os = "android")]
+pub use local::export_json;
+pub use local::{
+    backup_local_fn, default_export_path, delete_local_data, export_json_to, import_json,
+    load_local, save_local,
+};
+pub use sync::{
+    backup_on_exit, dav_test, dropbox_fetch, google_fetch, make_client, sync_load, sync_profiles,
+    sync_save,
+};

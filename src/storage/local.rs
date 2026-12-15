@@ -1,0 +1,312 @@
+use super::config::DavConfig;
+#[cfg(target_os = "android")]
+use super::paths::local_dir;
+use super::paths::{backup_dir, data_path};
+use crate::data::AppState;
+use crate::profiles;
+use std::path::{Path, PathBuf};
+
+// ── Local JSON ────────────────────────────────────────────────────────────────
+
+pub(super) fn sibling(path: &Path, suffix: &str) -> PathBuf {
+    let mut name = path.as_os_str().to_owned();
+    name.push(suffix);
+    PathBuf::from(name)
+}
+
+pub(super) fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let tmp = sibling(path, ".tmp");
+    let written = (|| {
+        let mut file = std::fs::File::create(&tmp)?;
+        file.write_all(text.as_bytes())?;
+        file.sync_all()
+    })();
+    if let Err(e) = written {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
+    std::fs::rename(&tmp, path).inspect_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+    })
+}
+
+fn is_valid_json(text: &str) -> bool {
+    serde_json::from_str::<serde::de::IgnoredAny>(text).is_ok()
+}
+
+fn read_state(path: &Path) -> Option<AppState> {
+    let text = std::fs::read_to_string(path).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+pub fn load_local(cfg: &DavConfig) -> Option<AppState> {
+    let path = data_path(cfg);
+    read_state(&path).or_else(|| read_state(&sibling(&path, ".bak")))
+}
+
+pub fn save_local(cfg: &DavConfig, state: &AppState) -> std::io::Result<()> {
+    if !cfg.backup_local {
+        return Ok(());
+    }
+    let path = data_path(cfg);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let text = serde_json::to_string_pretty(state).map_err(std::io::Error::other)?;
+    if let Ok(previous) = std::fs::read_to_string(&path)
+        && is_valid_json(&previous)
+    {
+        let _ = std::fs::copy(&path, sibling(&path, ".bak"));
+    }
+    write_atomic(&path, &text)
+}
+
+// ── Backup ────────────────────────────────────────────────────────────────────
+
+pub(super) fn ts_filename() -> String {
+    jiff::ZonedDateTime::now()
+        .strftime("%Y-%m-%d_%H%M%S")
+        .to_string()
+}
+
+const BACKUP_SUFFIX_LEN: usize = "2026-01-01_000000.json".len();
+
+pub(super) fn is_backup_of(file: &str, prefix: &str) -> bool {
+    file.strip_prefix(prefix).is_some_and(|rest| {
+        rest.len() == BACKUP_SUFFIX_LEN && rest.starts_with(|c: char| c.is_ascii_digit())
+    })
+}
+
+/// Backup local avec rotation 30 fichiers max.
+pub fn backup_local_fn(cfg: &DavConfig, state: &AppState) {
+    if !cfg.backup_local {
+        return;
+    }
+    let dir = backup_dir(cfg);
+    if std::fs::create_dir_all(&dir).is_err() {
+        return;
+    }
+    let ts = ts_filename();
+    let prefix = profiles::backup_prefix(&cfg.active_profile);
+    let fname = format!("{prefix}{ts}.json");
+    let text = match serde_json::to_string_pretty(state) {
+        Ok(t) => t,
+        Err(_) => return,
+    };
+    let _ = write_atomic(&dir.join(&fname), &text);
+    // Purge: keep the 30 most recent
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        let mut files: Vec<PathBuf> = entries
+            .flatten()
+            .filter(|e| is_backup_of(&e.file_name().to_string_lossy(), &prefix))
+            .map(|e| e.path())
+            .collect();
+        files.sort();
+        if files.len() > 30 {
+            for old in &files[..files.len() - 30] {
+                let _ = std::fs::remove_file(old);
+            }
+        }
+    }
+}
+
+pub fn delete_local_data(cfg: &DavConfig) {
+    if let Some(state) = load_local(cfg) {
+        backup_local_fn(cfg, &state);
+        if cfg.backup_local
+            && let Err(e) = std::fs::remove_file(data_path(cfg))
+        {
+            eprintln!("profile: {e}");
+        }
+    }
+}
+
+// ── Export / Import ───────────────────────────────────────────────────────────
+
+/// Default path when the user does not pick one explicitly
+/// (also used on Android, which has no native file picker).
+pub fn default_export_path() -> PathBuf {
+    #[cfg(target_os = "android")]
+    {
+        local_dir().join("oxyshop.json")
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        dirs::download_dir()
+            .or_else(dirs::home_dir)
+            .unwrap_or_else(|| PathBuf::from("."))
+            .join("oxyshop.json")
+    }
+}
+
+/// Exports to the default path (legacy behavior / Android).
+#[cfg(target_os = "android")]
+pub fn export_json(_cfg: &DavConfig, state: &AppState) -> Result<PathBuf, String> {
+    export_json_to(&default_export_path(), state)
+}
+
+/// Exports to an explicit path chosen by the user through the "Save as"
+/// dialog (desktop).
+pub fn export_json_to(dest: &Path, state: &AppState) -> Result<PathBuf, String> {
+    if let Some(parent) = dest.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let text = serde_json::to_string_pretty(state).map_err(|e| e.to_string())?;
+    std::fs::write(dest, text).map_err(|e| e.to_string())?;
+    Ok(dest.to_path_buf())
+}
+
+pub fn import_json(path: &str) -> Result<AppState, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    serde_json::from_str(&text).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn backup_rotation_stays_within_one_profile() {
+        let main = profiles::backup_prefix(profiles::MAIN);
+        let other = profiles::backup_prefix("a-1");
+        assert!(is_backup_of("oxyshop_2026-12-14_101500.json", &main));
+        assert!(!is_backup_of("oxyshop_p_a-1_2026-12-14_101500.json", &main));
+        assert!(is_backup_of("oxyshop_p_a-1_2026-12-14_101500.json", &other));
+        assert!(!is_backup_of("oxyshop_2026-12-14_101500.json", &other));
+    }
+
+    type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+    fn scratch_dir(name: &str) -> std::io::Result<PathBuf> {
+        let dir = std::env::temp_dir().join(format!("oxyshop_test_{name}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir)?;
+        Ok(dir)
+    }
+
+    fn state_with(key: &str) -> AppState {
+        let mut state = AppState::default();
+        state.checked.insert(key.to_string(), true);
+        state
+    }
+
+    #[cfg(not(target_os = "android"))]
+    fn local_cfg(dir: &Path) -> DavConfig {
+        DavConfig {
+            data_dir: dir.to_string_lossy().into_owned(),
+            ..DavConfig::default()
+        }
+    }
+
+    #[test]
+    fn atomic_write_replaces_the_file_and_leaves_no_temp() -> TestResult {
+        let dir = scratch_dir("atomic")?;
+        let path = dir.join("data.json");
+        write_atomic(&path, "{\"v\":1}")?;
+        write_atomic(&path, "{\"v\":2}")?;
+        assert_eq!(std::fs::read_to_string(&path)?, "{\"v\":2}");
+        assert!(!sibling(&path, ".tmp").exists());
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[test]
+    fn atomic_write_to_a_missing_directory_fails_cleanly() -> TestResult {
+        let dir = scratch_dir("atomic_missing")?;
+        let path = dir.join("nope").join("data.json");
+        assert!(write_atomic(&path, "{}").is_err());
+        assert!(!sibling(&path, ".tmp").exists());
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn save_then_load_returns_the_same_state() -> TestResult {
+        let dir = scratch_dir("roundtrip")?;
+        let cfg = local_cfg(&dir);
+        save_local(&cfg, &state_with("fruits:apple"))?;
+        let loaded = load_local(&cfg).ok_or("state not loaded")?;
+        assert_eq!(loaded.checked.get("fruits:apple"), Some(&true));
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn a_corrupted_profile_falls_back_to_the_previous_save() -> TestResult {
+        let dir = scratch_dir("fallback")?;
+        let cfg = local_cfg(&dir);
+        save_local(&cfg, &state_with("first"))?;
+        save_local(&cfg, &state_with("second"))?;
+        let path = data_path(&cfg);
+        std::fs::write(&path, "{\"stock\": [")?;
+        let loaded = load_local(&cfg).ok_or("no fallback")?;
+        assert!(loaded.checked.contains_key("first"));
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn a_corrupted_profile_never_replaces_the_good_backup() -> TestResult {
+        let dir = scratch_dir("keep_bak")?;
+        let cfg = local_cfg(&dir);
+        save_local(&cfg, &state_with("first"))?;
+        save_local(&cfg, &state_with("second"))?;
+        let path = data_path(&cfg);
+        std::fs::write(&path, "{\"stock\": [")?;
+        save_local(&cfg, &state_with("third"))?;
+        let bak = std::fs::read_to_string(sibling(&path, ".bak"))?;
+        assert!(bak.contains("first"));
+        let loaded = load_local(&cfg).ok_or("state not loaded")?;
+        assert!(loaded.checked.contains_key("third"));
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn nothing_is_written_when_local_backup_is_off() -> TestResult {
+        let dir = scratch_dir("disabled")?;
+        let mut cfg = local_cfg(&dir);
+        cfg.backup_local = false;
+        save_local(&cfg, &state_with("x"))?;
+        assert!(!data_path(&cfg).exists());
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn local_backups_keep_the_thirty_most_recent_of_the_active_profile() -> TestResult {
+        let dir = scratch_dir("rotation")?;
+        let cfg = local_cfg(&dir);
+        let backups = backup_dir(&cfg);
+        std::fs::create_dir_all(&backups)?;
+        let prefix = profiles::backup_prefix(&cfg.active_profile);
+        for day in 1..=35 {
+            std::fs::write(
+                backups.join(format!("{prefix}2026-01-{day:02}_000000.json")),
+                "{}",
+            )?;
+        }
+        let other = backups.join("oxyshop_p_a-1_2026-01-01_000000.json");
+        std::fs::write(&other, "{}")?;
+        backup_local_fn(&cfg, &state_with("x"));
+        let kept = std::fs::read_dir(&backups)?
+            .flatten()
+            .filter(|e| is_backup_of(&e.file_name().to_string_lossy(), &prefix))
+            .count();
+        assert_eq!(kept, 30);
+        assert!(
+            !backups
+                .join(format!("{prefix}2026-01-01_000000.json"))
+                .exists()
+        );
+        assert!(other.exists());
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+}

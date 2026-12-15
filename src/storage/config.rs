@@ -1,0 +1,344 @@
+use super::local::write_atomic;
+use super::paths::{backup_dir, base_dir, config_path};
+use crate::profiles::{self, Profile};
+use crate::secrets::Vault;
+use url::Url;
+
+// ── Config ────────────────────────────────────────────────────────────────────
+
+pub const MAX_EXTRA: usize = 16;
+
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+pub struct DavAccount {
+    #[serde(default)]
+    pub url: String,
+    #[serde(default)]
+    pub user: String,
+    #[serde(default)]
+    pub pass: String,
+}
+
+impl DavAccount {
+    pub fn is_complete(&self) -> bool {
+        !self.url.is_empty() && !self.user.is_empty() && !self.pass.is_empty()
+    }
+
+    fn base(&self) -> String {
+        if self.url.ends_with('/') {
+            self.url.clone()
+        } else {
+            format!("{}/", self.url)
+        }
+    }
+
+    pub fn file_url(&self, name: &str) -> String {
+        format!("{}{name}", self.base())
+    }
+
+    pub fn backup_url(&self, prefix: &str, ts: &str) -> String {
+        format!("{}backup/{prefix}{ts}.json", self.base())
+    }
+}
+
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct DavConfig {
+    #[serde(default)]
+    pub url: String,
+    #[serde(default)]
+    pub user: String,
+    #[serde(default)]
+    pub pass: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub url2: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub user2: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub pass2: String,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub dav2_enabled: bool,
+    #[serde(default)]
+    pub extra: Vec<DavAccount>,
+    #[serde(default)]
+    pub data_dir: String,
+    #[serde(default = "default_true")]
+    pub backup_local: bool,
+    #[serde(default = "default_true")]
+    pub backup_webdav: bool,
+    #[serde(default = "default_true")]
+    pub tab_menu: bool,
+    #[serde(default = "default_true")]
+    pub tab_stock: bool,
+    #[serde(default = "default_true")]
+    pub tab_courses: bool,
+    #[serde(default = "default_true")]
+    pub tab_wishlist: bool,
+    #[serde(default = "default_true")]
+    pub notify_enabled: bool,
+    #[serde(default = "default_notify_days")]
+    pub notify_days: i32,
+    #[serde(default = "default_notify_hour")]
+    pub notify_hour: i32,
+    #[serde(default)]
+    pub auto_remove_expired: bool,
+    #[serde(default)]
+    pub language: String,
+    #[serde(default)]
+    pub dropbox_token: String,
+    #[serde(default)]
+    pub google_token: String,
+    #[serde(default)]
+    pub profiles: Vec<Profile>,
+    #[serde(default)]
+    pub active_profile: String,
+}
+
+impl Default for DavConfig {
+    fn default() -> Self {
+        Self {
+            url: String::new(),
+            user: String::new(),
+            pass: String::new(),
+            url2: String::new(),
+            user2: String::new(),
+            pass2: String::new(),
+            dav2_enabled: false,
+            extra: Vec::new(),
+            data_dir: String::new(),
+            backup_local: true,
+            backup_webdav: true,
+            tab_menu: true,
+            tab_stock: true,
+            tab_courses: true,
+            tab_wishlist: true,
+            notify_enabled: true,
+            notify_days: default_notify_days(),
+            notify_hour: default_notify_hour(),
+            auto_remove_expired: false,
+            language: String::new(),
+            dropbox_token: String::new(),
+            google_token: String::new(),
+            profiles: vec![Profile::default()],
+            active_profile: String::new(),
+        }
+    }
+}
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_notify_days() -> i32 {
+    7
+}
+
+fn default_notify_hour() -> i32 {
+    9
+}
+
+impl DavConfig {
+    pub fn is_complete(&self) -> bool {
+        !self.url.is_empty() && !self.user.is_empty() && !self.pass.is_empty()
+    }
+
+    pub fn primary(&self) -> DavAccount {
+        DavAccount {
+            url: self.url.clone(),
+            user: self.user.clone(),
+            pass: self.pass.clone(),
+        }
+    }
+
+    /// Every WebDAV account that is filled in and has a valid address.
+    pub fn accounts(&self) -> Vec<DavAccount> {
+        std::iter::once(self.primary())
+            .chain(self.extra.iter().cloned())
+            .filter(|a| a.is_complete() && validate_dav_url(&a.url).is_ok())
+            .collect()
+    }
+
+    pub fn has_dropbox(&self) -> bool {
+        !self.dropbox_token.is_empty()
+    }
+
+    pub fn has_google(&self) -> bool {
+        !self.google_token.is_empty()
+    }
+
+    pub fn has_webdav(&self) -> bool {
+        self.is_complete() || self.extra.iter().any(DavAccount::is_complete)
+    }
+
+    pub fn sync_configured(&self) -> bool {
+        self.has_webdav() || self.has_dropbox() || self.has_google()
+    }
+
+    pub fn live_profiles(&self) -> impl Iterator<Item = &Profile> {
+        self.profiles.iter().filter(|p| !p.deleted)
+    }
+
+    pub fn normalize_profiles(&mut self) {
+        profiles::normalize(&mut self.profiles);
+        if self.live_profiles().all(|p| p.slug != self.active_profile) {
+            let first = self.live_profiles().next().map(|p| p.slug.clone());
+            self.active_profile = first.unwrap_or_default();
+        }
+    }
+
+    pub fn for_profile(&self, slug: &str) -> Self {
+        Self {
+            active_profile: slug.to_string(),
+            ..self.clone()
+        }
+    }
+
+    pub fn data_dir_display(&self) -> String {
+        if self.data_dir.trim().is_empty() {
+            base_dir(self).to_string_lossy().to_string()
+        } else {
+            self.data_dir.clone()
+        }
+    }
+
+    pub fn backup_dir_display(&self) -> String {
+        backup_dir(self).to_string_lossy().to_string()
+    }
+}
+
+fn account_name(name: &str) -> String {
+    format!("{name}@{}", config_path().display())
+}
+
+fn extra_account(index: usize) -> String {
+    account_name(&format!("webdav{}", index + 2))
+}
+
+pub fn load_config() -> DavConfig {
+    let path = config_path();
+    let mut cfg: DavConfig = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    let vault = Vault::system();
+    let mut clear_text = vault.open(&account_name("webdav"), &mut cfg.pass);
+    clear_text |= vault.open(&account_name("dropbox"), &mut cfg.dropbox_token);
+    clear_text |= vault.open(&account_name("google"), &mut cfg.google_token);
+
+    if !cfg.url2.is_empty() {
+        vault.open(&extra_account(0), &mut cfg.pass2);
+        if cfg.dav2_enabled && !cfg.user2.is_empty() && !cfg.pass2.is_empty() {
+            cfg.extra.insert(
+                0,
+                DavAccount {
+                    url: std::mem::take(&mut cfg.url2),
+                    user: std::mem::take(&mut cfg.user2),
+                    pass: std::mem::take(&mut cfg.pass2),
+                },
+            );
+        }
+        cfg.url2.clear();
+        cfg.user2.clear();
+        cfg.pass2.clear();
+        cfg.dav2_enabled = false;
+        clear_text = true;
+    }
+    cfg.extra.truncate(MAX_EXTRA);
+    for (i, account) in cfg.extra.iter_mut().enumerate() {
+        clear_text |= vault.open(&extra_account(i), &mut account.pass);
+    }
+    cfg.normalize_profiles();
+    if clear_text && let Err(e) = save_config(&cfg) {
+        eprintln!("config: {e}");
+    }
+    cfg
+}
+
+pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
+    let path = config_path();
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let mut stored = cfg.clone();
+    let vault = Vault::system();
+    vault.seal(&account_name("webdav"), &mut stored.pass);
+    vault.seal(&account_name("dropbox"), &mut stored.dropbox_token);
+    vault.seal(&account_name("google"), &mut stored.google_token);
+    for (i, account) in stored.extra.iter_mut().enumerate() {
+        vault.seal(&extra_account(i), &mut account.pass);
+    }
+    for i in stored.extra.len()..MAX_EXTRA {
+        vault.seal(&extra_account(i), &mut String::new());
+    }
+    let text = serde_json::to_string_pretty(&stored).map_err(std::io::Error::other)?;
+    write_atomic(&path, &text)
+}
+
+pub fn clear_config() -> std::io::Result<()> {
+    Vault::system().forget(&account_name("webdav"));
+    for i in 0..MAX_EXTRA {
+        Vault::system().forget(&extra_account(i));
+    }
+    // A missing file is not an error: "no config" is a valid state.
+    match std::fs::remove_file(config_path()) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e),
+    }
+}
+
+// ── URL validation ───────────────────────────────────────────────────────────
+//
+// Every WebDAV URL entered by the user is validated before it is used to
+// build a network request: we check that it is syntactically correct and
+// uses an http/https scheme. This prevents malformed requests or exploitation
+// attempts through a crafted URL (e.g. "ht tp://...", "file:///etc/passwd",
+// spaces, etc.).
+pub fn validate_dav_url(raw: &str) -> Result<Url, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Err(t!("url_empty").into_owned());
+    }
+    let url = Url::parse(trimmed).map_err(|e| format!("URL invalide : {}", e))?;
+    match url.scheme() {
+        "http" | "https" => Ok(url),
+        other => Err(t!("bad_scheme", scheme = other).into_owned()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_config_without_profiles_gets_the_main_one() {
+        let mut cfg: DavConfig = serde_json::from_str("{}").unwrap_or_default();
+        cfg.active_profile = "gone".into();
+        cfg.normalize_profiles();
+        assert_eq!(cfg.live_profiles().count(), 1);
+        assert_eq!(cfg.active_profile, profiles::MAIN);
+    }
+
+    #[test]
+    fn dav_urls_are_built_with_or_without_trailing_slash() {
+        let with = DavAccount {
+            url: "https://cloud.example/dav/".into(),
+            ..DavAccount::default()
+        };
+        let without = DavAccount {
+            url: "https://cloud.example/dav".into(),
+            ..DavAccount::default()
+        };
+        assert_eq!(
+            with.file_url("oxyshop.json"),
+            "https://cloud.example/dav/oxyshop.json"
+        );
+        assert_eq!(with.file_url("a.json"), without.file_url("a.json"));
+        assert_eq!(
+            without.backup_url("oxyshop_", "2026-12-15_101500"),
+            "https://cloud.example/dav/backup/oxyshop_2026-12-15_101500.json"
+        );
+    }
+}
