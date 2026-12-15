@@ -930,4 +930,163 @@ mod tests {
         assert_eq!(cfg.live_profiles().count(), 1);
         assert_eq!(cfg.active_profile, profiles::MAIN);
     }
+
+    type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+    fn scratch_dir(name: &str) -> std::io::Result<PathBuf> {
+        let dir = std::env::temp_dir().join(format!("oxyshop_test_{name}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir)?;
+        Ok(dir)
+    }
+
+    fn state_with(key: &str) -> AppState {
+        let mut state = AppState::default();
+        state.checked.insert(key.to_string(), true);
+        state
+    }
+
+    #[cfg(not(target_os = "android"))]
+    fn local_cfg(dir: &Path) -> DavConfig {
+        DavConfig {
+            data_dir: dir.to_string_lossy().into_owned(),
+            ..DavConfig::default()
+        }
+    }
+
+    #[test]
+    fn sync_marker_round_trips_and_rejects_garbage() {
+        assert_eq!(marker_ts(&marker_body(1_700_000_000)), 1_700_000_000);
+        assert_eq!(marker_ts("not json"), 0);
+        assert_eq!(marker_ts("{}"), 0);
+        assert_eq!(marker_ts("{\"ts\":\"soon\"}"), 0);
+    }
+
+    #[test]
+    fn dav_urls_are_built_with_or_without_trailing_slash() {
+        let with = DavAccount {
+            url: "https://cloud.example/dav/".into(),
+            ..DavAccount::default()
+        };
+        let without = DavAccount {
+            url: "https://cloud.example/dav".into(),
+            ..DavAccount::default()
+        };
+        assert_eq!(
+            with.file_url("oxyshop.json"),
+            "https://cloud.example/dav/oxyshop.json"
+        );
+        assert_eq!(with.file_url("a.json"), without.file_url("a.json"));
+        assert_eq!(
+            without.backup_url("oxyshop_", "2026-12-15_101500"),
+            "https://cloud.example/dav/backup/oxyshop_2026-12-15_101500.json"
+        );
+    }
+
+    #[test]
+    fn atomic_write_replaces_the_file_and_leaves_no_temp() -> TestResult {
+        let dir = scratch_dir("atomic")?;
+        let path = dir.join("data.json");
+        write_atomic(&path, "{\"v\":1}")?;
+        write_atomic(&path, "{\"v\":2}")?;
+        assert_eq!(std::fs::read_to_string(&path)?, "{\"v\":2}");
+        assert!(!sibling(&path, ".tmp").exists());
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[test]
+    fn atomic_write_to_a_missing_directory_fails_cleanly() -> TestResult {
+        let dir = scratch_dir("atomic_missing")?;
+        let path = dir.join("nope").join("data.json");
+        assert!(write_atomic(&path, "{}").is_err());
+        assert!(!sibling(&path, ".tmp").exists());
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn save_then_load_returns_the_same_state() -> TestResult {
+        let dir = scratch_dir("roundtrip")?;
+        let cfg = local_cfg(&dir);
+        save_local(&cfg, &state_with("fruits:apple"))?;
+        let loaded = load_local(&cfg).ok_or("state not loaded")?;
+        assert_eq!(loaded.checked.get("fruits:apple"), Some(&true));
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn a_corrupted_profile_falls_back_to_the_previous_save() -> TestResult {
+        let dir = scratch_dir("fallback")?;
+        let cfg = local_cfg(&dir);
+        save_local(&cfg, &state_with("first"))?;
+        save_local(&cfg, &state_with("second"))?;
+        let path = data_path(&cfg);
+        std::fs::write(&path, "{\"stock\": [")?;
+        let loaded = load_local(&cfg).ok_or("no fallback")?;
+        assert!(loaded.checked.contains_key("first"));
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn a_corrupted_profile_never_replaces_the_good_backup() -> TestResult {
+        let dir = scratch_dir("keep_bak")?;
+        let cfg = local_cfg(&dir);
+        save_local(&cfg, &state_with("first"))?;
+        save_local(&cfg, &state_with("second"))?;
+        let path = data_path(&cfg);
+        std::fs::write(&path, "{\"stock\": [")?;
+        save_local(&cfg, &state_with("third"))?;
+        let bak = std::fs::read_to_string(sibling(&path, ".bak"))?;
+        assert!(bak.contains("first"));
+        let loaded = load_local(&cfg).ok_or("state not loaded")?;
+        assert!(loaded.checked.contains_key("third"));
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn nothing_is_written_when_local_backup_is_off() -> TestResult {
+        let dir = scratch_dir("disabled")?;
+        let mut cfg = local_cfg(&dir);
+        cfg.backup_local = false;
+        save_local(&cfg, &state_with("x"))?;
+        assert!(!data_path(&cfg).exists());
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn local_backups_keep_the_thirty_most_recent_of_the_active_profile() -> TestResult {
+        let dir = scratch_dir("rotation")?;
+        let cfg = local_cfg(&dir);
+        let backups = backup_dir(&cfg);
+        std::fs::create_dir_all(&backups)?;
+        let prefix = profiles::backup_prefix(&cfg.active_profile);
+        for day in 1..=35 {
+            std::fs::write(
+                backups.join(format!("{prefix}2026-01-{day:02}_000000.json")),
+                "{}",
+            )?;
+        }
+        let other = backups.join("oxyshop_p_a-1_2026-01-01_000000.json");
+        std::fs::write(&other, "{}")?;
+        backup_local_fn(&cfg, &state_with("x"));
+        let kept = std::fs::read_dir(&backups)?
+            .flatten()
+            .filter(|e| is_backup_of(&e.file_name().to_string_lossy(), &prefix))
+            .count();
+        assert_eq!(kept, 30);
+        assert!(!backups.join(format!("{prefix}2026-01-01_000000.json")).exists());
+        assert!(other.exists());
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
 }
