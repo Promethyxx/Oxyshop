@@ -69,8 +69,8 @@ jobs:
         }
         $source.Dispose()
 
-        $tags = @{ tl = 'fil' }
-        $resources = (Get-ChildItem i18n -Filter *.toml | Sort-Object Name | ForEach-Object {
+        $tags = @{ tl = 'fil'; ha = 'ha-Latn-NG' }
+        $resources = (Get-ChildItem i18n -Filter *.toml | Where-Object BaseName -ne 'pcm' | Sort-Object Name | ForEach-Object {
           $code = $_.BaseName
           $tag = if ($tags.ContainsKey($code)) { $tags[$code] } else { $code }
           "<Resource Language=`"$tag`" />"
