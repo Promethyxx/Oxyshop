@@ -1,16 +1,17 @@
 # Roadmap
 
 ## 🟢 IN PROGRESS
-- MS Store release
+### feat:
+- Demonstration mode
+- Native cloud storage integrations: OneDrive, Google Drive
+- Tutorial
+## 🟡 NEXT
 ### chore:
 - Add languages: Arabic, Egyptian Arabic, Iranian Persian, Urdu
-### feat:
-- Native cloud storage integrations: OneDrive, iCloud, MEGA, pCloud, Proton Drive
-- Support for Open Food Facts barcodes
-## 🟡 NEXT
-
 - WinGet release
+### feat:
+- Support for Open Food Facts barcodes
 ## 🔵 LATER
 ### ci:
-- Automate WinGet, MS Store updates through CI
+- Automate WinGet updates through CI
 ---
