@@ -27,6 +27,11 @@ component Field inherits Rectangle {
     TouchArea { clicked => { ti.focus(); } }
 }
 
+export global RemotePath {
+    pure callback of-url(string) -> string;
+    pure callback of-folder(string) -> string;
+}
+
 export component NextcloudCard inherits Rectangle {
     in property <bool> waiting;
     in-out property <string> server;
@@ -53,6 +58,10 @@ export component NextcloudCard inherits Rectangle {
 
         Text { text: I18n.folder; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
         Field { value <=> root.folder; placeholder: "Oxyshop"; }
+        Text {
+            text: "→ " + RemotePath.of-folder(root.folder);
+            font-size: Palette.fs-xs + 0.5px; color: Palette.text3; wrap: word-wrap;
+        }
 
         if root.waiting : Text {
             text: I18n.approve-in-browser;

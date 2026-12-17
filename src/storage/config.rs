@@ -8,6 +8,7 @@ use url::Url;
 // ── Config ────────────────────────────────────────────────────────────────────
 
 pub const MAX_EXTRA: usize = 16;
+const APP_FOLDER: &str = "oxyshop";
 
 fn is_false(value: &bool) -> bool {
     !*value
@@ -28,20 +29,28 @@ impl DavAccount {
         !self.url.is_empty() && !self.user.is_empty() && !self.pass.is_empty()
     }
 
-    fn base(&self) -> String {
-        if self.url.ends_with('/') {
-            self.url.clone()
-        } else {
-            format!("{}/", self.url)
-        }
+    /// `oxyshop` inside the address, which is not repeated when it ends with it.
+    pub fn folder_url(&self) -> String {
+        let url = self.url.trim_end_matches('/');
+        let parent = match url.rsplit_once('/') {
+            Some((parent, last))
+                if last.eq_ignore_ascii_case(APP_FOLDER)
+                    && !parent.ends_with('/')
+                    && !parent.ends_with("/dav/files") =>
+            {
+                parent
+            }
+            _ => url,
+        };
+        format!("{parent}/{APP_FOLDER}/")
     }
 
     pub fn file_url(&self, name: &str) -> String {
-        format!("{}{name}", self.base())
+        format!("{}{name}", self.folder_url())
     }
 
     pub fn backup_url(&self, prefix: &str, ts: &str) -> String {
-        format!("{}backup/{prefix}{ts}.json", self.base())
+        format!("{}backup/{prefix}{ts}.json", self.folder_url())
     }
 }
 
@@ -373,12 +382,24 @@ mod tests {
         };
         assert_eq!(
             with.file_url("oxyshop.json"),
-            "https://cloud.example/dav/oxyshop.json"
+            "https://cloud.example/dav/oxyshop/oxyshop.json"
         );
         assert_eq!(with.file_url("a.json"), without.file_url("a.json"));
         assert_eq!(
             without.backup_url("oxyshop_", "2026-12-15_101500"),
-            "https://cloud.example/dav/backup/oxyshop_2026-12-15_101500.json"
+            "https://cloud.example/dav/oxyshop/backup/oxyshop_2026-12-15_101500.json"
         );
+        let folder = |url: &str| {
+            DavAccount {
+                url: url.into(),
+                ..DavAccount::default()
+            }
+            .folder_url()
+        };
+        assert_eq!(
+            folder("https://x.org/Oxyon/Oxyshop/"),
+            "https://x.org/Oxyon/oxyshop/"
+        );
+        assert_eq!(folder("https://oxyshop"), "https://oxyshop/oxyshop/");
     }
 }

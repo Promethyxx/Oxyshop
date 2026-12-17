@@ -138,11 +138,18 @@ pub fn poll(client: &Client, poll: &Poll) -> Result<Option<Credentials>, String>
     }
 }
 
-/// Create the sync folder and its backup folder when missing.
+/// Create the chosen folder when missing. The `oxyshop` folder inside it is left
+/// to `storage::prepare_folder`.
 pub fn ensure_folder(client: &Client, creds: &Credentials, folder: &str) -> Result<(), String> {
     let mut path = String::new();
-    let parts = folder.split('/').filter(|p| !p.trim().is_empty());
-    for part in parts.chain(["backup"]) {
+    let mut parts: Vec<&str> = folder.split('/').filter(|p| !p.trim().is_empty()).collect();
+    if parts
+        .last()
+        .is_some_and(|p| p.eq_ignore_ascii_case("oxyshop"))
+    {
+        parts.pop();
+    }
+    for part in parts {
         path = format!("{path}/{part}");
         let url = folder_url(&creds.server, &creds.login_name, &path).ok_or("invalid address")?;
         let mkcol = Method::from_bytes(b"MKCOL").map_err(|e| e.to_string())?;
@@ -270,15 +277,14 @@ mod tests {
                 r#"{"server":"BASE","loginName":"jo","appPassword":"p"}"#.into(),
             ),
             ("201 Created", String::new()),
-            ("405 Method Not Allowed", String::new()),
             ("404 Not Found", String::new()),
         ]);
         let client = Client::builder().no_proxy().build().unwrap();
         let login = start(&client, &server).unwrap();
         assert!(poll(&client, &login.poll).unwrap().is_none());
         let creds = poll(&client, &login.poll).unwrap().unwrap();
-        ensure_folder(&client, &creds, "Oxyshop").unwrap();
-        let url = folder_url(&creds.server, &creds.login_name, "Oxyshop").unwrap();
+        ensure_folder(&client, &creds, "Oxyon/oxyshop").unwrap();
+        let url = folder_url(&creds.server, &creds.login_name, "Oxyon").unwrap();
         assert!(
             fetch(&client, &creds, &url, "oxyshop.json")
                 .unwrap()
@@ -290,9 +296,8 @@ mod tests {
                 "POST /index.php/login/v2",
                 "POST /poll",
                 "POST /poll",
-                "MKCOL /remote.php/dav/files/jo/Oxyshop/",
-                "MKCOL /remote.php/dav/files/jo/Oxyshop/backup/",
-                "GET /remote.php/dav/files/jo/Oxyshop/oxyshop.json",
+                "MKCOL /remote.php/dav/files/jo/Oxyon/",
+                "GET /remote.php/dav/files/jo/Oxyon/oxyshop.json",
             ]
         );
     }

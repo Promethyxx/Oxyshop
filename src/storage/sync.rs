@@ -3,6 +3,39 @@ use super::local::{backup_local_fn, load_local, ts_filename};
 use crate::data::AppState;
 use crate::profiles::{self, Profile};
 use crate::{dropbox, google};
+use std::sync::Mutex;
+
+/// Create the `oxyshop` folder and its backup folder when missing, once per run.
+pub fn prepare_folder(
+    client: &reqwest::blocking::Client,
+    account: &DavAccount,
+) -> Result<(), String> {
+    static READY: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    let folder = account.folder_url();
+    let key = format!("{}@{folder}", account.user);
+    if READY
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .contains(&key)
+    {
+        return Ok(());
+    }
+    let mkcol = reqwest::Method::from_bytes(b"MKCOL").map_err(|e| e.to_string())?;
+    for url in [folder.clone(), format!("{folder}backup/")] {
+        let status = client
+            .request(mkcol.clone(), &url)
+            .basic_auth(&account.user, Some(&account.pass))
+            .send()
+            .map_err(|e| format!("{url} — {e}"))?
+            .status();
+        // 405: the folder is already there
+        if !status.is_success() && status != reqwest::StatusCode::METHOD_NOT_ALLOWED {
+            return Err(format!("{url} — HTTP {status}"));
+        }
+    }
+    READY.lock().unwrap_or_else(|e| e.into_inner()).push(key);
+    Ok(())
+}
 
 fn backup_dav_upload(
     client: &reqwest::blocking::Client,
@@ -33,6 +66,10 @@ pub fn backup_on_exit(cfg: &DavConfig, state: &AppState) {
             let ts = ts_filename();
             if let Ok(client) = make_client() {
                 for account in &accounts {
+                    if let Err(e) = prepare_folder(&client, account) {
+                        eprintln!("backup: {e}");
+                        continue;
+                    }
                     backup_dav_upload(
                         &client,
                         &account.backup_url(&prefix, &ts),
@@ -106,6 +143,7 @@ impl Source {
     ) -> Result<Option<String>, String> {
         match self {
             Source::Dav(account) => {
+                prepare_folder(client, account)?;
                 let url = account.file_url(name);
                 let resp = client
                     .get(&url)
@@ -137,6 +175,7 @@ impl Source {
     ) -> Result<(), String> {
         match self {
             Source::Dav(account) => {
+                prepare_folder(client, account)?;
                 let url = account.file_url(name);
                 let resp = client
                     .put(&url)

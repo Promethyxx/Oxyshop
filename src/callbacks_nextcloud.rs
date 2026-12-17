@@ -3,9 +3,9 @@ use crate::data;
 use crate::nextcloud::{self, Credentials};
 use crate::profiles;
 use crate::state::{App, lock_app};
-use crate::storage::{backup_local_fn, make_client, save_config};
-use crate::{AppWindow, RefreshFn, ToastFn};
-use slint::ComponentHandle;
+use crate::storage::{DavAccount, backup_local_fn, make_client, prepare_folder, save_config};
+use crate::{AppWindow, RefreshFn, RemotePath, ToastFn};
+use slint::{ComponentHandle, SharedString};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -39,6 +39,20 @@ pub(crate) fn open_browser(url: &str) -> bool {
     crate::platform::get().is_some_and(|p| p.open_url(url))
 }
 
+/// Where an account keeps the data, as shown in the settings.
+fn shown_path(url: &str) -> String {
+    if url.trim().is_empty() {
+        return String::new();
+    }
+    let folder = DavAccount {
+        url: url.trim().to_string(),
+        ..DavAccount::default()
+    }
+    .folder_url();
+    let path = nextcloud::split_dav_url(&folder).map_or(folder, |(_, path)| path);
+    path.trim_end_matches('/').to_string()
+}
+
 fn wait_for_login(
     server: &str,
     folder: &str,
@@ -63,7 +77,13 @@ fn wait_for_login(
         nextcloud::ensure_folder(&client, &creds, folder)?;
         let url = nextcloud::folder_url(&creds.server, &creds.login_name, folder)
             .ok_or("invalid address")?;
-        let remote = nextcloud::fetch(&client, &creds, &url, file)?;
+        let account = DavAccount {
+            url: url.clone(),
+            user: creds.login_name.clone(),
+            pass: creds.app_password.clone(),
+        };
+        prepare_folder(&client, &account)?;
+        let remote = nextcloud::fetch(&client, &creds, &account.folder_url(), file)?;
         return Ok(Some(Connected { creds, url, remote }));
     }
     Err("timeout".to_string())
@@ -124,6 +144,13 @@ pub fn setup(
         .unwrap_or_else(|| (String::new(), DEFAULT_FOLDER.to_string()));
     ui.set_nc_server(server.into());
     ui.set_nc_folder(folder.into());
+
+    let paths = ui.global::<RemotePath>();
+    paths.on_of_url(|url| shown_path(&url).into());
+    paths.on_of_folder(|folder| {
+        nextcloud::folder_url("https://x", "x", &folder)
+            .map_or_else(SharedString::new, |url| shown_path(&url).into())
+    });
 
     ui.on_nc_connect({
         let app = app_state.clone();

@@ -15,6 +15,6 @@ pub use local::{backup_local_fn, delete_local_data, import_json, load_local, sav
 #[cfg(not(target_os = "android"))]
 pub use local::{default_export_path, export_json_to};
 pub use sync::{
-    backup_on_exit, dav_test, dropbox_fetch, google_fetch, make_client, sync_load, sync_profiles,
-    sync_save,
+    backup_on_exit, dav_test, dropbox_fetch, google_fetch, make_client, prepare_folder, sync_load,
+    sync_profiles, sync_save,
 };

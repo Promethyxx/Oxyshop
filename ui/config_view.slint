@@ -1,7 +1,7 @@
 import { Palette } from "palette.slint";
 import { ActionBtn, IconBtn, ToleranceInput } from "components.slint";
 import { CategoryCard, CatRow } from "category_modals.slint";
-import { NextcloudCard } from "nextcloud_card.slint";
+import { NextcloudCard, RemotePath } from "nextcloud_card.slint";
 import { CloudCard } from "cloud_card.slint";
 import { ProviderPicker } from "provider_picker.slint";
 import { ScrollRail } from "scroll_rail.slint";
@@ -237,6 +237,11 @@ export component ConfigView inherits Rectangle {
                             }
                         }
 
+                        if root.dav-url != "" : Text {
+                            text: "→ " + RemotePath.of-url(root.dav-url);
+                            font-size: Palette.fs-xs + 0.5px; color: Palette.text3; wrap: word-wrap;
+                        }
+
                         // User
                         VerticalLayout {
                             spacing: 3px;
@@ -320,6 +325,10 @@ export component ConfigView inherits Rectangle {
                             value: row.url;
                             placeholder: "https://cloud.example.com/remote.php/dav/files/user/Oxy/";
                             edited(t) => { root.extra-edit(i, 0, t); }
+                        }
+                        if row.url != "" : Text {
+                            text: "→ " + RemotePath.of-url(row.url);
+                            font-size: Palette.fs-xs + 0.5px; color: Palette.text3; wrap: word-wrap;
                         }
                         Text { text: I18n.username; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
                         DavField {
