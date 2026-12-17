@@ -1,6 +1,6 @@
 [package]
 name = "Oxyshop"
-version = "2.5.0"
+version = "3.0.0"
 edition = "2024"
 description = "Stock, shopping and meal planner with WebDAV, Dropbox and Google Drive sync"
 license = "GPL-3.0-or-later"

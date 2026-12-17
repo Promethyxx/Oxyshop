@@ -1,13 +1,18 @@
-## [2.5.0] - 2026-12-17
+## [3.0.0] - 2026-12-17
 
 ### 🚀 Features
 
 - *(storage)* Keep data in the documents folder on Windows and Linux
+- *(cloud)* [**breaking**] Keep remote data and backups in an oxyshop folder and show its path
 
 ### 📚 Documentation
 
 - Extract roadmap from README and add ROADMAP.MD
 - Update ROADMAP
+
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 2.5.0
 ## [2.4.3] - 2026-12-16
 
 ### 🐛 Bug Fixes
