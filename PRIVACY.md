@@ -1,6 +1,6 @@
 # Privacy Policy – Oxyshop
 
-Last updated: 2026-12-09
+Last updated: 2026-12-17
 
 The developer of Oxyshop (Promethyxx) does not collect, receive, sell or share any personal data. Oxyshop has no account, no analytics, no telemetry, no advertising and no server operated by the developer.
 
@@ -33,7 +33,7 @@ Oxyshop's use of information received from Google APIs adheres to the [Google AP
 
 ## Deleting your data
 
-Remove the app's data folder (or uninstall the app on Android). Files synced to a service must be deleted there: the WebDAV or Nextcloud folder, the `Apps/Oxyshop` folder in Dropbox, or, for Google Drive, the app's data through your Google Account under Security > Third-party access.
+On Windows and Linux, Oxyshop keeps its data in the `oxyshop` folder of your documents, which stays after uninstalling: delete that folder yourself. If your documents are synchronized (OneDrive for example), a copy goes there. On macOS, remove the app's data folder; on Android, uninstall the app. Files synced to a service must be deleted there: the WebDAV or Nextcloud folder, the `Apps/Oxyshop` folder in Dropbox, or, for Google Drive, the app's data through your Google Account under Security > Third-party access.
 
 ## Contact
 

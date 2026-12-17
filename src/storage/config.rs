@@ -1,7 +1,8 @@
 use super::local::write_atomic;
-use super::paths::{backup_dir, base_dir, config_path};
+use super::paths::{backup_dir, base_dir, config_path, old_config_path};
 use crate::profiles::{self, Profile};
 use crate::secrets::Vault;
+use std::path::Path;
 use url::Url;
 
 // ── Config ────────────────────────────────────────────────────────────────────
@@ -209,11 +210,43 @@ impl DavConfig {
 }
 
 fn account_name(name: &str) -> String {
-    format!("{name}@{}", config_path().display())
+    account_at(name, &config_path())
+}
+
+fn account_at(name: &str, config: &Path) -> String {
+    format!("{name}@{}", config.display())
+}
+
+/// Like `Vault::open`, also looking under the entry of the configuration file an
+/// earlier version used. Such an entry is added to `moved`, to be saved again.
+fn open_secret(
+    vault: &Vault,
+    name: &str,
+    old: Option<&Path>,
+    secret: &mut String,
+    moved: &mut Vec<String>,
+) -> bool {
+    if vault.open(&account_name(name), secret) {
+        return true;
+    }
+    let Some(old) = old.filter(|_| secret.is_empty()) else {
+        return false;
+    };
+    let account = account_at(name, old);
+    vault.open(&account, secret);
+    let found = !secret.is_empty();
+    if found {
+        moved.push(account);
+    }
+    found
+}
+
+fn extra_name(index: usize) -> String {
+    format!("webdav{}", index + 2)
 }
 
 fn extra_account(index: usize) -> String {
-    account_name(&format!("webdav{}", index + 2))
+    account_name(&extra_name(index))
 }
 
 pub fn load_config() -> DavConfig {
@@ -223,12 +256,15 @@ pub fn load_config() -> DavConfig {
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();
     let vault = Vault::system();
-    let mut clear_text = vault.open(&account_name("webdav"), &mut cfg.pass);
-    clear_text |= vault.open(&account_name("dropbox"), &mut cfg.dropbox_token);
-    clear_text |= vault.open(&account_name("google"), &mut cfg.google_token);
+    let old = old_config_path();
+    let old = old.as_deref();
+    let mut moved = Vec::new();
+    let mut clear_text = open_secret(vault, "webdav", old, &mut cfg.pass, &mut moved);
+    clear_text |= open_secret(vault, "dropbox", old, &mut cfg.dropbox_token, &mut moved);
+    clear_text |= open_secret(vault, "google", old, &mut cfg.google_token, &mut moved);
 
     if !cfg.url2.is_empty() {
-        vault.open(&extra_account(0), &mut cfg.pass2);
+        open_secret(vault, &extra_name(0), old, &mut cfg.pass2, &mut moved);
         if cfg.dav2_enabled && !cfg.user2.is_empty() && !cfg.pass2.is_empty() {
             cfg.extra.insert(
                 0,
@@ -247,11 +283,15 @@ pub fn load_config() -> DavConfig {
     }
     cfg.extra.truncate(MAX_EXTRA);
     for (i, account) in cfg.extra.iter_mut().enumerate() {
-        clear_text |= vault.open(&extra_account(i), &mut account.pass);
+        clear_text |= open_secret(vault, &extra_name(i), old, &mut account.pass, &mut moved);
     }
     cfg.normalize_profiles();
-    if clear_text && let Err(e) = save_config(&cfg) {
-        eprintln!("config: {e}");
+    if clear_text {
+        match save_config(&cfg) {
+            Ok(()) if !vault.insecure() => moved.iter().for_each(|a| vault.forget(a)),
+            Ok(()) => {}
+            Err(e) => eprintln!("config: {e}"),
+        }
     }
     cfg
 }
