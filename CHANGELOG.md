@@ -1,3 +1,52 @@
+## [2.5.0] - 2026-12-17
+
+### 🚀 Features
+
+- *(storage)* Keep data in the documents folder on Windows and Linux
+
+### 📚 Documentation
+
+- Extract roadmap from README and add ROADMAP.MD
+- Update ROADMAP
+## [2.4.3] - 2026-12-16
+
+### 🐛 Bug Fixes
+
+- *(msix)* Declare only en-us and fr-fr like Oxycash
+## [2.4.2] - 2026-12-16
+
+### 🐛 Bug Fixes
+
+- *(msix)* Declare only Windows-supported resource languages
+## [2.4.1] - 2026-12-15
+
+### 🚀 Features
+
+- *(i18n)* Add 12 languages and sort the picker by English name
+
+### 🐛 Bug Fixes
+
+- *(storage)* Write profile, config and backups atomically with .bak fallback
+- *(storage)* Gate desktop-only re-exports on Android
+
+### 📚 Documentation
+
+- *(readme)* Update language roadmap
+
+### 🚜 Refactor
+
+- *(storage)* Split into paths, config, local and sync modules
+
+### 🧪 Testing
+
+- *(storage)* Cover atomic writes, .bak fallback, backup rotation and sync marker
+
+### ⚙️ Miscellaneous Tasks
+
+- *(msix)* Generate manifest languages from i18n/*.toml
+- *(cargo)* Add package description, repository, readme and publish = false
+- *(release)* Bump version to 2.4.1
+- Update Cargo.lock
 ## [2.4.0] - 2026-12-14
 
 ### 🚀 Features
