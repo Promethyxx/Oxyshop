@@ -18,9 +18,10 @@ Oxyshop only connects to the network if you set up a sync service. Your data and
 
 - **WebDAV and Nextcloud**: data is sent to the server whose address you entered. Use an `https://` address so the connection is encrypted.
 - **Dropbox**: Oxyshop reads and writes only its own folder (`Apps/Oxyshop`) in your Dropbox.
+- **OneDrive**: Oxyshop uses the `Files.ReadWrite.AppFolder` permission. It can only read and write its own folder (`Apps`) in your OneDrive, and it cannot see any other file.
 - **Google Drive**: Oxyshop uses the `drive.appdata` permission. It can only read and write its own hidden application data folder, and it cannot see any other file in your Drive.
 
-Sign-in happens in your web browser. Oxyshop never sees your Dropbox or Google password, only an access token that you can revoke at any time in your account's security settings.
+Sign-in happens in your web browser. Oxyshop never sees your Dropbox, Google or Microsoft password, only an access token that you can revoke at any time in your account's security settings.
 
 ## Google user data
 

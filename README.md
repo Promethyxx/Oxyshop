@@ -35,7 +35,7 @@ Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.md](PRIVACY.md)
 - Resizable home-screen widgets for expiring items and the shopping list (Android)
 - Shopping list: checking an item as purchased adds it to your stock
 - Wishlist and meals menu
-- Local JSON storage, with optional synchronization through WebDAV, Nextcloud, Dropbox or Google Drive
+- Local JSON storage, with optional synchronization through WebDAV, Nextcloud, Dropbox, Google Drive or OneDrive
 - Sync passwords and tokens kept in the system keystore
 - 27 languages, light and dark themes, adjustable font size
 
