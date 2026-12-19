@@ -1,3 +1,12 @@
+## [3.1.0] - 2026-12-19
+
+### 🚀 Features
+
+- *(onedrive)* Sync through the app folder of a OneDrive
+
+### 📚 Documentation
+
+- Mention OneDrive sync
 ## [3.0.0] - 2026-12-17
 
 ### 🚀 Features
@@ -13,6 +22,11 @@
 ### ⚙️ Miscellaneous Tasks
 
 - Bump version to 2.5.0
+- Bump version to 3.0.0
+
+### 💼 Other
+
+- Declare the minimum Rust version 1.100
 ## [2.4.3] - 2026-12-16
 
 ### 🐛 Bug Fixes
@@ -203,4 +217,3 @@
 - Add deny.toml
 - Fix sdk
 - Update scan format
-## [Latest] - 2026-04-03
