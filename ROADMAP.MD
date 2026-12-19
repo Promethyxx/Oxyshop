@@ -1,10 +1,6 @@
 # Roadmap
 
 ## 🟢 IN PROGRESS
-### feat:
-- Demonstration mode
-- Native cloud storage integrations: OneDrive, Google Drive
-- Tutorial
 ## 🟡 NEXT
 ### chore:
 - Add languages: Arabic, Egyptian Arabic, Iranian Persian, Urdu
