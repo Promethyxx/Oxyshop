@@ -101,6 +101,8 @@ pub struct DavConfig {
     #[serde(default)]
     pub google_token: String,
     #[serde(default)]
+    pub onedrive_token: String,
+    #[serde(default)]
     pub profiles: Vec<Profile>,
     #[serde(default)]
     pub active_profile: String,
@@ -131,6 +133,7 @@ impl Default for DavConfig {
             language: String::new(),
             dropbox_token: String::new(),
             google_token: String::new(),
+            onedrive_token: String::new(),
             profiles: vec![Profile::default()],
             active_profile: String::new(),
         }
@@ -178,12 +181,16 @@ impl DavConfig {
         !self.google_token.is_empty()
     }
 
+    pub fn has_onedrive(&self) -> bool {
+        !self.onedrive_token.is_empty()
+    }
+
     pub fn has_webdav(&self) -> bool {
         self.is_complete() || self.extra.iter().any(DavAccount::is_complete)
     }
 
     pub fn sync_configured(&self) -> bool {
-        self.has_webdav() || self.has_dropbox() || self.has_google()
+        self.has_webdav() || self.has_dropbox() || self.has_google() || self.has_onedrive()
     }
 
     pub fn live_profiles(&self) -> impl Iterator<Item = &Profile> {
@@ -271,6 +278,7 @@ pub fn load_config() -> DavConfig {
     let mut clear_text = open_secret(vault, "webdav", old, &mut cfg.pass, &mut moved);
     clear_text |= open_secret(vault, "dropbox", old, &mut cfg.dropbox_token, &mut moved);
     clear_text |= open_secret(vault, "google", old, &mut cfg.google_token, &mut moved);
+    clear_text |= open_secret(vault, "onedrive", old, &mut cfg.onedrive_token, &mut moved);
 
     if !cfg.url2.is_empty() {
         open_secret(vault, &extra_name(0), old, &mut cfg.pass2, &mut moved);
@@ -311,10 +319,13 @@ pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
         std::fs::create_dir_all(parent)?;
     }
     let mut stored = cfg.clone();
+    // OneDrive replaces its token as it is used: the latest one is the one to keep
+    stored.onedrive_token = crate::oauth::latest(&stored.onedrive_token);
     let vault = Vault::system();
     vault.seal(&account_name("webdav"), &mut stored.pass);
     vault.seal(&account_name("dropbox"), &mut stored.dropbox_token);
     vault.seal(&account_name("google"), &mut stored.google_token);
+    vault.seal(&account_name("onedrive"), &mut stored.onedrive_token);
     for (i, account) in stored.extra.iter_mut().enumerate() {
         vault.seal(&extra_account(i), &mut account.pass);
     }
@@ -323,6 +334,11 @@ pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
     }
     let text = serde_json::to_string_pretty(&stored).map_err(std::io::Error::other)?;
     write_atomic(&path, &text)
+}
+
+/// Keeps a refresh token a service has just replaced, without waiting for the next save.
+pub fn store_token(name: &str, token: &str) {
+    Vault::system().seal(&account_name(name), &mut token.to_string());
 }
 
 pub fn clear_config() -> std::io::Result<()> {

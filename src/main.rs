@@ -26,6 +26,7 @@ mod notify;
 #[path = "notify_windows.rs"]
 mod notify;
 mod oauth;
+mod onedrive;
 #[cfg(target_os = "android")]
 mod ocr;
 #[cfg(target_os = "android")]

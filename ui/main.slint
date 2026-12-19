@@ -212,6 +212,10 @@ export component AppWindow inherits Window {
     in property <bool>       gdrive-waiting;
     callback gdrive-connect;
     callback gdrive-disconnect;
+    in property <bool>       onedrive-connected;
+    in property <bool>       onedrive-waiting;
+    callback onedrive-connect;
+    callback onedrive-disconnect;
 
     // ── Config DAV1 ────────────────────────────────────────────────────────
     in-out property <string> cfg-url;
@@ -395,6 +399,10 @@ export component AppWindow inherits Window {
                 gdrive-waiting:      root.gdrive-waiting;
                 gdrive-connect       => { root.gdrive-connect(); }
                 gdrive-disconnect    => { root.gdrive-disconnect(); }
+                onedrive-connected:  root.onedrive-connected;
+                onedrive-waiting:    root.onedrive-waiting;
+                onedrive-connect     => { root.onedrive-connect(); }
+                onedrive-disconnect  => { root.onedrive-disconnect(); }
                 language-names:      root.language-names;
                 language-index:      root.language-index;
                 set-language(i)      => { root.set-language(i); root.profiles-relabel(); }

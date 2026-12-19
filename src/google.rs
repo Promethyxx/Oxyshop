@@ -30,6 +30,7 @@ impl Default for Api {
                     ("access_type", "offline"),
                     ("prompt", "consent"),
                 ],
+                vault: None,
             },
             files_url: "https://www.googleapis.com/drive/v3/files".into(),
             upload_url: "https://www.googleapis.com/upload/drive/v3/files".into(),

@@ -2,6 +2,7 @@ use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use reqwest::blocking::Client;
 use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, ErrorKind, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Mutex;
@@ -15,6 +16,9 @@ const DONE_PAGE: &str = "<!doctype html><meta charset=utf-8><meta name=viewport 
 You can close this page and go back to the app.</p>";
 
 static ACCESS: Mutex<Vec<Access>> = Mutex::new(Vec::new());
+
+/// Refresh tokens a service replaced, by the one they replace.
+static RENEWED: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
 
 struct Access {
     client_id: String,
@@ -30,6 +34,8 @@ pub struct Provider {
     pub client_secret: Option<String>,
     pub redirect: String,
     pub query: Vec<(&'static str, &'static str)>,
+    /// Vault account that keeps the refresh token when the service replaces it.
+    pub vault: Option<&'static str>,
 }
 
 pub struct Login {
@@ -210,11 +216,33 @@ fn token_request(
     response.json().map_err(|e| e.to_string())
 }
 
+/// The refresh token to use in place of `refresh_token`, which a service may have replaced.
+pub fn latest(refresh_token: &str) -> String {
+    let renewed = RENEWED.lock().unwrap_or_else(|e| e.into_inner());
+    renewed
+        .get(refresh_token)
+        .map_or_else(|| refresh_token.to_string(), Clone::clone)
+}
+
+fn renew(provider: &Provider, old: &str, new: &str) {
+    {
+        let mut renewed = RENEWED.lock().unwrap_or_else(|e| e.into_inner());
+        for value in renewed.values_mut().filter(|v| v.as_str() == old) {
+            *value = new.to_string();
+        }
+        renewed.insert(old.to_string(), new.to_string());
+    }
+    if let Some(account) = provider.vault {
+        crate::storage::store_token(account, new);
+    }
+}
+
 pub fn access_token(
     provider: &Provider,
     client: &Client,
     refresh_token: &str,
 ) -> Result<String, String> {
+    let mut refresh_token = latest(refresh_token);
     let mut cached = ACCESS.lock().unwrap_or_else(|e| e.into_inner());
     let now = Instant::now();
     cached.retain(|a| a.expires > now);
@@ -229,20 +257,27 @@ pub fn access_token(
         client,
         &[
             ("grant_type", "refresh_token"),
-            ("refresh_token", refresh_token),
+            ("refresh_token", &refresh_token),
         ],
     )?;
     let access_token = answer["access_token"]
         .as_str()
         .ok_or("no access token")?
         .to_string();
+    if let Some(next) = answer["refresh_token"]
+        .as_str()
+        .filter(|next| !next.is_empty() && *next != refresh_token)
+    {
+        renew(provider, &refresh_token, next);
+        refresh_token = next.to_string();
+    }
     let lifetime = answer["expires_in"]
         .as_u64()
         .unwrap_or(0)
         .saturating_sub(60);
     cached.push(Access {
         client_id: provider.client_id.clone(),
-        refresh_token: refresh_token.to_string(),
+        refresh_token,
         access_token: access_token.clone(),
         expires: now + Duration::from_secs(lifetime),
     });
@@ -262,6 +297,7 @@ mod tests {
             client_secret: None,
             redirect: format!("http://localhost:{PORT}/"),
             query: vec![("scope", "files")],
+            vault: None,
         }
     }
 

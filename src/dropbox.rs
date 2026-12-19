@@ -18,6 +18,7 @@ impl Default for Api {
                 client_secret: None,
                 redirect: format!("http://localhost:{PORT}/"),
                 query: vec![("token_access_type", "offline")],
+                vault: None,
             },
             content_url: "https://content.dropboxapi.com/2/files".into(),
         }

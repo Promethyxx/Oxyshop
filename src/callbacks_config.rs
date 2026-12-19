@@ -162,12 +162,14 @@ pub fn setup(
                 let language = std::mem::take(&mut st.config.language);
                 let dropbox_token = std::mem::take(&mut st.config.dropbox_token);
                 let google_token = std::mem::take(&mut st.config.google_token);
+                let onedrive_token = std::mem::take(&mut st.config.onedrive_token);
                 let profiles = std::mem::take(&mut st.config.profiles);
                 let active_profile = std::mem::take(&mut st.config.active_profile);
                 st.config = DavConfig {
                     language,
                     dropbox_token,
                     google_token,
+                    onedrive_token,
                     profiles,
                     active_profile,
                     ..DavConfig::default()
@@ -175,7 +177,10 @@ pub fn setup(
                 if let Err(e) = save_cfg(&st.config) {
                     eprintln!("Écriture config échouée : {e}");
                 }
-                st.dav_ok = st.dav_ok && (st.config.has_dropbox() || st.config.has_google());
+                st.dav_ok = st.dav_ok
+                    && (st.config.has_dropbox()
+                        || st.config.has_google()
+                        || st.config.has_onedrive());
                 #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::settings_changed(&st);
             }

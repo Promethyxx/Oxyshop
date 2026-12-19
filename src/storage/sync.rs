@@ -2,7 +2,7 @@ use super::config::{DavAccount, DavConfig, validate_dav_url};
 use super::local::{backup_local_fn, load_local, ts_filename};
 use crate::data::AppState;
 use crate::profiles::{self, Profile};
-use crate::{dropbox, google};
+use crate::{dropbox, google, onedrive};
 use std::sync::Mutex;
 
 /// Create the `oxyshop` folder and its backup folder when missing, once per run.
@@ -132,6 +132,7 @@ enum Source {
     Dav(DavAccount),
     Dropbox(String),
     Google(String),
+    OneDrive(String),
 }
 
 impl Source {
@@ -164,6 +165,10 @@ impl Source {
             }
             Source::Google(token) => google::download(&google::Api::default(), client, token, name)
                 .map_err(|e| format!("Google Drive — {e}")),
+            Source::OneDrive(token) => {
+                onedrive::download(&onedrive::Api::default(), client, token, name)
+                    .map_err(|e| format!("OneDrive — {e}"))
+            }
         }
     }
 
@@ -198,6 +203,10 @@ impl Source {
                 google::upload(&google::Api::default(), client, token, name, body)
                     .map_err(|e| format!("Google Drive — {e}"))
             }
+            Source::OneDrive(token) => {
+                onedrive::upload(&onedrive::Api::default(), client, token, name, body)
+                    .map_err(|e| format!("OneDrive — {e}"))
+            }
         }
     }
 }
@@ -209,6 +218,9 @@ fn sources(cfg: &DavConfig) -> Vec<Source> {
     }
     if cfg.has_google() {
         sources.push(Source::Google(cfg.google_token.clone()));
+    }
+    if cfg.has_onedrive() {
+        sources.push(Source::OneDrive(cfg.onedrive_token.clone()));
     }
     sources
 }
@@ -237,6 +249,19 @@ pub fn google_fetch(
                 .transpose()
         })
         .map_err(|e| format!("Google Drive — {e}"))
+}
+
+pub fn onedrive_fetch(
+    client: &reqwest::blocking::Client,
+    token: &str,
+    name: &str,
+) -> Result<Option<AppState>, String> {
+    onedrive::download(&onedrive::Api::default(), client, token, name)
+        .and_then(|text| {
+            text.map(|t| serde_json::from_str(&t).map_err(|e| e.to_string()))
+                .transpose()
+        })
+        .map_err(|e| format!("OneDrive — {e}"))
 }
 
 pub fn sync_load(cfg: &DavConfig) -> Result<AppState, String> {

@@ -5,9 +5,10 @@ use crate::oauth::{self, Provider};
 use crate::profiles;
 use crate::state::{App, lock_app};
 use crate::storage::{
-    DavConfig, backup_local_fn, dropbox_fetch, google_fetch, make_client, save_config,
+    DavConfig, backup_local_fn, dropbox_fetch, google_fetch, make_client, onedrive_fetch,
+    save_config,
 };
-use crate::{AppWindow, RefreshFn, ToastFn, dropbox, google};
+use crate::{AppWindow, RefreshFn, ToastFn, dropbox, google, onedrive};
 use slint::ComponentHandle;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -22,6 +23,7 @@ static ATTEMPT: AtomicU64 = AtomicU64::new(0);
 enum Kind {
     Dropbox,
     Google,
+    OneDrive,
 }
 
 impl Kind {
@@ -29,6 +31,7 @@ impl Kind {
         match self {
             Kind::Dropbox => "Dropbox",
             Kind::Google => "Google Drive",
+            Kind::OneDrive => "OneDrive",
         }
     }
 
@@ -36,6 +39,7 @@ impl Kind {
         match self {
             Kind::Dropbox => dropbox::Api::default().provider,
             Kind::Google => google::Api::default().provider,
+            Kind::OneDrive => onedrive::Api::default().provider,
         }
     }
 
@@ -48,6 +52,7 @@ impl Kind {
         match self {
             Kind::Dropbox => dropbox_fetch(client, token, file),
             Kind::Google => google_fetch(client, token, file),
+            Kind::OneDrive => onedrive_fetch(client, token, file),
         }
     }
 
@@ -55,6 +60,7 @@ impl Kind {
         match self {
             Kind::Dropbox => &mut config.dropbox_token,
             Kind::Google => &mut config.google_token,
+            Kind::OneDrive => &mut config.onedrive_token,
         }
     }
 
@@ -62,6 +68,7 @@ impl Kind {
         match self {
             Kind::Dropbox => ui.set_dbx_connected(value),
             Kind::Google => ui.set_gdrive_connected(value),
+            Kind::OneDrive => ui.set_onedrive_connected(value),
         }
     }
 
@@ -69,6 +76,7 @@ impl Kind {
         match self {
             Kind::Dropbox => ui.set_dbx_waiting(value),
             Kind::Google => ui.set_gdrive_waiting(value),
+            Kind::OneDrive => ui.set_onedrive_waiting(value),
         }
     }
 
@@ -76,6 +84,7 @@ impl Kind {
         match self {
             Kind::Dropbox => ui.get_dbx_waiting(),
             Kind::Google => ui.get_gdrive_waiting(),
+            Kind::OneDrive => ui.get_onedrive_waiting(),
         }
     }
 }
@@ -194,7 +203,8 @@ fn setup_kind(kind: Kind, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refresh: 
                 st.dav_ok = st.dav_ok
                     && (st.config.has_webdav()
                         || st.config.has_dropbox()
-                        || st.config.has_google());
+                        || st.config.has_google()
+                        || st.config.has_onedrive());
             }
             let Some(ui) = ui_weak.upgrade() else { return };
             kind.set_connected(&ui, false);
@@ -213,6 +223,10 @@ fn setup_kind(kind: Kind, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refresh: 
             ui.on_gdrive_connect(connect);
             ui.on_gdrive_disconnect(disconnect);
         }
+        Kind::OneDrive => {
+            ui.on_onedrive_connect(connect);
+            ui.on_onedrive_disconnect(disconnect);
+        }
     }
 }
 
@@ -221,6 +235,7 @@ pub fn cancel(ui: &AppWindow) {
     ATTEMPT.fetch_add(1, Ordering::SeqCst);
     ui.set_dbx_waiting(false);
     ui.set_gdrive_waiting(false);
+    ui.set_onedrive_waiting(false);
 }
 
 pub fn setup(
@@ -234,26 +249,31 @@ pub fn setup(
         toast: toast.clone(),
     };
 
-    let (dropbox, google, generic) = {
+    let (dropbox, google, onedrive, generic) = {
         let st = lock_app(app_state);
         (
             st.config.has_dropbox(),
             st.config.has_google(),
+            st.config.has_onedrive(),
             st.config.has_webdav() && !st.config.url.contains("/remote.php/dav"),
         )
     };
     ui.set_dbx_connected(dropbox);
     ui.set_gdrive_connected(google);
+    ui.set_onedrive_connected(onedrive);
     ui.set_cloud_provider(if dropbox {
         1
     } else if google {
         2
-    } else if generic {
+    } else if onedrive {
         3
+    } else if generic {
+        4
     } else {
         0
     });
 
     setup_kind(Kind::Dropbox, ui, app_state, &refresh);
     setup_kind(Kind::Google, ui, app_state, &refresh);
+    setup_kind(Kind::OneDrive, ui, app_state, &refresh);
 }
