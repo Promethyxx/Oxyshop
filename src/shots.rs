@@ -13,7 +13,13 @@ use std::sync::{Arc, Mutex};
 
 const SETTLE_TICKS: u32 = 6;
 
-const TABS: [Tab; 5] = [Tab::Menu, Tab::Stock, Tab::Courses, Tab::Wishlist, Tab::Config];
+const TABS: [Tab; 5] = [
+    Tab::Menu,
+    Tab::Stock,
+    Tab::Courses,
+    Tab::Wishlist,
+    Tab::Config,
+];
 
 fn day(offset: i64) -> String {
     jiff::ZonedDateTime::now()
