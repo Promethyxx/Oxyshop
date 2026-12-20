@@ -131,6 +131,9 @@ fn run() {
         session_states: std::collections::HashMap::new(),
     }));
 
+    #[cfg(feature = "screenshots")]
+    shots::seed(&app_state);
+
     #[cfg(not(target_os = "android"))]
     match slint::BackendSelector::new()
         .backend_name("winit".into())

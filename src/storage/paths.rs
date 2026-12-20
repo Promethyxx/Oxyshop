@@ -35,6 +35,12 @@ pub(super) fn local_dir() -> PathBuf {
 pub fn app_dir() -> PathBuf {
     static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
     DIR.get_or_init(|| {
+        if cfg!(feature = "screenshots") {
+            let dir = std::env::temp_dir().join("oxyshop_screenshots");
+            let _ = std::fs::remove_dir_all(&dir);
+            let _ = std::fs::create_dir_all(&dir);
+            return dir;
+        }
         let local = data_dir();
         if cfg!(target_os = "macos") {
             return local;
