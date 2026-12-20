@@ -1,3 +1,15 @@
+## [3.1.1] - 2026-12-20
+
+### 🐛 Bug Fixes
+
+- *(ui)* Select winit backend before setting xdg app id
+
+### 📚 Documentation
+
+- Update roadmap
+- Update ROADMAP
+- Update ROADMAP
+- *(readme)* Rename screenshots
 ## [3.1.0] - 2026-12-19
 
 ### 🚀 Features
@@ -7,6 +19,15 @@
 ### 📚 Documentation
 
 - Mention OneDrive sync
+- Update changelog
+
+### 🎨 Styling
+
+- Apply cargo fmt
+
+### ⚙️ Miscellaneous Tasks
+
+- Bump version to 3.1.0
 ## [3.0.0] - 2026-12-17
 
 ### 🚀 Features
@@ -217,3 +238,4 @@
 - Add deny.toml
 - Fix sdk
 - Update scan format
+## [Latest] - 2026-04-03
