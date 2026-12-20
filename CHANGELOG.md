@@ -1,4 +1,9 @@
-## [3.1.1] - 2026-12-20
+## [3.1.2] - 2026-12-20
+
+### 🚀 Features
+
+- *(dev)* Add screenshots feature to capture every language
+- *(dev)* Use demo data in an isolated folder for screenshots
 
 ### 🐛 Bug Fixes
 
