@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/Oxyshop_dark.png">
-    <img src="assets/Oxyshop_light.png" alt="Oxyshop" width="320">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/Oxyshop_1.png">
+    <img src="assets/Oxyshop_2.png" alt="Oxyshop" width="320">
   </picture>
 </p>
 
