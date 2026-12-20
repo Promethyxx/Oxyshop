@@ -23,6 +23,7 @@ fn load() -> Option<Geometry> {
 
 /// Open maximized the first time, then the way the window was last closed.
 /// Wayland compositors ignore the position.
+#[cfg_attr(feature = "screenshots", allow(dead_code))]
 pub fn restore<T: ComponentHandle + 'static>(app: &T) {
     let Some(g) = load() else {
         maximize(app);
@@ -38,6 +39,7 @@ pub fn restore<T: ComponentHandle + 'static>(app: &T) {
 }
 
 // A request made before the window is mapped gets reset by its first resize event.
+#[cfg_attr(feature = "screenshots", allow(dead_code))]
 fn maximize<T: ComponentHandle + 'static>(app: &T) {
     let weak = app.as_weak();
     slint::Timer::single_shot(Duration::from_millis(100), move || {

@@ -18,6 +18,7 @@ dependencies = [
  "keyring-core",
  "ndk-sys 0.6.0+11769913",
  "ocrs",
+ "png",
  "reqwest",
  "rfd",
  "rten",

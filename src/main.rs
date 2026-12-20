@@ -38,6 +38,8 @@ mod reminder;
 #[cfg(target_os = "android")]
 mod scan;
 mod secrets;
+#[cfg(feature = "screenshots")]
+mod shots;
 mod state;
 mod storage;
 #[cfg(target_os = "android")]
@@ -230,8 +232,19 @@ fn run() {
         });
     }
 
-    #[cfg(not(target_os = "android"))]
+    #[cfg(all(not(target_os = "android"), not(feature = "screenshots")))]
     window_state::restore(&ui);
+
+    #[cfg(feature = "screenshots")]
+    let _shots = shots::start(
+        &ui,
+        vec![
+            refresh_stock.clone(),
+            refresh_courses.clone(),
+            refresh_meals.clone(),
+            refresh_sync.clone(),
+        ],
+    );
 
     if let Err(e) = ui.run() {
         eprintln!("UI event loop error: {e}");
