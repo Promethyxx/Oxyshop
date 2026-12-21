@@ -19,6 +19,17 @@ OS: Your operating system (e.g., Windows 11, macOS Sonoma, Ubuntu 24.04).
 
 Logs: Please attach or paste your application logs.
 
+🧪 Tests and Code Quality
+New functionality must come with automated tests in the same pull request.
+
+Before submitting, run:
+
+```
+cargo fmt --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo test --locked
+```
+
 🛠 Pull Requests & Self-Testing
 If you are submitting code or a fix, you are responsible for testing it before opening a PR.
 
