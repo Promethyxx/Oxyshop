@@ -12,6 +12,7 @@ dependencies = [
  "base64 0.23.1",
  "dirs",
  "getrandom 0.4.4",
+ "i-slint-backend-testing",
  "image",
  "jiff",
  "jni 0.22.5",

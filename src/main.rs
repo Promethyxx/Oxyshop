@@ -42,6 +42,10 @@ mod secrets;
 mod shots;
 mod state;
 mod storage;
+#[cfg(test)]
+mod test_dav;
+#[cfg(all(test, not(target_os = "android")))]
+mod ui_tests;
 #[cfg(target_os = "android")]
 mod widget;
 #[cfg(not(target_os = "android"))]

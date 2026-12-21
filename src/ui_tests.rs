@@ -1,0 +1,409 @@
+use std::sync::{Arc, Mutex};
+
+use i_slint_backend_testing::init_no_event_loop;
+
+use crate::data::AppState;
+use crate::state::{App, lock_app};
+use crate::storage::{DavConfig, load_local, save_local, sync_load, sync_profiles, sync_save};
+use crate::test_dav::Server;
+use crate::{AppWindow, wire};
+
+type Outcome = Result<(), Box<dyn std::error::Error>>;
+
+struct Screen {
+    ui: AppWindow,
+    app: Arc<Mutex<App>>,
+}
+
+fn folder() -> std::path::PathBuf {
+    let dir = crate::storage::app_dir();
+    let _ = std::fs::remove_dir_all(&dir);
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
+fn screen() -> Result<Screen, slint::PlatformError> {
+    let dir = folder();
+    init_no_event_loop();
+    let config = DavConfig {
+        data_dir: dir.to_string_lossy().into_owned(),
+        ..DavConfig::default()
+    };
+    let app = Arc::new(Mutex::new(App {
+        state: AppState::with_defaults(),
+        config,
+        dav_ok: false,
+        ctx_target: -1,
+        meal_target: -1,
+        category_edit: String::new(),
+        expiry_edit_key: String::new(),
+        expiry_edit_lot: -1,
+        session_states: std::collections::HashMap::new(),
+    }));
+    let ui = AppWindow::new()?;
+    let _refreshes = wire(&ui, &app);
+    Ok(Screen { ui, app })
+}
+
+impl Screen {
+    fn add_item(&self, name: &str, qty: &str, target: &str) {
+        self.ui.invoke_stock_add("".into());
+        self.ui.set_item_modal_name(name.into());
+        self.ui.set_item_modal_qty_str(qty.into());
+        self.ui.set_item_modal_obj_str(target.into());
+        self.ui.invoke_item_modal_confirm();
+    }
+
+    /// Name, quantity and target of every product.
+    fn stock(&self) -> Vec<(String, i32, i32)> {
+        let st = lock_app(&self.app);
+        st.state
+            .stock
+            .iter()
+            .map(|i| (i.name.clone(), i.qty, i.obj))
+            .collect()
+    }
+
+    fn item(&self, name: &str, qty: i32, target: i32) -> Vec<(String, i32, i32)> {
+        vec![(name.to_string(), qty, target)]
+    }
+}
+
+#[test]
+fn a_product_is_added_counted_edited_and_deleted() -> Outcome {
+    let s = screen()?;
+    s.add_item("  ", "1", "1");
+    assert!(s.stock().is_empty());
+    s.add_item("Milk", "2", "6");
+    assert_eq!(s.stock(), s.item("Milk", 2, 6));
+
+    s.ui.invoke_stock_inc(0);
+    s.ui.invoke_stock_dec(0);
+    s.ui.invoke_stock_dec(0);
+    assert_eq!(s.stock(), s.item("Milk", 1, 6));
+
+    s.ui.invoke_stock_qty_clicked(0);
+    s.ui.set_qty_modal_value_str("4".into());
+    s.ui.invoke_qty_modal_confirm();
+    s.ui.invoke_stock_obj_clicked(0);
+    s.ui.set_obj_modal_value_str("8".into());
+    s.ui.invoke_obj_modal_confirm();
+    assert_eq!(s.stock(), s.item("Milk", 4, 8));
+
+    s.ui.invoke_stock_ctx_edit(0);
+    s.ui.invoke_ctx_obj();
+    s.ui.invoke_ctx_edit();
+    s.ui.set_item_modal_name("Oat milk".into());
+    s.ui.invoke_item_modal_confirm();
+    assert_eq!(s.stock(), s.item("Oat milk", 4, 8));
+
+    s.ui.invoke_item_modal_cancel();
+    s.ui.invoke_obj_modal_cancel();
+    s.ui.invoke_qty_modal_cancel();
+    s.ui.invoke_ctx_close();
+    s.ui.invoke_stock_search_changed("oat".into());
+    s.ui.invoke_ctx_delete();
+    assert!(s.stock().is_empty());
+    Ok(())
+}
+
+#[test]
+fn ticking_the_shopping_list_fills_the_stock() -> Outcome {
+    let s = screen()?;
+    s.add_item("Rice", "1", "5");
+    s.ui.invoke_course_search_changed("ri".into());
+    s.ui.invoke_course_toggle(0, true);
+    assert_eq!(s.stock(), s.item("Rice", 5, 5));
+    s.ui.invoke_course_toggle(9, true);
+    s.ui.invoke_courses_reset();
+    assert!(lock_app(&s.app).state.checked.is_empty());
+    s.ui.invoke_data_reset();
+    assert!(s.stock().is_empty());
+    Ok(())
+}
+
+#[test]
+fn meals_are_added_edited_and_removed() -> Outcome {
+    let s = screen()?;
+    s.ui.invoke_meal_add();
+    s.ui.invoke_meal_modal_confirm();
+    s.ui.set_meal_modal_label("Lunch".into());
+    s.ui.set_meal_modal_content("Soup".into());
+    s.ui.invoke_meal_modal_confirm();
+    s.ui.invoke_meal_edit_open(0);
+    s.ui.set_meal_modal_label("Dinner".into());
+    s.ui.invoke_meal_modal_confirm();
+    {
+        let st = lock_app(&s.app);
+        assert_eq!(st.state.meals.len(), 1);
+        assert_eq!(
+            st.state.meals.first().map(|m| m.label.as_str()),
+            Some("Dinner")
+        );
+    }
+    s.ui.invoke_meal_modal_cancel();
+    s.ui.invoke_meal_delete(0);
+    assert!(lock_app(&s.app).state.meals.is_empty());
+    Ok(())
+}
+
+#[test]
+fn expiry_dates_are_added_changed_and_taken_out() -> Outcome {
+    let s = screen()?;
+    s.add_item("Yogurt", "4", "6");
+    let lots = || {
+        let st = lock_app(&s.app);
+        st.state
+            .expiry
+            .iter()
+            .flat_map(|e| e.lots.iter().map(|l| (l.qty, l.date.clone())))
+            .collect::<Vec<_>>()
+    };
+    s.ui.invoke_stock_open(0);
+    s.ui.set_lot_modal_qty_str("0".into());
+    s.ui.set_lot_modal_date_str("31.12.2030".into());
+    s.ui.invoke_lot_modal_confirm();
+    s.ui.set_lot_modal_qty_str("2".into());
+    s.ui.set_lot_modal_date_str("nonsense".into());
+    s.ui.invoke_lot_modal_confirm();
+    assert!(lots().is_empty());
+    s.ui.set_lot_modal_date_str("31.12.2030".into());
+    s.ui.invoke_lot_modal_confirm();
+    assert!(lots().contains(&(2, Some("2030-12-31".into()))));
+
+    s.ui.invoke_stock_open(0);
+    s.ui.invoke_dates_edit(0);
+    s.ui.set_lot_modal_qty_str("3".into());
+    s.ui.invoke_lot_modal_confirm();
+    assert!(lots().contains(&(3, Some("2030-12-31".into()))));
+
+    s.ui.invoke_dates_edit(0);
+    s.ui.invoke_lot_modal_retire();
+    assert_eq!(s.stock(), s.item("Yogurt", 1, 6));
+
+    s.ui.invoke_stock_open(0);
+    s.ui.invoke_dates_add();
+    s.ui.invoke_lot_modal_quick(0);
+    s.ui.invoke_lot_modal_confirm();
+    s.ui.invoke_dates_edit(0);
+    s.ui.invoke_lot_modal_delete_lot();
+    s.ui.invoke_lot_modal_cancel();
+    s.ui.invoke_dates_close();
+    Ok(())
+}
+
+#[test]
+fn expired_products_leave_the_stock_when_asked_to() -> Outcome {
+    let s = screen()?;
+    s.add_item("Cream", "1", "2");
+    s.ui.invoke_stock_open(0);
+    s.ui.set_lot_modal_qty_str("1".into());
+    s.ui.set_lot_modal_date_str("01.01.2020".into());
+    s.ui.invoke_lot_modal_confirm();
+    s.ui.invoke_cfg_set_auto_remove(true);
+    assert_eq!(s.stock(), s.item("Cream", 0, 2));
+    s.ui.set_cfg_tolerance_str("3".into());
+    s.ui.invoke_cfg_save_tolerance();
+    assert_eq!(lock_app(&s.app).state.default_tolerance.value, 3);
+    Ok(())
+}
+
+#[test]
+fn categories_are_created_renamed_and_deleted() -> Outcome {
+    let s = screen()?;
+    let has = |name: &str| {
+        let st = lock_app(&s.app);
+        st.state.categories.iter().any(|c| c.name == name)
+    };
+    s.ui.invoke_cat_add();
+    s.ui.invoke_cat_confirm();
+    s.ui.set_cat_modal_name("Garden".into());
+    s.ui.invoke_cat_confirm();
+    assert!(has("Garden"));
+    s.ui.invoke_cat_add();
+    s.ui.set_cat_modal_name("Garden".into());
+    s.ui.invoke_cat_confirm();
+    s.ui.invoke_cat_edit("Garden".into());
+    s.ui.set_cat_modal_name("Shed".into());
+    s.ui.invoke_cat_confirm();
+    assert!(has("Shed") && !has("Garden"));
+    s.ui.invoke_cat_edit("Shed".into());
+    s.ui.invoke_cat_delete("".into());
+    s.ui.invoke_cat_cancel();
+    assert!(!has("Shed"));
+    Ok(())
+}
+
+#[test]
+fn a_wish_is_detailed_then_moved_to_the_stock() -> Outcome {
+    let s = screen()?;
+    let wishes = || lock_app(&s.app).state.wishlist.clone();
+    s.ui.invoke_wish_add();
+    s.ui.set_wish_input("Kettle".into());
+    s.ui.invoke_wish_add();
+    s.ui.set_wish_input("Kettle".into());
+    s.ui.invoke_wish_add();
+    assert_eq!(wishes(), ["Kettle"]);
+
+    s.ui.invoke_wish_open("Kettle".into());
+    s.ui.set_wish_modal_price("abc".into());
+    s.ui.invoke_wish_save();
+    s.ui.set_wish_modal_price("39.90".into());
+    s.ui.set_wish_modal_shop("Shop".into());
+    s.ui.invoke_wish_save();
+    let details = lock_app(&s.app).state.wish_details("Kettle");
+    assert_eq!(details.price_cents, Some(3990));
+    s.ui.invoke_wish_view_changed();
+
+    s.ui.invoke_wish_open("Kettle".into());
+    s.ui.invoke_wish_to_stock("Stock".into());
+    assert!(wishes().is_empty());
+    assert_eq!(s.stock().len(), 1);
+
+    s.ui.set_wish_input("Lamp".into());
+    s.ui.invoke_wish_add();
+    s.ui.invoke_wish_open("Lamp".into());
+    s.ui.invoke_wish_cancel();
+    s.ui.invoke_wish_remove();
+    assert!(wishes().is_empty());
+    Ok(())
+}
+
+#[test]
+fn each_profile_keeps_its_own_stock() -> Outcome {
+    let s = screen()?;
+    s.add_item("Milk", "1", "2");
+    let main = lock_app(&s.app).config.active_profile.clone();
+    s.ui.invoke_profile_add(" ".into());
+    s.ui.invoke_profile_add("Cabin".into());
+    assert!(s.stock().is_empty());
+    let cabin = lock_app(&s.app).config.active_profile.clone();
+    s.ui.invoke_profile_add("Cabin".into());
+    s.add_item("Wood", "3", "3");
+
+    s.ui.invoke_profile_use(main.as_str().into());
+    assert_eq!(s.stock(), s.item("Milk", 1, 2));
+    s.ui.invoke_profile_rename(cabin.as_str().into(), "Chalet".into());
+    s.ui.invoke_profile_rename(cabin.as_str().into(), "".into());
+    s.ui.invoke_profiles_relabel();
+    {
+        let st = lock_app(&s.app);
+        assert!(st.config.live_profiles().any(|p| p.name == "Chalet"));
+    }
+    s.ui.invoke_profile_delete(main.as_str().into());
+    s.ui.invoke_profile_delete(cabin.as_str().into());
+    assert_eq!(lock_app(&s.app).config.live_profiles().count(), 1);
+    Ok(())
+}
+
+#[test]
+fn settings_are_kept() -> Outcome {
+    let s = screen()?;
+    s.ui.invoke_set_language(1);
+    s.ui.invoke_cfg_set_backup_local(true);
+    s.ui.invoke_cfg_set_backup_webdav(false);
+    for tab in 0..5 {
+        s.ui.invoke_cfg_set_tab(tab, false);
+    }
+    s.ui.invoke_cfg_set_notify(false);
+    s.ui.invoke_cfg_step_notify(0, 100);
+    s.ui.invoke_cfg_step_notify(1, -10);
+    s.ui.invoke_cfg_test_notify();
+    s.ui.invoke_extra_add();
+    s.ui.invoke_extra_edit(0, 0, "https://example.com".into());
+    s.ui.invoke_extra_edit(0, 1, "u".into());
+    s.ui.invoke_extra_edit(0, 2, "p".into());
+    s.ui.invoke_extra_edit(7, 0, "x".into());
+    s.ui.invoke_extra_save();
+    s.ui.invoke_extra_test(9);
+    {
+        let st = lock_app(&s.app);
+        assert_eq!((st.config.notify_days, st.config.notify_hour), (60, 23));
+        assert!(!st.config.backup_webdav && !st.config.tab_stock);
+        assert_eq!(st.config.extra.len(), 1);
+    }
+    s.ui.invoke_extra_remove(0);
+    s.ui.set_cfg_url("http://example.com".into());
+    s.ui.set_cfg_user("u".into());
+    s.ui.set_cfg_pass("p".into());
+    s.ui.invoke_cfg_save();
+    s.ui.invoke_cfg_clear();
+    let st = lock_app(&s.app);
+    assert!(st.config.url.is_empty() && st.config.extra.is_empty());
+    Ok(())
+}
+
+fn server_config(server: &Server) -> DavConfig {
+    DavConfig {
+        url: server.url.clone(),
+        user: "u".into(),
+        pass: "p".into(),
+        data_dir: folder().to_string_lossy().into_owned(),
+        ..DavConfig::default()
+    }
+}
+
+#[test]
+fn what_is_saved_on_the_server_is_loaded_back() -> Outcome {
+    let server = Server::start()?;
+    let cfg = server_config(&server);
+    assert!(sync_load(&cfg).is_err());
+    let mut state = AppState::with_defaults();
+    state.wish_add("Kettle");
+    sync_save(&cfg, &state)?;
+    assert_eq!(sync_load(&cfg)?.wishlist, ["Kettle"]);
+    crate::storage::dav_test(&cfg.primary())?;
+
+    server.store().refuse = Some(500);
+    assert!(sync_save(&cfg, &state).is_err());
+    assert!(sync_load(&cfg).is_err());
+    assert!(crate::storage::dav_test(&cfg.primary()).is_err());
+    Ok(())
+}
+
+#[test]
+fn the_profile_list_is_shared_through_the_server() -> Outcome {
+    let server = Server::start()?;
+    let mut cfg = server_config(&server);
+    cfg.normalize_profiles();
+    let mut state = AppState::with_defaults();
+    state.wish_add("Kettle");
+    save_local(&cfg, &state)?;
+    cfg.profiles.push(crate::profiles::Profile {
+        slug: "cabin".into(),
+        name: "Cabin".into(),
+        updated: 10,
+        deleted: false,
+    });
+    save_local(&cfg.for_profile("cabin"), &state)?;
+    let merged = sync_profiles(&cfg, false)?;
+    assert!(merged.iter().any(|p| p.slug == "cabin"));
+
+    let other = server_config(&server);
+    let found = sync_profiles(&other, true)?;
+    assert!(found.iter().any(|p| p.name == "Cabin"));
+    assert!(load_local(&other).is_none());
+    assert_eq!(sync_load(&other.for_profile("cabin"))?.wishlist, ["Kettle"]);
+
+    server.store().refuse = Some(500);
+    assert!(sync_profiles(&cfg, false).is_err());
+    Ok(())
+}
+
+#[test]
+fn a_saved_server_receives_the_stock() -> Outcome {
+    let server = Server::start()?;
+    let s = screen()?;
+    s.ui.set_cfg_url(server.url.as_str().into());
+    s.ui.set_cfg_user("u".into());
+    s.ui.set_cfg_pass("p".into());
+    s.ui.invoke_cfg_save();
+    s.add_item("Milk", "1", "2");
+    for _ in 0..100 {
+        if server.store().files.keys().any(|p| p.ends_with(".json")) {
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    Err("nothing reached the server".into())
+}

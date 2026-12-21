@@ -78,6 +78,9 @@ slint-build = "1.19"
 [target.'cfg(target_os = "windows")'.build-dependencies]
 winresource = "0.1"
 
+[dev-dependencies]
+i-slint-backend-testing = "=1.19.1"
+
 [package.metadata.android]
 package       = "io.github.promethyxx.oxyshop"
 build_targets = ["aarch64-linux-android"]
