@@ -1,3 +1,37 @@
+## [3.1.3] - 2026-12-21
+
+### 🐛 Bug Fixes
+
+- *(expiry)* Prevent overflow on huge quantities
+- *(sync)* Refuse plain HTTP outside the local machine
+
+### 📚 Documentation
+
+- Update README badges, languages and image paths
+- Require tests for new functionality
+- Add usage documentation and OpenSSF badge
+
+### 🚜 Refactor
+
+- Connect the interface callbacks in one function
+
+### 🎨 Styling
+
+- *(cargo)* Sort dependencies alphabetically
+
+### 🧪 Testing
+
+- Add on-demand fuzz targets for data and input parsing
+- Keep tests away from user data and the system keystore
+- Cover interface actions and synchronisation
+- Cover profiles, settings, reminders and multi-device sync
+
+### ⚙️ Miscellaneous Tasks
+
+- Add manual OpenSSF Scorecard workflow and badge
+- Pin actions by SHA and limit write permissions
+- Update deps
+- Add test coverage and badge
 ## [3.1.2] - 2026-12-20
 
 ### 🚀 Features
@@ -15,6 +49,10 @@
 - Update ROADMAP
 - Update ROADMAP
 - *(readme)* Rename screenshots
+
+### 🎨 Styling
+
+- Apply cargo fmt
 ## [3.1.0] - 2026-12-19
 
 ### 🚀 Features
