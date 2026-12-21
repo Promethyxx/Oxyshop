@@ -80,7 +80,7 @@ pub fn setup(
                     eprintln!("Écriture config échouée : {e}");
                 }
             }
-            toast(&format!("✅ {}", t!("config_saved")));
+            toast(&saved_message(&lock_app(&app).config));
             rsync();
         }
     });
@@ -237,7 +237,7 @@ pub fn setup(
                     eprintln!("Écriture config échouée : {e}");
                 }
             }
-            toast(&format!("✅ {}", t!("config_saved")));
+            toast(&saved_message(&lock_app(&app).config));
             rsync();
         }
     });
@@ -525,4 +525,12 @@ pub fn setup(
             slint::CloseRequestResponse::HideWindow
         }
     });
+}
+
+fn saved_message(config: &DavConfig) -> String {
+    if config.has_plain_http() {
+        format!("⚠️ {}", t!("plain_http"))
+    } else {
+        format!("✅ {}", t!("config_saved"))
+    }
 }

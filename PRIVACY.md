@@ -1,6 +1,6 @@
 # Privacy Policy – Oxyshop
 
-Last updated: 2026-12-17
+Last updated: 2026-12-21
 
 The developer of Oxyshop (Promethyxx) does not collect, receive, sell or share any personal data. Oxyshop has no account, no analytics, no telemetry, no advertising and no server operated by the developer.
 
@@ -16,7 +16,7 @@ Passwords and access tokens for the sync services below are stored in the system
 
 Oxyshop only connects to the network if you set up a sync service. Your data and backups are then sent to the service **you** choose, with the account **you** signed in to. The developer has no access to it, and its own privacy policy applies.
 
-- **WebDAV and Nextcloud**: data is sent to the server whose address you entered. Use an `https://` address so the connection is encrypted.
+- **WebDAV and Nextcloud**: data is sent to the server whose address you entered. A plain `http://` address is refused, except for a server on the same machine.
 - **Dropbox**: Oxyshop reads and writes only its own folder (`Apps/Oxyshop`) in your Dropbox.
 - **OneDrive**: Oxyshop uses the `Files.ReadWrite.AppFolder` permission. It can only read and write its own folder (`Apps`) in your OneDrive, and it cannot see any other file.
 - **Google Drive**: Oxyshop uses the `drive.appdata` permission. It can only read and write its own hidden application data folder, and it cannot see any other file in your Drive.

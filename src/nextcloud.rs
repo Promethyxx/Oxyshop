@@ -51,6 +51,7 @@ fn web_url(raw: &str) -> Option<Url> {
     Url::parse(raw)
         .ok()
         .filter(|u| matches!(u.scheme(), "http" | "https") && u.host_str().is_some())
+        .filter(|u| !crate::storage::plain_http(u))
 }
 
 /// WebDAV address of `folder` in the user's files.
@@ -202,6 +203,7 @@ mod tests {
             "https://x.org/nc"
         );
         assert_eq!(normalize_server("ftp://x.org"), None);
+        assert_eq!(normalize_server("http://x.org"), None);
         assert_eq!(normalize_server("  "), None);
     }
 

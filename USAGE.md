@@ -53,7 +53,7 @@ The main profile is stored in `oxyshop.json`, the others in `oxyshop_p_<id>.json
 Synchronization is optional. Oxyshop supports Nextcloud, Dropbox, Google Drive, OneDrive and WebDAV, including additional WebDAV servers.
 
 - Nextcloud, Dropbox, Google Drive and OneDrive: sign in through your web browser.
-- WebDAV: enter the folder address, user name and password. Use an `https://` address: with `http://`, the password is not encrypted.
+- WebDAV: enter the folder address, user name and password. Plain `http://` is refused, except for a server on the same machine, because the password would not be encrypted.
 
 Passwords and tokens are kept in the system keystore. If none is available, Oxyshop shows a warning and keeps them unencrypted in its configuration file.
 

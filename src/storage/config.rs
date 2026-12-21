@@ -173,6 +173,12 @@ impl DavConfig {
             .collect()
     }
 
+    pub fn has_plain_http(&self) -> bool {
+        std::iter::once(self.primary())
+            .chain(self.extra.iter().cloned())
+            .any(|a| Url::parse(a.url.trim()).is_ok_and(|url| plain_http(&url)))
+    }
+
     pub fn has_dropbox(&self) -> bool {
         !self.dropbox_token.is_empty()
     }
@@ -368,9 +374,21 @@ pub fn validate_dav_url(raw: &str) -> Result<Url, String> {
     }
     let url = Url::parse(trimmed).map_err(|e| format!("URL invalide : {}", e))?;
     match url.scheme() {
+        "http" | "https" if plain_http(&url) => Err(t!("plain_http").into_owned()),
         "http" | "https" => Ok(url),
         other => Err(t!("bad_scheme", scheme = other).into_owned()),
     }
+}
+
+/// Plain HTTP would send the password unencrypted. Only the local machine is allowed.
+pub fn plain_http(url: &Url) -> bool {
+    url.scheme() == "http"
+        && !match url.host() {
+            Some(url::Host::Domain(domain)) => domain == "localhost",
+            Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+            Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+            None => false,
+        }
 }
 
 #[cfg(test)]
@@ -384,6 +402,21 @@ mod tests {
         cfg.normalize_profiles();
         assert_eq!(cfg.live_profiles().count(), 1);
         assert_eq!(cfg.active_profile, profiles::MAIN);
+    }
+
+    #[test]
+    fn plain_http_is_only_accepted_on_the_local_machine() {
+        for url in ["http://cloud.example.com/dav", "HTTP://192.168.1.20/dav"] {
+            assert!(validate_dav_url(url).is_err(), "{url}");
+        }
+        for url in [
+            "https://cloud.example.com/dav",
+            "http://localhost:8080/dav",
+            "http://127.0.0.1/dav",
+            "http://[::1]/dav",
+        ] {
+            assert!(validate_dav_url(url).is_ok(), "{url}");
+        }
     }
 
     #[test]

@@ -163,7 +163,17 @@ pub fn setup(
                 return;
             }
             let Some(server) = nextcloud::normalize_server(&ui.get_nc_server()) else {
-                (refresh.toast)(&format!("⚠️ {}", t!("invalid_server")));
+                let message = if ui
+                    .get_nc_server()
+                    .trim()
+                    .to_ascii_lowercase()
+                    .starts_with("http://")
+                {
+                    t!("plain_http")
+                } else {
+                    t!("invalid_server")
+                };
+                (refresh.toast)(&format!("⚠️ {message}"));
                 return;
             };
             let folder = ui.get_nc_folder().trim().trim_matches('/').to_string();

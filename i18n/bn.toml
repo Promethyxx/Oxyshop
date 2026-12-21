@@ -52,6 +52,7 @@ camera_not_ready = "ক্যামেরা এখনো প্রস্তু�
 scan_capturing = "ছবি তোলা হচ্ছে…"
 url_empty = "WebDAV URL খালি"
 bad_scheme = "অবৈধ URL: '%{scheme}' স্কিম অনুমোদিত নয় (http/https প্রয়োজন)"
+plain_http = "এনক্রিপ্ট না করা HTTP গ্রহণ করা হয় না: পাসওয়ার্ড খোলা থাকবে, https:// ঠিকানা ব্যবহার করুন"
 no_source = "কোনো বৈধ WebDAV উৎস কনফিগার করা নেই"
 keystore_missing = "সিস্টেম কিস্টোর নেই: পাসওয়ার্ড এনক্রিপশন ছাড়াই সংরক্ষিত হচ্ছে"
 widget_expiry_title = "মেয়াদ"

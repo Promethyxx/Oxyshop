@@ -9,7 +9,8 @@ pub use paths::app_dir;
 pub use paths::{android_data_dir, set_android_data_dir};
 
 pub use config::{
-    DavAccount, DavConfig, MAX_EXTRA, clear_config, load_config, save_config, store_token,
+    DavAccount, DavConfig, MAX_EXTRA, clear_config, load_config, plain_http, save_config,
+    store_token,
 };
 #[cfg(target_os = "android")]
 pub use local::export_json;
