@@ -110,38 +110,47 @@ impl Vault {
     }
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(all(not(test), target_os = "windows"))]
 fn system_store() -> keyring_core::Result<Arc<CredentialStore>> {
     let store: Arc<CredentialStore> = windows_native_keyring_store::Store::new()?;
     Ok(store)
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(all(not(test), target_os = "linux"))]
 fn system_store() -> keyring_core::Result<Arc<CredentialStore>> {
     let store: Arc<CredentialStore> = zbus_secret_service_keyring_store::Store::new()?;
     Ok(store)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(all(not(test), target_os = "macos"))]
 fn system_store() -> keyring_core::Result<Arc<CredentialStore>> {
     let store: Arc<CredentialStore> = apple_native_keyring_store::keychain::Store::new()?;
     Ok(store)
 }
 
-#[cfg(target_os = "android")]
+#[cfg(all(not(test), target_os = "android"))]
 fn system_store() -> keyring_core::Result<Arc<CredentialStore>> {
     let store: Arc<CredentialStore> = android_native_keyring_store::Store::new()?;
     Ok(store)
 }
 
-#[cfg(not(any(
-    target_os = "windows",
-    target_os = "linux",
-    target_os = "macos",
-    target_os = "android"
-)))]
+#[cfg(all(
+    not(test),
+    not(any(
+        target_os = "windows",
+        target_os = "linux",
+        target_os = "macos",
+        target_os = "android"
+    ))
+))]
 fn system_store() -> keyring_core::Result<Arc<CredentialStore>> {
     Err(Error::NoDefaultStore)
+}
+
+#[cfg(test)]
+fn system_store() -> keyring_core::Result<Arc<CredentialStore>> {
+    let store: Arc<CredentialStore> = keyring_core::mock::Store::new()?;
+    Ok(store)
 }
 
 #[cfg(test)]

@@ -33,6 +33,15 @@ pub(super) fn local_dir() -> PathBuf {
 /// documents folder) the user's data directory.
 #[cfg(not(target_os = "android"))]
 pub fn app_dir() -> PathBuf {
+    // Each test thread gets its own folder, never the one holding real data
+    if cfg!(test) {
+        let name = format!(
+            "oxyshop_test_{}_{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        );
+        return std::env::temp_dir().join(name);
+    }
     static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
     DIR.get_or_init(|| {
         if cfg!(feature = "screenshots") {
@@ -84,7 +93,7 @@ pub(super) fn old_config_path() -> Option<PathBuf> {
     #[cfg(not(any(target_os = "android", target_os = "macos")))]
     {
         old_dir()
-            .filter(|dir| *dir != app_dir())
+            .filter(|dir| !cfg!(test) && *dir != app_dir())
             .map(|dir| dir.join("config.json"))
     }
 }
