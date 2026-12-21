@@ -27,23 +27,23 @@ path = "src/lib.rs"
 [dependencies]
 base64 = "0.23"
 dirs = "7"
+getrandom = "0.4.4"
 jiff = "1"
 keyring-core = "1"
-toml = "1"
+png = { version = "0.18", optional = true }
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "blocking", "json"] }
 serde      = { version = "1.0.2", features = ["derive"] }
 serde_json = "1.0.1"
-sys-locale = "0.3"
-url = "2.5"
-getrandom = "0.4.4"
 sha2 = "0.11.3"
-png = { version = "0.18", optional = true }
+sys-locale = "0.3"
+toml = "1"
+url = "2.5"
 
 # --- Desktop ---
 [target.'cfg(not(target_os = "android"))'.dependencies]
 rfd   = "0.18"
-webbrowser = "1"
 slint = { version = "1.19", features = ["backend-winit", "renderer-femtovg"] }
+webbrowser = "1"
 
 # --- Linux ---
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -55,22 +55,22 @@ apple-native-keyring-store = { version = "1.0", features = ["keychain"] }
 
 # --- Windows ---
 [target.'cfg(target_os = "windows")'.dependencies]
-windows-native-keyring-store = "1"
 windows          = { version = "0.101", features = ["ApplicationModel", "Data_Xml_Dom", "Foundation", "UI_Notifications", "Win32_UI_Shell"] }
+windows-native-keyring-store = "1"
 windows-registry = "0.101"
 
 # --- Android ---
 [target.'cfg(target_os = "android")'.dependencies]
-android-native-keyring-store = "2"
-slint            = { version = "1.19", features = ["backend-android-activity-06", "renderer-skia"] }
 android-activity = { version = "0.6.1", features = ["native-activity"] }
+android-native-keyring-store = "2"
 image            = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 jni              = "0.22"
 ndk-sys          = "0.6"
 ocrs             = { version = "0.14", features = ["onnx", "rten"] }
 rten             = "0.28"
-webpki-roots     = "1.0.12"
 rustls           = { version = "0.23", features = ["aws_lc_rs"] }
+slint            = { version = "1.19", features = ["backend-android-activity-06", "renderer-skia"] }
+webpki-roots     = "1.0.12"
 
 [build-dependencies]
 slint-build = "1.19"
