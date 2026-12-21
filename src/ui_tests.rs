@@ -1,8 +1,10 @@
 use std::sync::{Arc, Mutex};
 
-use i_slint_backend_testing::init_no_event_loop;
+use i_slint_backend_testing::{init_integration_test_with_system_time, init_no_event_loop};
+use slint::ComponentHandle;
 
 use crate::data::AppState;
+use crate::profiles::MAIN;
 use crate::state::{App, lock_app};
 use crate::storage::{DavConfig, load_local, save_local, sync_load, sync_profiles, sync_save};
 use crate::test_dav::Server;
@@ -25,6 +27,10 @@ fn folder() -> std::path::PathBuf {
 fn screen() -> Result<Screen, slint::PlatformError> {
     let dir = folder();
     init_no_event_loop();
+    window(dir)
+}
+
+fn window(dir: std::path::PathBuf) -> Result<Screen, slint::PlatformError> {
     let config = DavConfig {
         data_dir: dir.to_string_lossy().into_owned(),
         ..DavConfig::default()
@@ -406,4 +412,245 @@ fn a_saved_server_receives_the_stock() -> Outcome {
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
     Err("nothing reached the server".into())
+}
+
+/// Runs the event loop until the condition holds.
+fn wait_for(what: &str, done: impl Fn() -> bool + 'static) -> Outcome {
+    let done = std::rc::Rc::new(done);
+    let check = done.clone();
+    let start = std::time::Instant::now();
+    let timer = slint::Timer::default();
+    timer.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_millis(10),
+        move || {
+            if check() || start.elapsed().as_secs() > 20 {
+                let _ = slint::quit_event_loop();
+            }
+        },
+    );
+    slint::run_event_loop()?;
+    if done() {
+        Ok(())
+    } else {
+        Err(format!("still waiting for {what}").into())
+    }
+}
+
+fn toast_starts(ui: &AppWindow, start: &'static str) -> Outcome {
+    let weak = ui.as_weak();
+    wait_for(start, move || {
+        weak.upgrade()
+            .is_some_and(|ui| ui.get_toast_show() && ui.get_toast_msg().starts_with(start))
+    })?;
+    ui.set_toast_show(false);
+    Ok(())
+}
+
+impl Screen {
+    fn connect(&self, server: &Server) {
+        self.ui.set_cfg_url(server.url.as_str().into());
+        self.ui.set_cfg_user("u".into());
+        self.ui.set_cfg_pass("p".into());
+        self.ui.invoke_cfg_save();
+    }
+
+    fn resync(&self) {
+        crate::callbacks_profiles::resync(&self.ui, &self.app, &[]);
+    }
+
+    fn slug_of(&self, name: &str) -> Option<String> {
+        let st = lock_app(&self.app);
+        st.config
+            .live_profiles()
+            .find(|p| p.name == name)
+            .map(|p| p.slug.clone())
+    }
+}
+
+fn remote_holds(server: &Server, text: &str) -> bool {
+    server
+        .store()
+        .files
+        .values()
+        .any(|(body, _)| body.contains(text))
+}
+
+fn until(what: &str, done: impl Fn() -> bool) -> Outcome {
+    for _ in 0..400 {
+        if done() {
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    Err(format!("still waiting for {what}").into())
+}
+
+/// Only one test per process can own an event loop, so everything that answers
+/// from a background thread is checked here.
+#[test]
+fn two_devices_share_their_profiles_through_a_server() -> Outcome {
+    let server = Server::start()?;
+    let base = folder();
+    init_integration_test_with_system_time();
+    let first = window(base.join("first"))?;
+    let second = window(base.join("second"))?;
+
+    first.ui.set_cfg_url(server.url.as_str().into());
+    first.ui.set_cfg_user("u".into());
+    first.ui.set_cfg_pass("p".into());
+    first.ui.invoke_cfg_test();
+    toast_starts(&first.ui, "✅")?;
+    server.store().refuse = Some(500);
+    first.ui.invoke_cfg_test();
+    toast_starts(&first.ui, "⚠️")?;
+    first.ui.invoke_extra_add();
+    first.ui.invoke_extra_edit(0, 0, server.url.as_str().into());
+    first.ui.invoke_extra_edit(0, 1, "u".into());
+    first.ui.invoke_extra_edit(0, 2, "p".into());
+    first.ui.invoke_extra_test(0);
+    toast_starts(&first.ui, "⚠️")?;
+    server.store().refuse = None;
+    first.ui.invoke_extra_test(0);
+    toast_starts(&first.ui, "✅")?;
+    first.ui.invoke_extra_remove(0);
+
+    first.add_item("Milk", "1", "2");
+    first.ui.invoke_profile_add("Cabin".into());
+    first.add_item("Wood", "3", "3");
+    until("the cabin on the server", || remote_holds(&server, "Wood"))?;
+    first.resync();
+    until("the profile list", || remote_holds(&server, "Cabin"))?;
+
+    second.connect(&server);
+    second.resync();
+    let app = second.app.clone();
+    wait_for("the cabin on the second device", move || {
+        lock_app(&app)
+            .config
+            .live_profiles()
+            .any(|p| p.name == "Cabin")
+    })?;
+    let cabin = second.slug_of("Cabin").ok_or("no cabin")?;
+    second.ui.invoke_profile_use(cabin.as_str().into());
+    let app = second.app.clone();
+    wait_for("the cabin stock", move || {
+        lock_app(&app).state.stock.iter().any(|i| i.name == "Wood")
+    })?;
+
+    second.ui.invoke_profile_add("Boat".into());
+    let boat = second.slug_of("Boat").ok_or("no boat")?;
+    until("the boat on the server", || remote_holds(&server, "Boat"))?;
+    first.resync();
+    let app = first.app.clone();
+    wait_for("the boat on the first device", move || {
+        lock_app(&app)
+            .config
+            .live_profiles()
+            .any(|p| p.name == "Boat")
+    })?;
+    server.store().refuse = Some(500);
+    first.ui.invoke_profile_use(boat.as_str().into());
+    toast_starts(&first.ui, "⚠️")?;
+    first.resync();
+    server.store().refuse = None;
+
+    second.ui.invoke_profile_use(cabin.as_str().into());
+    first.ui.invoke_profile_use(MAIN.into());
+    // Profile changes are dated to the second, and a tie goes to the server.
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    first.ui.invoke_profile_delete(cabin.as_str().into());
+    first.resync();
+    until("the deletion on the server", || {
+        remote_holds(&server, "\"deleted\": true") || remote_holds(&server, "\"deleted\":true")
+    })?;
+    second.resync();
+    let app = second.app.clone();
+    wait_for("the second device to leave the cabin", move || {
+        lock_app(&app).config.active_profile != cabin
+    })?;
+
+    let mut config = lock_app(&second.app).config.clone();
+    config.profiles.clear();
+    config.normalize_profiles();
+    crate::callbacks_profiles::sync_at_startup(&mut config);
+    assert!(config.live_profiles().any(|p| p.name == "Boat"));
+    Ok(())
+}
+
+#[test]
+fn closing_the_window_leaves_a_backup() -> Outcome {
+    let server = Server::start()?;
+    let s = screen()?;
+    s.connect(&server);
+    s.add_item("Milk", "1", "2");
+    s.ui.invoke_cfg_set_backup_webdav(true);
+    s.ui.invoke_cfg_set_backup_local(true);
+    s.ui.invoke_cfg_set_data_dir(folder().to_string_lossy().as_ref().into());
+    s.ui.window()
+        .dispatch_event_with_result(slint::platform::WindowEvent::CloseRequested)?;
+    until("the backup", || {
+        server.store().files.keys().any(|p| p.contains("backup/"))
+    })
+}
+
+#[test]
+fn names_already_used_and_the_active_profile_are_refused() -> Outcome {
+    let s = screen()?;
+    s.ui.invoke_profile_add("Cabin".into());
+    let cabin = s.slug_of("Cabin").ok_or("no cabin")?;
+    s.ui.invoke_profile_use(MAIN.into());
+    s.ui.invoke_profile_add("Boat".into());
+    let boat = s.slug_of("Boat").ok_or("no boat")?;
+    s.ui.invoke_profile_rename(boat.as_str().into(), "Cabin".into());
+    s.ui.invoke_profile_rename(boat.as_str().into(), "Boat".into());
+    s.ui.invoke_profile_rename("nothing".into(), "Other".into());
+    s.ui.invoke_profile_delete(boat.as_str().into());
+    s.ui.invoke_profile_delete("nothing".into());
+    s.ui.invoke_profile_use(boat.as_str().into());
+    assert_eq!(s.slug_of("Boat"), Some(boat));
+    assert_eq!(s.slug_of("Cabin"), Some(cabin));
+    s.ui.invoke_cfg_test();
+    s.ui.invoke_extra_test(0);
+    assert!(s.ui.get_toast_msg().starts_with("⚠️"));
+    Ok(())
+}
+
+#[test]
+fn the_newest_server_wins_and_damaged_files_are_reported() -> Outcome {
+    let old = Server::start()?;
+    let new = Server::start()?;
+    let mut cfg = server_config(&old);
+    let mut state = AppState::with_defaults();
+    state.wish_add("Old");
+    sync_save(&cfg, &state)?;
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    state.wish_add("New");
+    sync_save(&server_config(&new), &state)?;
+    cfg.extra.push(crate::storage::DavAccount {
+        url: new.url.clone(),
+        user: "u".into(),
+        pass: "p".into(),
+    });
+    assert_eq!(sync_load(&cfg)?.wishlist.len(), 2);
+
+    for server in [&old, &new] {
+        let paths: Vec<String> = server.store().files.keys().cloned().collect();
+        for path in paths {
+            server.store().put(&path, "damaged");
+        }
+    }
+    assert!(sync_load(&cfg).is_err());
+    let index = crate::profiles::INDEX_FILE;
+    let paths: Vec<String> = old.store().files.keys().cloned().collect();
+    let folder = paths
+        .first()
+        .and_then(|p| p.rsplit_once('/'))
+        .map(|(dir, _)| dir.to_string())
+        .ok_or("no folder")?;
+    for server in [&old, &new] {
+        server.store().put(&format!("{folder}/{index}"), "damaged");
+    }
+    assert!(sync_profiles(&cfg, false).is_err());
+    Ok(())
 }

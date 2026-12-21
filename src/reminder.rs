@@ -197,4 +197,52 @@ mod tests {
         assert!(snapshot.message(from_iso("2027-01-30").unwrap()).is_none());
         assert!(snapshot.message(from_iso("2027-01-31").unwrap()).is_some());
     }
+
+    #[test]
+    fn a_snapshot_is_saved_loaded_and_turned_into_a_message()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let dir = std::env::temp_dir().join(format!("oxyshop_reminder_{}", std::process::id()));
+        std::fs::create_dir_all(&dir)?;
+        let today = from_iso("2027-01-01").ok_or("date")?;
+        let mut snapshot = Snapshot::new(&AppState::default(), true, 7, 9, "en");
+        assert!(snapshot.message(today).is_none());
+        assert_eq!(snapshot.test_message(today).title, "Oxyshop");
+
+        for n in 0..10 {
+            snapshot.entries.push(Entry {
+                name: format!("item {n}"),
+                date: "2027-01-02".into(),
+            });
+        }
+        snapshot.save(&dir)?;
+        let loaded = Snapshot::load(&dir).ok_or("nothing loaded")?;
+        let message = loaded.test_message(today);
+        assert!(message.body.ends_with("+2"));
+        assert_eq!(message.body.lines().count(), MAX_LINES + 1);
+        snapshot.entries.truncate(1);
+        assert_eq!(
+            snapshot
+                .message(today)
+                .ok_or("no message")?
+                .body
+                .lines()
+                .count(),
+            1
+        );
+
+        clear_done(&dir);
+        assert!(!is_done(&dir, today));
+        mark_done(&dir, today);
+        assert!(is_done(&dir, today));
+        assert!(next_delay(&dir, 9) > 0);
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[test]
+    fn the_reminder_waits_for_its_hour() {
+        assert_eq!(delay_secs(0, 9, false), 9 * 3600);
+        assert_eq!(delay_secs(10 * 3600, 9, false), CATCH_UP_SECS);
+        assert_eq!(delay_secs(10 * 3600, 9, true), 23 * 3600);
+    }
 }
