@@ -205,7 +205,7 @@ impl AppState {
                 self.stock.push(StockItem {
                     name: e.name.clone(),
                     cat: e.cat.clone(),
-                    qty: e.lots.iter().map(|l| l.qty).sum(),
+                    qty: total_qty(&e.lots),
                     obj: 0,
                     tolerance: None,
                 });
@@ -215,7 +215,7 @@ impl AppState {
 
     pub fn expiry_dated(&self, cat: &str, name: &str) -> i32 {
         self.expiry_find(cat, name)
-            .map_or(0, |i| self.expiry[i].lots.iter().map(|l| l.qty).sum())
+            .map_or(0, |i| total_qty(&self.expiry[i].lots))
     }
 
     /// Units used up: take them from the lots expiring first.
@@ -231,7 +231,7 @@ impl AppState {
 
     /// A purchase was unticked: dated units cannot outnumber the stock.
     pub fn expiry_trim(&mut self, cat: &str, name: &str, stock_qty: i32) {
-        let extra = self.expiry_dated(cat, name) - stock_qty;
+        let extra = self.expiry_dated(cat, name).saturating_sub(stock_qty);
         let Some(idx) = self.expiry_find(cat, name) else {
             return;
         };
@@ -319,7 +319,7 @@ impl AppState {
                 .iter_mut()
                 .find(|s| s.cat == cat && s.name == name)
         {
-            s.qty = (s.qty - taken).max(0);
+            s.qty = s.qty.saturating_sub(taken).max(0);
         }
         Some(taken)
     }
@@ -342,7 +342,7 @@ impl AppState {
             .map(|e| self.tolerance_for(&e.cat, &e.name))
             .collect();
         for (e, tolerance) in self.expiry.iter_mut().zip(tolerances) {
-            let mut total = 0;
+            let mut total = 0i32;
             e.lots.retain(|l| {
                 let expired = l
                     .date
@@ -350,7 +350,7 @@ impl AppState {
                     .and_then(from_iso)
                     .is_some_and(|d| today > tolerance.last_day(d));
                 if expired {
-                    total += l.qty;
+                    total = total.saturating_add(l.qty);
                 }
                 !expired
             });
@@ -362,7 +362,7 @@ impl AppState {
                 .iter_mut()
                 .find(|s| s.cat == e.cat && s.name == e.name)
             {
-                s.qty = (s.qty - total).max(0);
+                s.qty = s.qty.saturating_sub(total).max(0);
             }
             removed.push((e.name.clone(), total));
         }
@@ -371,10 +371,14 @@ impl AppState {
     }
 }
 
+fn total_qty(lots: &[ExpiryLot]) -> i32 {
+    lots.iter().fold(0, |sum, l| sum.saturating_add(l.qty))
+}
+
 fn take(lots: Vec<&mut ExpiryLot>, n: i32) {
     let mut left = n.max(0);
     for l in lots {
-        let taken = left.min(l.qty);
+        let taken = left.min(l.qty).max(0);
         l.qty -= taken;
         left -= taken;
     }
@@ -454,6 +458,16 @@ mod tests {
         s.expiry_remove_expired(from_iso("2027-01-01").unwrap());
         assert_eq!(s.stock[0].qty, 0);
         assert!(s.expiry.is_empty());
+    }
+
+    #[test]
+    fn huge_quantities_do_not_overflow() {
+        let date = Some("2027-01-01");
+        let mut s = state(0, &[(i32::MAX, date), (i32::MAX, date)]);
+        assert_eq!(s.expiry_dated("c", "a"), i32::MAX);
+        s.expiry_trim("c", "a", i32::MIN);
+        s.expiry_remove_expired(Date::MAX);
+        assert_eq!(s.stock[0].qty, 0);
     }
 
     #[test]
