@@ -1,0 +1,64 @@
+name: Oxyshop Coverage
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    name: Measure
+    outputs:
+      percent: ${{ steps.coverage.outputs.percent }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      with:
+        toolchain: stable
+        components: llvm-tools-preview
+    - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git
+          target
+        key: check-cargo-${{ hashFiles('**/Cargo.lock') }}
+        restore-keys: check-cargo-
+    - name: Install system libraries
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev
+    - name: Install cargo-llvm-cov
+      run: cargo install cargo-llvm-cov --locked
+    - name: Coverage
+      id: coverage
+      run: |
+        cargo llvm-cov --locked --json --summary-only --output-path coverage.json
+        {
+          echo '### Test coverage'
+          echo '```'
+          cargo llvm-cov report --summary-only
+          echo '```'
+        } | tee -a "$GITHUB_STEP_SUMMARY"
+        echo "percent=$(jq '.data[0].totals.lines.percent | floor' coverage.json)" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: measure
+    runs-on: ubuntu-latest
+    name: Publish badge
+    permissions:
+      contents: write
+    steps:
+    - name: Push badge data
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PERCENT: ${{ needs.measure.outputs.percent }}
+      run: |
+        color=red
+        if [ "$PERCENT" -ge 50 ]; then color=yellow; fi
+        if [ "$PERCENT" -ge 80 ]; then color=brightgreen; fi
+        git init -q badges
+        cd badges
+        printf '{"schemaVersion":1,"label":"coverage","message":"%s%%","color":"%s"}\n' "$PERCENT" "$color" > coverage.json
+        git add coverage.json
+        git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "chore: update coverage badge"
+        git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:badges
