@@ -10,3 +10,11 @@ The APK is written to `target/oxyshop/apk/`. The CI builds with `--release` and 
 
 ## Linux x64, Windows x64, macOS ARM64
 * cargo build
+
+## Fuzzing
+Requires Rust nightly, on Linux.
+* cargo install cargo-fuzz --locked
+* cargo +nightly fuzz run data
+* cargo +nightly fuzz run input
+
+On GitHub, run the `Oxyshop Fuzz` workflow manually.

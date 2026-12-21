@@ -1,0 +1,26 @@
+name: Oxyshop Fuzz
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    name: Fuzz ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [data, input]
+    steps:
+    - uses: actions/checkout@v7
+    - uses: dtolnay/rust-toolchain@nightly
+    - name: Install cargo-fuzz
+      run: cargo install cargo-fuzz --locked
+    - name: Fuzz
+      run: cargo fuzz run ${{ matrix.target }} -- -max_total_time=300
+    - name: Upload crash
+      if: failure()
+      uses: actions/upload-artifact@v7
+      with:
+        name: crash-${{ matrix.target }}
+        path: fuzz/artifacts

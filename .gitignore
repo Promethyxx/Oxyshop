@@ -3,3 +3,7 @@
 /rust*
 /clippy-driver
 oxyshop.jks
+
+fuzz/artifacts/
+fuzz/corpus/
+fuzz/target/
