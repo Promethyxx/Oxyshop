@@ -166,64 +166,7 @@ fn run() {
 
     populate_initial(&ui, &app_state);
 
-    let refresh_stock = make_refresh_stock(&ui, &app_state);
-    let refresh_courses = make_refresh_courses(&ui, &app_state);
-    let refresh_meals = make_refresh_meals(&ui, &app_state);
-    let refresh_sync = make_refresh_sync(&ui, &app_state);
-    let toast = make_toast(&ui);
-
-    callbacks_data::setup(
-        &ui,
-        &app_state,
-        &refresh_stock,
-        &refresh_courses,
-        &refresh_meals,
-        &toast,
-    );
-    callbacks_expiry::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
-    callbacks_config::setup(
-        &ui,
-        &app_state,
-        &refresh_stock,
-        &refresh_courses,
-        &refresh_sync,
-        &toast,
-    );
-    callbacks_categories::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
-    callbacks_wishlist::setup(&ui, &app_state, &refresh_stock, &refresh_courses, &toast);
-    callbacks_nextcloud::setup(
-        &ui,
-        &app_state,
-        &[
-            &refresh_stock,
-            &refresh_courses,
-            &refresh_meals,
-            &refresh_sync,
-        ],
-        &toast,
-    );
-    callbacks_cloud::setup(
-        &ui,
-        &app_state,
-        &[
-            &refresh_stock,
-            &refresh_courses,
-            &refresh_meals,
-            &refresh_sync,
-        ],
-        &toast,
-    );
-    callbacks_profiles::setup(
-        &ui,
-        &app_state,
-        &[
-            &refresh_stock,
-            &refresh_courses,
-            &refresh_meals,
-            &refresh_sync,
-        ],
-        &toast,
-    );
+    let _refreshes = wire(&ui, &app_state);
     #[cfg(target_os = "android")]
     scan::setup(&ui);
     #[cfg(any(target_os = "android", target_os = "windows"))]
@@ -239,20 +182,75 @@ fn run() {
     window_state::restore(&ui);
 
     #[cfg(feature = "screenshots")]
-    let _shots = shots::start(
-        &ui,
-        vec![
-            refresh_stock.clone(),
-            refresh_courses.clone(),
-            refresh_meals.clone(),
-            refresh_sync.clone(),
-        ],
-    );
+    let _shots = shots::start(&ui, _refreshes.to_vec());
 
     if let Err(e) = ui.run() {
         eprintln!("UI event loop error: {e}");
         std::process::exit(1);
     }
+}
+
+/// Connects every callback of the window and returns the functions that redraw it.
+fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
+    let refresh_stock = make_refresh_stock(ui, app_state);
+    let refresh_courses = make_refresh_courses(ui, app_state);
+    let refresh_meals = make_refresh_meals(ui, app_state);
+    let refresh_sync = make_refresh_sync(ui, app_state);
+    let toast = make_toast(ui);
+
+    callbacks_data::setup(
+        ui,
+        app_state,
+        &refresh_stock,
+        &refresh_courses,
+        &refresh_meals,
+        &toast,
+    );
+    callbacks_expiry::setup(ui, app_state, &refresh_stock, &refresh_courses, &toast);
+    callbacks_config::setup(
+        ui,
+        app_state,
+        &refresh_stock,
+        &refresh_courses,
+        &refresh_sync,
+        &toast,
+    );
+    callbacks_categories::setup(ui, app_state, &refresh_stock, &refresh_courses, &toast);
+    callbacks_wishlist::setup(ui, app_state, &refresh_stock, &refresh_courses, &toast);
+    callbacks_nextcloud::setup(
+        ui,
+        app_state,
+        &[
+            &refresh_stock,
+            &refresh_courses,
+            &refresh_meals,
+            &refresh_sync,
+        ],
+        &toast,
+    );
+    callbacks_cloud::setup(
+        ui,
+        app_state,
+        &[
+            &refresh_stock,
+            &refresh_courses,
+            &refresh_meals,
+            &refresh_sync,
+        ],
+        &toast,
+    );
+    callbacks_profiles::setup(
+        ui,
+        app_state,
+        &[
+            &refresh_stock,
+            &refresh_courses,
+            &refresh_meals,
+            &refresh_sync,
+        ],
+        &toast,
+    );
+    [refresh_stock, refresh_courses, refresh_meals, refresh_sync]
 }
 
 // ── Initial population + shared closures ────────────────────────────────────
