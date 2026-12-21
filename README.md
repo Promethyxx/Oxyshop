@@ -10,6 +10,7 @@
 <p align="center">
   <a href="https://github.com/Promethyxx/Oxyshop/actions/workflows/oxyshop_ci.yml"><img src="https://github.com/Promethyxx/Oxyshop/actions/workflows/oxyshop_ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/Promethyxx/Oxyshop/actions/workflows/oxyshop_fuzz.yml"><img src="https://github.com/Promethyxx/Oxyshop/actions/workflows/oxyshop_fuzz.yml/badge.svg" alt="Fuzz"></a>
+  <a href="https://www.bestpractices.dev/projects/18471"><img src="https://www.bestpractices.dev/projects/18471/badge" alt="OpenSSF Best Practices"></a>
 </p>
 
 <p align="center">
@@ -69,7 +70,7 @@
 </table>
 </details>
 
-Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.md](PRIVACY.md)
+Usage: [USAGE.md](USAGE.md) · Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.md](PRIVACY.md)
 
 ## Screenshots
 
