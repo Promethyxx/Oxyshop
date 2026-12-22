@@ -1,3 +1,8 @@
+## [3.3.0] - 2026-12-22
+
+### 🚀 Features
+
+- *(stock)* Print the whole stock as a PDF
 ## [3.2.0] - 2026-12-22
 
 ### 🚀 Features
@@ -9,6 +14,10 @@
 - *(stock)* Center the expiry date and keep the target grey
 - *(stock)* Green quantity when target is met and no amber dates
 - *(stock)* Match the date size to the product name
+
+### 📚 Documentation
+
+- Changelog update
 
 ### ⚙️ Miscellaneous Tasks
 
@@ -296,4 +305,3 @@
 - Add deny.toml
 - Fix sdk
 - Update scan format
-## [Latest] - 2026-04-03
