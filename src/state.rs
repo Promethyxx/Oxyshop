@@ -96,7 +96,8 @@ pub fn hex_color(hex: &str) -> Color {
     Color::from_rgb_u8(r, g, b)
 }
 
-pub fn make_categories(state: &AppState, search: &str) -> ModelRc<CatGroup> {
+pub fn make_categories(state: &AppState, search: &str, year_first: bool) -> ModelRc<CatGroup> {
+    let today = expiry::today();
     let q = search.to_lowercase();
     let mut groups: Vec<CatGroup> = Vec::new();
 
@@ -115,14 +116,20 @@ pub fn make_categories(state: &AppState, search: &str) -> ModelRc<CatGroup> {
 
         let slint_items: Vec<StockItem> = items
             .iter()
-            .map(|(gi, item)| StockItem {
-                name: item.name.clone().into(),
-                cat: item.cat.clone().into(),
-                qty: item.qty,
-                obj: item.obj,
-                global_index: *gi as i32,
-                expiry_text: SharedString::default(),
-                expiry_status: 0,
+            .map(|(gi, item)| {
+                let first = first_date(state, &item.cat, &item.name);
+                StockItem {
+                    name: item.name.clone().into(),
+                    cat: item.cat.clone().into(),
+                    qty: item.qty,
+                    obj: item.obj,
+                    global_index: *gi as i32,
+                    expiry_text: first
+                        .map(|d| expiry::to_short(d, year_first))
+                        .unwrap_or_default()
+                        .into(),
+                    expiry_status: expiry::lot_status(first.map(|d| expiry::days_until(d, today))),
+                }
             })
             .collect();
 
@@ -137,6 +144,15 @@ pub fn make_categories(state: &AppState, search: &str) -> ModelRc<CatGroup> {
     }
 
     ModelRc::new(VecModel::from(groups))
+}
+
+fn first_date(state: &AppState, cat: &str, name: &str) -> Option<jiff::civil::Date> {
+    let i = state.expiry_find(cat, name)?;
+    state.expiry[i]
+        .lots
+        .iter()
+        .filter_map(|l| l.date.as_deref().and_then(expiry::from_iso))
+        .min()
 }
 
 fn matches_search(item: &data::StockItem, q: &str) -> bool {
@@ -249,7 +265,12 @@ pub fn make_cat_rows(state: &AppState) -> ModelRc<CatRow> {
 }
 
 /// Products having a date, across all categories, ordered by their first expiry.
-pub fn make_dated(state: &AppState, search: &str, desc: bool) -> ModelRc<StockItem> {
+pub fn make_dated(
+    state: &AppState,
+    search: &str,
+    desc: bool,
+    year_first: bool,
+) -> ModelRc<StockItem> {
     let today = expiry::today();
     let q = search.to_lowercase();
     let mut rows: Vec<(jiff::civil::Date, String, StockItem)> = Vec::new();
@@ -260,13 +281,7 @@ pub fn make_dated(state: &AppState, search: &str, desc: bool) -> ModelRc<StockIt
         {
             continue;
         }
-        let Some(first) = state.expiry_find(&item.cat, &item.name).and_then(|i| {
-            state.expiry[i]
-                .lots
-                .iter()
-                .filter_map(|l| l.date.as_deref().and_then(expiry::from_iso))
-                .min()
-        }) else {
+        let Some(first) = first_date(state, &item.cat, &item.name) else {
             continue;
         };
         let days = expiry::days_until(first, today);
@@ -281,7 +296,7 @@ pub fn make_dated(state: &AppState, search: &str, desc: bool) -> ModelRc<StockIt
                 global_index: gi as i32,
                 expiry_text: format!(
                     "{} · {}",
-                    expiry::to_display(first),
+                    expiry::to_short(first, year_first),
                     expiry::rel_text(days, crate::i18n::locale())
                 )
                 .into(),

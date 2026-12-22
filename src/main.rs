@@ -261,7 +261,7 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
 
 fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     let st = lock_app(app_state);
-    let cats = make_categories(&st.state, "");
+    let cats = make_categories(&st.state, "", st.config.date_year_first);
     let (cc, ct, cd, cr) = make_course_cats(&st.state, "");
 
     ui.set_categories(cats);
@@ -347,7 +347,7 @@ fn make_refresh_stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn 
         let Some(ui) = ui_weak.upgrade() else { return };
         let st = lock_app(&app);
         let search = ui.get_stock_search().to_string();
-        let cats = make_categories(&st.state, &search);
+        let cats = make_categories(&st.state, &search, st.config.date_year_first);
         ui.set_categories(cats);
         ui.set_cat_rows(make_cat_rows(&st.state));
         set_wishes(&ui, &st.state);
@@ -370,7 +370,12 @@ fn make_refresh_stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn 
                 .count() as i32,
         );
         let desc = ui.get_stock_sort() == 2;
-        ui.set_stock_dated(make_dated(&st.state, &search, desc));
+        ui.set_stock_dated(make_dated(
+            &st.state,
+            &search,
+            desc,
+            st.config.date_year_first,
+        ));
     })
 }
 

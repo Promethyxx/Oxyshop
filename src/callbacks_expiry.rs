@@ -89,6 +89,22 @@ fn setup_auto_removal(
 
     ui.set_cfg_auto_remove(lock_app(app_state).config.auto_remove_expired);
 
+    ui.on_cfg_set_date_year_first({
+        let app = app_state.clone();
+        let rs = rs.clone();
+        move |val| {
+            let mut st = lock_app(&app);
+            st.config.date_year_first = val;
+            if let Err(e) = save_config(&st.config) {
+                eprintln!("Écriture config échouée : {e}");
+            }
+            drop(st);
+            rs();
+        }
+    });
+
+    ui.set_cfg_date_year_first(lock_app(app_state).config.date_year_first);
+
     ui.on_cfg_save_tolerance({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();

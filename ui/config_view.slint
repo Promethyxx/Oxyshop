@@ -124,6 +124,8 @@ export component ConfigView inherits Rectangle {
 
     in-out property <bool>   auto-remove:      false;
     callback set-auto-remove(bool);
+    in-out property <bool>   date-year-first:  false;
+    callback set-date-year-first(bool);
     in-out property <string> tolerance-str:    "0";
     in-out property <int>    tolerance-unit:   0;
     callback save-tolerance;
@@ -513,6 +515,21 @@ export component ConfigView inherits Rectangle {
                                     y: (parent.height - self.height) / 2;
                                     animate x { duration: 150ms; }
                                 }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text {
+                                text: I18n.date-order;
+                                font-size: Palette.fs - 0.5px; color: Palette.text;
+                                vertical-alignment: center; horizontal-stretch: 1;
+                                wrap: word-wrap;
+                            }
+                            ActionBtn {
+                                label: root.date-year-first ? "28.12.31" : "31.12.28";
+                                primary: false; small: true; width: 100px;
+                                clicked => { root.date-year-first = !root.date-year-first; root.set-date-year-first(root.date-year-first); }
                             }
                         }
 

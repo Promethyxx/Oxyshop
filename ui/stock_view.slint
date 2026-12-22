@@ -70,25 +70,20 @@ component StockRow inherits Rectangle {
         // Name
         VerticalLayout {
             horizontal-stretch: 1; alignment: center;
-            HorizontalLayout {
-                spacing: 4px; alignment: start;
-                Text {
-                    text: item.name;
-                    font-size: Palette.fs;
-                    color: Palette.text;
-                    horizontal-alignment: left;
-                }
-                if item.expiry-text == "" && item.obj > 0 && item.qty < item.obj : Text {
-                    text: (I18n.missing-prefix) + (item.obj - item.qty);
-                    font-size: Palette.fs-xs;
-                    font-weight: 600; color: Palette.danger;
-                    vertical-alignment: center;
-                }
+            Text {
+                text: item.name;
+                font-size: Palette.fs;
+                color: Palette.text;
+                horizontal-alignment: left;
+                overflow: elide;
             }
-            if item.expiry-text != "" : Text {
-                text: item.expiry-text;
+            Text {
+                text: item.expiry-text != "" ? item.expiry-text : I18n.no-date;
                 font-size: Palette.fs-xs; font-weight: 600;
-                color: item.expiry-status == 1 ? Palette.danger : item.expiry-status == 2 ? Palette.amber : Palette.text2;
+                color: item.expiry-status == 1 ? Palette.danger
+                     : item.expiry-status == 2 ? Palette.amber
+                     : item.expiry-text != ""  ? Palette.text2
+                     :                           Palette.text3;
                 overflow: elide;
             }
         }
@@ -104,7 +99,7 @@ component StockRow inherits Rectangle {
                 qty-txt := Text {
                     text: item.qty;
                     font-size: Palette.fs-lg; font-weight: 700;
-                    color: Palette.text;
+                    color: item.qty < item.obj ? Palette.danger : Palette.text;
                     horizontal-alignment: center; vertical-alignment: center;
                 }
                 qty-ta := TouchArea { clicked => { root.qty-clicked(item.global-index); } }
@@ -116,7 +111,8 @@ component StockRow inherits Rectangle {
                 background: obj-ta.pressed ? Palette.card-border : transparent;
                 obj-txt := Text {
                     text: "/ " + item.obj;
-                    font-size: Palette.fs-xs; color: Palette.text3;
+                    font-size: Palette.fs-lg; font-weight: 700;
+                    color: item.qty < item.obj ? Palette.danger : Palette.text;
                     horizontal-alignment: center; vertical-alignment: center;
                 }
                 obj-ta := TouchArea { clicked => { root.obj-clicked(item.global-index); } }

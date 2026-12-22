@@ -258,6 +258,8 @@ export component AppWindow inherits Window {
 
     in-out property <bool>   cfg-auto-remove:        false;
     callback cfg-set-auto-remove(bool);
+    in-out property <bool>   cfg-date-year-first:    false;
+    callback cfg-set-date-year-first(bool);
     in-out property <string> cfg-tolerance-str:      "0";
     in-out property <int>    cfg-tolerance-unit:     0;
     callback cfg-save-tolerance;
@@ -459,6 +461,8 @@ export component AppWindow inherits Window {
                 nc-connect           => { root.nc-connect(); }
                 auto-remove      <=> root.cfg-auto-remove;
                 set-auto-remove(v)   => { root.cfg-set-auto-remove(v); }
+                date-year-first  <=> root.cfg-date-year-first;
+                set-date-year-first(v) => { root.cfg-set-date-year-first(v); }
                 tolerance-str    <=> root.cfg-tolerance-str;
                 tolerance-unit   <=> root.cfg-tolerance-unit;
                 save-tolerance       => { root.cfg-save-tolerance(); }

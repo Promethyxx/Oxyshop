@@ -95,6 +95,8 @@ pub struct DavConfig {
     #[serde(default)]
     pub auto_remove_expired: bool,
     #[serde(default)]
+    pub date_year_first: bool,
+    #[serde(default)]
     pub language: String,
     #[serde(default)]
     pub dropbox_token: String,
@@ -130,6 +132,7 @@ impl Default for DavConfig {
             notify_days: default_notify_days(),
             notify_hour: default_notify_hour(),
             auto_remove_expired: false,
+            date_year_first: false,
             language: String::new(),
             dropbox_token: String::new(),
             google_token: String::new(),

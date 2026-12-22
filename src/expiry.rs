@@ -46,6 +46,11 @@ pub fn to_display(d: Date) -> String {
     d.strftime("%d.%m.%Y").to_string()
 }
 
+pub fn to_short(d: Date, year_first: bool) -> String {
+    let format = if year_first { "%y.%m.%d" } else { "%d.%m.%y" };
+    d.strftime(format).to_string()
+}
+
 pub fn from_iso(s: &str) -> Option<Date> {
     Date::strptime("%Y-%m-%d", s).ok()
 }
