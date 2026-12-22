@@ -3,6 +3,16 @@
 ### 🚀 Features
 
 - *(stock)* Show short expiry date and red quantities on rows
+
+### 🐛 Bug Fixes
+
+- *(stock)* Center the expiry date and keep the target grey
+- *(stock)* Green quantity when target is met and no amber dates
+- *(stock)* Match the date size to the product name
+
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* 3.2.0
 ## [3.1.3] - 2026-12-21
 
 ### 🐛 Bug Fixes
