@@ -294,12 +294,7 @@ pub fn make_dated(
                 qty: item.qty,
                 obj: item.obj,
                 global_index: gi as i32,
-                expiry_text: format!(
-                    "{} · {}",
-                    expiry::to_short(first, year_first),
-                    expiry::rel_text(days, crate::i18n::locale())
-                )
-                .into(),
+                expiry_text: expiry::to_short(first, year_first).into(),
                 expiry_status: expiry::lot_status(Some(days)),
             },
         ));

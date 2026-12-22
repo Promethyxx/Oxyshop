@@ -67,29 +67,10 @@ component StockRow inherits Rectangle {
                       :                         Palette.danger;
         }
 
-        // Name
-        VerticalLayout {
-            horizontal-stretch: 1; alignment: center;
-            Text {
-                text: item.name;
-                font-size: Palette.fs;
-                color: Palette.text;
-                horizontal-alignment: left;
-                overflow: elide;
-            }
-            Text {
-                text: item.expiry-text != "" ? item.expiry-text : I18n.no-date;
-                font-size: Palette.fs-xs; font-weight: 600;
-                color: item.expiry-status == 1 ? Palette.danger
-                     : item.expiry-status == 2 ? Palette.amber
-                     : item.expiry-text != ""  ? Palette.text2
-                     :                           Palette.text3;
-                overflow: elide;
-            }
-        }
+        Rectangle { horizontal-stretch: 1; }
 
         // Controls
-        HorizontalLayout {
+        controls := HorizontalLayout {
             spacing: 5px; horizontal-stretch: 0; alignment: center;
             PmBtn { label: "−"; clicked => { root.dec(item.global-index); } }
             Rectangle {
@@ -112,7 +93,7 @@ component StockRow inherits Rectangle {
                 obj-txt := Text {
                     text: "/ " + item.obj;
                     font-size: Palette.fs-lg; font-weight: 700;
-                    color: item.qty < item.obj ? Palette.danger : Palette.text;
+                    color: Palette.text2;
                     horizontal-alignment: center; vertical-alignment: center;
                 }
                 obj-ta := TouchArea { clicked => { root.obj-clicked(item.global-index); } }
@@ -120,6 +101,31 @@ component StockRow inherits Rectangle {
         }
     }
 
+    // Centered in the row, pushed left when the controls need the room
+    date-txt := Text {
+        z: 1;
+        x: min((root.width - self.width) / 2, root.width - controls.preferred-width - self.width - 18px);
+        y: (root.height - self.height) / 2;
+        width: self.preferred-width;
+        text: item.expiry-text != "" ? item.expiry-text : I18n.no-date;
+        font-size: Palette.fs-lg; font-weight: 600;
+        color: item.expiry-status == 1 ? Palette.danger
+             : item.expiry-status == 2 ? Palette.amber
+             : item.expiry-text != ""  ? Palette.teal
+             :                           Palette.text3;
+    }
+
+    Text {
+        z: 1;
+        x: 26px; y: 0px;
+        width: max(date-txt.x - self.x - 8px, 0px);
+        height: root.height;
+        text: item.name;
+        font-size: Palette.fs;
+        color: Palette.text;
+        horizontal-alignment: left; vertical-alignment: center;
+        wrap: word-wrap; overflow: elide;
+    }
 }
 
 export component StockView inherits Rectangle {
