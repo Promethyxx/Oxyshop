@@ -80,7 +80,7 @@ component StockRow inherits Rectangle {
                 qty-txt := Text {
                     text: item.qty;
                     font-size: Palette.fs-lg; font-weight: 700;
-                    color: item.qty < item.obj ? Palette.danger : Palette.text;
+                    color: item.qty < item.obj ? Palette.danger : item.obj > 0 ? Palette.green : Palette.text;
                     horizontal-alignment: center; vertical-alignment: center;
                 }
                 qty-ta := TouchArea { clicked => { root.qty-clicked(item.global-index); } }
@@ -110,7 +110,6 @@ component StockRow inherits Rectangle {
         text: item.expiry-text != "" ? item.expiry-text : I18n.no-date;
         font-size: Palette.fs-lg; font-weight: 600;
         color: item.expiry-status == 1 ? Palette.danger
-             : item.expiry-status == 2 ? Palette.amber
              : item.expiry-text != ""  ? Palette.teal
              :                           Palette.text3;
     }
