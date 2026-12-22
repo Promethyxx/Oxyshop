@@ -108,7 +108,7 @@ component StockRow inherits Rectangle {
         y: (root.height - self.height) / 2;
         width: self.preferred-width;
         text: item.expiry-text != "" ? item.expiry-text : I18n.no-date;
-        font-size: Palette.fs-lg; font-weight: 600;
+        font-size: Palette.fs; font-weight: 600;
         color: item.expiry-status == 1 ? Palette.danger
              : item.expiry-text != ""  ? Palette.teal
              :                           Palette.text3;
