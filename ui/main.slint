@@ -76,6 +76,7 @@ export component AppWindow inherits Window {
     callback stock-dec(int);
     callback stock-export;
     callback stock-import;
+    callback stock-print;
     callback stock-obj-clicked(int);
     callback stock-qty-clicked(int);
     callback stock-ctx-edit(int);
@@ -358,6 +359,7 @@ export component AppWindow inherits Window {
                 add-clicked(c)     => { root.stock-add(c); }
                 export-clicked     => { root.stock-export(); }
                 import-clicked     => { root.stock-import(); }
+                print-clicked      => { root.stock-print(); }
                 inc(i)             => { root.stock-inc(i); }
                 dec(i)             => { root.stock-dec(i); }
                 obj-clicked(i)     => { root.stock-obj-clicked(i); }

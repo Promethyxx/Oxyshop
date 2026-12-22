@@ -163,6 +163,8 @@ jobs:
         KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE }}
       run: |
         echo "$KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/keystore.jks"
+    - name: Setup Kotlin
+      run: echo "KOTLIN_HOME=$(dirname "$(dirname "$(readlink -f "$(command -v kotlinc)")")")" >> "$GITHUB_ENV"
     - name: Install cargo-apk2
       run: cargo install cargo-apk2 --locked
     - name: Build APK

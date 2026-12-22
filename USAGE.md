@@ -18,6 +18,7 @@ The Menu, Stock, Shopping and Wishlist tabs can each be hidden in Config.
 - Tap the quantity to type a new one, tap the target to change it.
 - Tap an item to manage its expiry dates.
 - Long press an item to edit or delete it.
+- 🖨 builds a PDF of the whole stock, by category. On Android it opens the print dialog; on desktop it opens in your PDF viewer, to print from there.
 
 ## Expiry dates
 

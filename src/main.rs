@@ -31,6 +31,7 @@ mod ocr;
 mod onedrive;
 #[cfg(target_os = "android")]
 mod platform;
+mod print;
 mod profiles;
 #[cfg(any(target_os = "android", target_os = "windows", test))]
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
@@ -211,6 +212,7 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
         &toast,
     );
     callbacks_expiry::setup(ui, app_state, &refresh_stock, &refresh_courses, &toast);
+    print::setup(ui, app_state, &toast);
     callbacks_config::setup(
         ui,
         app_state,

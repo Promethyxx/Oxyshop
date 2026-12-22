@@ -1,7 +1,7 @@
 # Building from source
 
 ## Android (arm64, Android 12+)
-Requires the Android SDK and NDK, a JDK (`JAVA_HOME`) and cargo-apk2.
+Requires the Android SDK and NDK, a JDK (`JAVA_HOME`), the Kotlin compiler (`KOTLIN_HOME`, the folder that contains `bin/kotlinc`) and cargo-apk2.
 * cargo install cargo-apk2 --locked
 * Set `CARGO_APK_OXYSHOP_KEYSTORE` and `CARGO_APK_OXYSHOP_KEYSTORE_PASSWORD`
 * cargo apk2 build --profile oxyshop --lib
