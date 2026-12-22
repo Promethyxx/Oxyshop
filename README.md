@@ -72,6 +72,8 @@
 </table>
 </details>
 
+Roadmap: [ROADMAP.MD](ROADMAP.MD)
+
 Usage: [USAGE.md](USAGE.md) · Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.md](PRIVACY.md)
 
 ## Screenshots
