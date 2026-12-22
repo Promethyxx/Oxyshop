@@ -1,3 +1,8 @@
+## [3.2.0] - 2026-12-22
+
+### 🚀 Features
+
+- *(stock)* Show short expiry date and red quantities on rows
 ## [3.1.3] - 2026-12-21
 
 ### 🐛 Bug Fixes
