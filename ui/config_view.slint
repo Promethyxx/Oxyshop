@@ -747,9 +747,12 @@ export component ConfigView inherits Rectangle {
                         }
 
                         HorizontalLayout {
-                            spacing: 8px;
-                            ActionBtn { label: I18n.export-button;        primary: false; small: true; width: 120px; clicked => { root.export-data(); } }
-                            ActionBtn { label: I18n.browse-button; primary: true;  small: true; width: 140px; clicked => { root.import-data(); } }
+                            alignment: start;
+                            ActionBtn { label: I18n.export-button + " JSON"; small: true; width: 160px; clicked => { root.export-data(); } }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            ActionBtn { label: I18n.import-button + " JSON"; primary: true; small: true; width: 160px; clicked => { root.import-data(); } }
                         }
                     }
                 }

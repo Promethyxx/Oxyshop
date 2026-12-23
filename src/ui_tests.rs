@@ -53,7 +53,7 @@ fn window(dir: std::path::PathBuf) -> Result<Screen, slint::PlatformError> {
 
 impl Screen {
     fn add_item(&self, name: &str, qty: &str, target: &str) {
-        self.ui.invoke_stock_add("".into());
+        self.ui.invoke_stock_add("".into(), name.into());
         self.ui.set_item_modal_name(name.into());
         self.ui.set_item_modal_qty_str(qty.into());
         self.ui.set_item_modal_obj_str(target.into());

@@ -145,7 +145,7 @@ export component StockView inherits Rectangle {
     property <bool> chip-wide: root.chip-fit > 74px;
 
     callback search-changed(string);
-    callback add-clicked(string);
+    callback add-clicked(string, string);
     callback export-clicked;
     callback import-clicked;
     callback print-clicked;
@@ -161,6 +161,11 @@ export component StockView inherits Rectangle {
     callback qty-clicked(int);
     callback open(int);
     callback sort-changed;
+
+    function submit() {
+        root.add-clicked(root.sort == 0 && root.categories.length > 0 ? root.categories[root.eff].name : "", name-input.text);
+        name-input.text = "";
+    }
 
     VerticalLayout {
         padding: 20px; spacing: 0px;
@@ -230,11 +235,6 @@ export component StockView inherits Rectangle {
                 width: 54px;
                 clicked => { root.sort = Math.mod(root.sort + 1, 3); root.sort-changed(); }
             }
-            ActionBtn {
-                label: I18n.add-button; primary: true; small: true;
-                width: 90px;
-                clicked => { root.add-clicked(root.sort == 0 && root.categories.length > 0 ? root.categories[root.eff].name : ""); }
-            }
         }
 
         Rectangle { height: 12px; }
@@ -282,6 +282,34 @@ export component StockView inherits Rectangle {
                         }
                     }
                 }
+            }
+        }
+
+        Rectangle { height: 12px; }
+
+        // Quick add
+        HorizontalLayout {
+            spacing: 8px; height: 38px;
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 10px;
+                border-width: 1px;
+                border-color: name-input.has-focus ? rgba(232,168,124,0.3) : Palette.card-border;
+                background: Palette.card;
+                clip: true;
+                TouchArea { clicked => { name-input.focus(); } }
+                name-input := TextInput {
+                    x: 10px; width: parent.width - 20px; height: parent.height;
+                    font-size: Palette.fs + 0.5px;
+                    color: Palette.text;
+                    vertical-alignment: center;
+                    accepted => { root.submit(); }
+                }
+            }
+            ActionBtn {
+                label: I18n.add-button; primary: true;
+                width: 90px; height: 38px;
+                clicked => { root.submit(); }
             }
         }
     }

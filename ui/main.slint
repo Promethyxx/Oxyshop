@@ -71,7 +71,7 @@ export component AppWindow inherits Window {
     in-out property <string> stock-search;
 
     callback stock-search-changed(string);
-    callback stock-add(string);
+    callback stock-add(string, string);
     callback stock-inc(int);
     callback stock-dec(int);
     callback stock-export;
@@ -333,6 +333,86 @@ export component AppWindow inherits Window {
             }
         }
 
+        // ── Tab bar ────────────────────────────────────────────────────────
+        tab-bar := Rectangle {
+            height: Palette.tab-h;
+            background: Palette.bg2;
+            border-width: 0px;
+            Rectangle { y: parent.height - 1px; height: 1px; background: Palette.card-border; }
+
+            HorizontalLayout {
+                if root.cfg-tab-menu : tab-menu := Rectangle {
+                    horizontal-stretch: 1; background: transparent;
+                    if current-tab == Tab.Menu : Rectangle {
+                        y: parent.height - 2px; height: 2px; x: parent.width * 0.2; width: parent.width * 0.6;
+                        border-radius: 1px; background: Palette.gold;
+                    }
+                    VerticalLayout {
+                        alignment: center; spacing: 3px;
+                        Text { text: "≡"; font-size: 20px; color: current-tab == Tab.Menu ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: I18n.menu; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Menu ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                    }
+                    TouchArea { clicked => { root.current-tab = Tab.Menu; } }
+                }
+
+                if root.cfg-tab-stock : tab-stock := Rectangle {
+                    horizontal-stretch: 1; background: transparent;
+                    if current-tab == Tab.Stock : Rectangle {
+                        y: parent.height - 2px; height: 2px; x: parent.width * 0.2; width: parent.width * 0.6;
+                        border-radius: 1px; background: Palette.gold;
+                    }
+                    VerticalLayout {
+                        alignment: center; spacing: 3px;
+                        Text { text: "📦"; font-size: 20px; color: current-tab == Tab.Stock ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: I18n.stock; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Stock ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                    }
+                    TouchArea { clicked => { root.current-tab = Tab.Stock; } }
+                }
+
+                if root.cfg-tab-courses : tab-courses := Rectangle {
+                    horizontal-stretch: 1; background: transparent;
+                    if current-tab == Tab.Courses : Rectangle {
+                        y: parent.height - 2px; height: 2px; x: parent.width * 0.2; width: parent.width * 0.6;
+                        border-radius: 1px; background: Palette.gold;
+                    }
+                    VerticalLayout {
+                        alignment: center; spacing: 3px;
+                        Text { text: "🛒"; font-size: 20px; color: current-tab == Tab.Courses ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: I18n.shopping; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Courses ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                    }
+                    TouchArea { clicked => { root.current-tab = Tab.Courses; } }
+                }
+
+                if root.cfg-tab-wishlist : tab-wishlist := Rectangle {
+                    horizontal-stretch: 1; background: transparent;
+                    if current-tab == Tab.Wishlist : Rectangle {
+                        y: parent.height - 2px; height: 2px; x: parent.width * 0.2; width: parent.width * 0.6;
+                        border-radius: 1px; background: Palette.gold;
+                    }
+                    VerticalLayout {
+                        alignment: center; spacing: 3px;
+                        Text { text: "♡"; font-size: 20px; color: current-tab == Tab.Wishlist ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: I18n.wishlist; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Wishlist ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                    }
+                    TouchArea { clicked => { root.current-tab = Tab.Wishlist; } }
+                }
+
+                tab-cfg := Rectangle {
+                    horizontal-stretch: 1; background: transparent;
+                    if current-tab == Tab.Config : Rectangle {
+                        y: parent.height - 2px; height: 2px; x: parent.width * 0.2; width: parent.width * 0.6;
+                        border-radius: 1px; background: Palette.gold;
+                    }
+                    VerticalLayout {
+                        alignment: center; spacing: 3px;
+                        Text { text: "🔧"; font-size: 20px; color: current-tab == Tab.Config ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                        Text { text: I18n.config; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Config ? Palette.gold : Palette.text3; horizontal-alignment: center; }
+                    }
+                    TouchArea { clicked => { root.current-tab = Tab.Config; } }
+                }
+            }
+        }
+
         // Pages area
         page-area := Rectangle {
             vertical-stretch: 1;
@@ -356,7 +436,7 @@ export component AppWindow inherits Window {
                 sort-changed       => { root.stock-search-changed(root.stock-search); }
                 open(i)            => { root.stock-open(i); }
                 search-changed(t) => { root.stock-search-changed(t); }
-                add-clicked(c)     => { root.stock-add(c); }
+                add-clicked(c, n)  => { root.stock-add(c, n); }
                 export-clicked     => { root.stock-export(); }
                 import-clicked     => { root.stock-import(); }
                 print-clicked      => { root.stock-print(); }
@@ -471,86 +551,6 @@ export component AppWindow inherits Window {
                 categories:          root.cat-rows;
                 category-add         => { root.cat-add(); }
                 category-edit(n)     => { root.cat-edit(n); }
-            }
-        }
-
-        // ── Tab bar ────────────────────────────────────────────────────────
-        tab-bar := Rectangle {
-            height: Palette.tab-h;
-            background: Palette.bg2;
-            border-width: 0px;
-            Rectangle { y: 0px; height: 1px; background: Palette.card-border; }
-
-            HorizontalLayout {
-                if root.cfg-tab-menu : tab-menu := Rectangle {
-                    horizontal-stretch: 1; background: transparent;
-                    if current-tab == Tab.Menu : Rectangle {
-                        y: 0px; height: 2px; x: parent.width * 0.2; width: parent.width * 0.6;
-                        border-radius: 1px; background: Palette.gold;
-                    }
-                    VerticalLayout {
-                        alignment: center; spacing: 3px;
-                        Text { text: "≡"; font-size: 20px; color: current-tab == Tab.Menu ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: I18n.menu; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Menu ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                    }
-                    TouchArea { clicked => { root.current-tab = Tab.Menu; } }
-                }
-
-                if root.cfg-tab-stock : tab-stock := Rectangle {
-                    horizontal-stretch: 1; background: transparent;
-                    if current-tab == Tab.Stock : Rectangle {
-                        y: 0px; height: 2px; x: parent.width * 0.2; width: parent.width * 0.6;
-                        border-radius: 1px; background: Palette.gold;
-                    }
-                    VerticalLayout {
-                        alignment: center; spacing: 3px;
-                        Text { text: "📦"; font-size: 20px; color: current-tab == Tab.Stock ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: I18n.stock; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Stock ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                    }
-                    TouchArea { clicked => { root.current-tab = Tab.Stock; } }
-                }
-
-                if root.cfg-tab-courses : tab-courses := Rectangle {
-                    horizontal-stretch: 1; background: transparent;
-                    if current-tab == Tab.Courses : Rectangle {
-                        y: 0px; height: 2px; x: parent.width * 0.2; width: parent.width * 0.6;
-                        border-radius: 1px; background: Palette.gold;
-                    }
-                    VerticalLayout {
-                        alignment: center; spacing: 3px;
-                        Text { text: "🛒"; font-size: 20px; color: current-tab == Tab.Courses ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: I18n.shopping; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Courses ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                    }
-                    TouchArea { clicked => { root.current-tab = Tab.Courses; } }
-                }
-
-                if root.cfg-tab-wishlist : tab-wishlist := Rectangle {
-                    horizontal-stretch: 1; background: transparent;
-                    if current-tab == Tab.Wishlist : Rectangle {
-                        y: 0px; height: 2px; x: parent.width * 0.2; width: parent.width * 0.6;
-                        border-radius: 1px; background: Palette.gold;
-                    }
-                    VerticalLayout {
-                        alignment: center; spacing: 3px;
-                        Text { text: "♡"; font-size: 20px; color: current-tab == Tab.Wishlist ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: I18n.wishlist; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Wishlist ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                    }
-                    TouchArea { clicked => { root.current-tab = Tab.Wishlist; } }
-                }
-
-                tab-cfg := Rectangle {
-                    horizontal-stretch: 1; background: transparent;
-                    if current-tab == Tab.Config : Rectangle {
-                        y: 0px; height: 2px; x: parent.width * 0.2; width: parent.width * 0.6;
-                        border-radius: 1px; background: Palette.gold;
-                    }
-                    VerticalLayout {
-                        alignment: center; spacing: 3px;
-                        Text { text: "🔧"; font-size: 20px; color: current-tab == Tab.Config ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                        Text { text: I18n.config; font-size: Palette.fs-xs + 0.5px; font-weight: 500; color: current-tab == Tab.Config ? Palette.gold : Palette.text3; horizontal-alignment: center; }
-                    }
-                    TouchArea { clicked => { root.current-tab = Tab.Config; } }
-                }
             }
         }
     }

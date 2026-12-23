@@ -40,19 +40,38 @@ fn setup_stock(
     ui.on_stock_add({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
-        move |cat| {
+        let rs = rs.clone();
+        let rc = rc.clone();
+        let toast = toast.clone();
+        move |cat, name| {
+            let name = name.trim();
+            if name.is_empty() {
+                return;
+            }
             let mut st = lock_app(&app);
             st.ctx_target = -1;
+            if !cat.is_empty() {
+                st.state.stock.push(data::StockItem {
+                    name: name.to_string(),
+                    cat: cat.to_string(),
+                    qty: 0,
+                    obj: 0,
+                    tolerance: None,
+                });
+                st.state.categories_migrate();
+                st.save();
+                drop(st);
+                toast(&format!("✓ {}", t!("added", name = name)));
+                rs();
+                rc();
+                return;
+            }
             let first = st.state.categories.first().map(|c| c.name.clone());
             drop(st);
             let Some(ui) = ui_weak.upgrade() else { return };
             ui.set_item_modal_is_edit(false);
-            ui.set_item_modal_name("".into());
-            ui.set_item_modal_cat(if cat.is_empty() {
-                first.unwrap_or_default().into()
-            } else {
-                cat
-            });
+            ui.set_item_modal_name(name.into());
+            ui.set_item_modal_cat(first.unwrap_or_default().into());
             ui.set_item_modal_qty_str("0".into());
             ui.set_item_modal_obj_str("0".into());
             ui.set_item_modal_tolerance_str("".into());

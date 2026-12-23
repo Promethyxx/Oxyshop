@@ -103,7 +103,7 @@ fn push(ui: &AppWindow, lang: &str) {
         set_wishlist => "wishlist",
         set_manual_import_export => "manual_import_export",
         set_export_button => "export_button",
-        set_browse_button => "browse_button",
+        set_import_button => "import_button",
         set_shopping_hint => "shopping_hint",
         set_to_buy => "to_buy",
         set_done => "done",
