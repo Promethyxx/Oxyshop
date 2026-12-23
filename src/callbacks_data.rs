@@ -513,6 +513,54 @@ fn setup_courses(
         }
     });
 
+    ui.on_offstock_add({
+        let app = app_state.clone();
+        let ui_weak = ui.as_weak();
+        let rc = rc.clone();
+        let toast = toast.clone();
+        move |name| {
+            let Some(ui) = ui_weak.upgrade() else { return };
+            if name.trim().is_empty() {
+                return;
+            }
+            let mut st = lock_app(&app);
+            if !st.state.offstock_add(&name) {
+                drop(st);
+                toast(&format!("⚠️ {}", t!("already_listed")));
+                return;
+            }
+            st.save();
+            drop(st);
+            ui.set_offstock_input("".into());
+            rc();
+        }
+    });
+
+    ui.on_offstock_toggle({
+        let app = app_state.clone();
+        let rc = rc.clone();
+        move |name, done| {
+            let mut st = lock_app(&app);
+            if st.state.offstock_toggle(&name, done) {
+                st.save();
+            }
+            drop(st);
+            rc();
+        }
+    });
+
+    ui.on_offstock_clear({
+        let app = app_state.clone();
+        let rc = rc.clone();
+        move || {
+            let mut st = lock_app(&app);
+            st.state.offstock_clear_done();
+            st.save();
+            drop(st);
+            rc();
+        }
+    });
+
     ui.on_courses_reset({
         let app = app_state.clone();
         let rc = rc.clone();

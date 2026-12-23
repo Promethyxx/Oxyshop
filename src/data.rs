@@ -100,6 +100,16 @@ impl Default for WishDetails {
     }
 }
 
+// ── Off-stock shopping ───────────────────────────────────────────────────────
+
+/// Something to buy that is not tracked in the stock.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OffStock {
+    pub name: String,
+    #[serde(default)]
+    pub done: bool,
+}
+
 // ── App state ────────────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -119,6 +129,8 @@ pub struct AppState {
     /// Kept apart from `wishlist` so that older versions can still read the file.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub wish_details: BTreeMap<String, WishDetails>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub offstock: Vec<OffStock>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub last_modified: Option<String>,
 }
@@ -133,6 +145,40 @@ impl AppState {
 
     pub fn checked_key(cat: &str, name: &str) -> String {
         format!("{}:{}", cat, name)
+    }
+
+    /// Adds an off-stock item, or unticks it when it was already bought.
+    pub fn offstock_add(&mut self, name: &str) -> bool {
+        let name = name.trim();
+        if name.is_empty() {
+            return false;
+        }
+        let lower = name.to_lowercase();
+        match self
+            .offstock
+            .iter_mut()
+            .find(|e| e.name.to_lowercase() == lower)
+        {
+            Some(extra) if extra.done => extra.done = false,
+            Some(_) => return false,
+            None => self.offstock.push(OffStock {
+                name: name.to_string(),
+                done: false,
+            }),
+        }
+        true
+    }
+
+    pub fn offstock_toggle(&mut self, name: &str, done: bool) -> bool {
+        let Some(extra) = self.offstock.iter_mut().find(|e| e.name == name) else {
+            return false;
+        };
+        extra.done = done;
+        true
+    }
+
+    pub fn offstock_clear_done(&mut self) {
+        self.offstock.retain(|e| !e.done);
     }
 }
 

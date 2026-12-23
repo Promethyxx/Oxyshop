@@ -18,6 +18,65 @@ export struct CourseCat {
     items: [CourseItem],
 }
 
+export struct OffStockItem {
+    name: string,
+    done: bool,
+}
+
+component CheckRow inherits Rectangle {
+    in property <string> name;
+    in property <string> detail;
+    in property <bool> checked;
+    callback toggled;
+
+    height: 50px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: Palette.card-border;
+    background: Palette.card;
+    opacity: root.checked ? 0.35 : 1.0;
+
+    HorizontalLayout {
+        padding-left: 12px; padding-right: 12px;
+        spacing: 12px; alignment: center;
+
+        // Checkbox
+        Rectangle {
+            width: 22px; height: 22px;
+            border-radius: 6px;
+            border-width: 2px;
+            border-color: root.checked ? Palette.green : Palette.text3;
+            background: root.checked ? Palette.green : transparent;
+            Text {
+                text: root.checked ? "✓" : "";
+                font-size: Palette.fs-md - 0.5px; color: #1a1a1a;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            animate background, border-color { duration: 200ms; }
+        }
+
+        // Name + detail
+        VerticalLayout {
+            horizontal-stretch: 1; spacing: 1px; alignment: center;
+            Text {
+                text: root.name;
+                font-size: Palette.fs + 0.5px; font-weight: 500;
+                color: Palette.text;
+                overflow: elide;
+            }
+            if root.detail != "" : Text {
+                text: root.detail;
+                font-size: Palette.fs-md - 0.5px; color: Palette.text2;
+            }
+        }
+    }
+
+    TouchArea {
+        clicked => { root.toggled(); }
+    }
+}
+
 export component CoursesView inherits Rectangle {
     background: Palette.bg;
 
@@ -26,11 +85,16 @@ export component CoursesView inherits Rectangle {
     in property <int> stat-remaining;
     in property <[CourseCat]> categories;
     in property <bool> is-empty;
+    in property <[OffStockItem]> offstock;
+    in-out property <string> offstock-input;
     in-out property <string> search-text;
 
     callback search-changed(string);
     callback toggle-course(int, bool); // global-index, new-checked-state
     callback reset-clicked;
+    callback add-offstock(string);
+    callback toggle-offstock(string, bool);
+    callback clear-offstock;
     callback theme-toggle;
     callback font-smaller;
     callback font-larger;
@@ -95,54 +159,77 @@ export component CoursesView inherits Rectangle {
                         letter-spacing: 0.8px;
                     }
 
-                    for item in grp.items : course-item-rect := Rectangle {
-                        height: 50px;
-                        border-radius: 10px;
-                        border-width: 1px;
-                        border-color: Palette.card-border;
-                        background: Palette.card;
-                        opacity: item.checked ? 0.35 : 1.0;
-
-                        HorizontalLayout {
-                            padding-left: 12px; padding-right: 12px;
-                            spacing: 12px; alignment: center;
-
-                            // Checkbox
-                            Rectangle {
-                                width: 22px; height: 22px;
-                                border-radius: 6px;
-                                border-width: 2px;
-                                border-color: item.checked ? Palette.green : Palette.text3;
-                                background: item.checked ? Palette.green : transparent;
-                                Text {
-                                    text: item.checked ? "✓" : "";
-                                    font-size: Palette.fs-md - 0.5px; color: #1a1a1a;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                }
-                                animate background, border-color { duration: 200ms; }
-                            }
-
-                            // Name + qty
-                            VerticalLayout {
-                                horizontal-stretch: 1; spacing: 1px; alignment: center;
-                                Text {
-                                    text: item.name;
-                                    font-size: Palette.fs + 0.5px; font-weight: 500;
-                                    color: Palette.text;
-                                }
-                                Text {
-                                    text: "× " + item.need;
-                                    font-size: Palette.fs-md - 0.5px; color: Palette.text2;
-                                }
-                            }
-                        }
-
-                        TouchArea {
-                            clicked => { root.toggle-course(item.global-index, !item.checked); }
-                        }
+                    for item in grp.items : CheckRow {
+                        name: item.name;
+                        detail: "× " + item.need;
+                        checked: item.checked;
+                        toggled => { root.toggle-course(item.global-index, !item.checked); }
                     }
                 }
+
+                if root.offstock.length > 0 : VerticalLayout {
+                    spacing: 4px;
+
+                    Text {
+                        text: I18n.off-stock;
+                        font-size: Palette.fs-md - 0.5px; font-weight: 600;
+                        color: Palette.text2;
+                        letter-spacing: 0.8px;
+                    }
+
+                    for item in root.offstock : CheckRow {
+                        name: item.name;
+                        checked: item.done;
+                        toggled => { root.toggle-offstock(item.name, !item.done); }
+                    }
+                }
+            }
+        }
+
+        Rectangle { height: 12px; }
+
+        if root.stat-done > 0 : VerticalLayout {
+            padding-bottom: 8px;
+            ActionBtn {
+                label: I18n.clear-checked; small: true;
+                height: 34px;
+                clicked => { root.clear-offstock(); }
+            }
+        }
+
+        // Quick add, off-stock
+        HorizontalLayout {
+            spacing: 8px; height: 38px;
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 10px;
+                border-width: 1px;
+                border-color: offstock-field.has-focus ? rgba(232,168,124,0.3) : Palette.card-border;
+                background: Palette.card;
+                clip: true;
+                offstock-field := TextInput {
+                    x: 10px; width: parent.width - 20px; height: parent.height;
+                    text <=> root.offstock-input;
+                    font-size: Palette.fs + 0.5px;
+                    color: Palette.text;
+                    vertical-alignment: center;
+                    accepted => { root.add-offstock(self.text); }
+                }
+                if offstock-field.text == "" && !offstock-field.has-focus : Text {
+                    x: 10px; height: parent.height;
+                    text: I18n.new-extra;
+                    font-size: Palette.fs + 0.5px; color: Palette.text3;
+                    vertical-alignment: center;
+                }
+                TouchArea {
+                    enabled: !offstock-field.has-focus;
+                    clicked => { offstock-field.focus(); }
+                }
+            }
+            ActionBtn {
+                label: I18n.add-button; primary: true;
+                width: 90px; height: 38px;
+                clicked => { root.add-offstock(root.offstock-input); }
             }
         }
     }

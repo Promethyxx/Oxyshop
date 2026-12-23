@@ -129,6 +129,26 @@ fn ticking_the_shopping_list_fills_the_stock() -> Outcome {
 }
 
 #[test]
+fn an_off_stock_item_is_ticked_then_cleared() -> Outcome {
+    let s = screen()?;
+    let offstock = || lock_app(&s.app).state.offstock.clone();
+    s.ui.invoke_offstock_add("  ".into());
+    s.ui.invoke_offstock_add("Batteries".into());
+    s.ui.invoke_offstock_add("batteries".into());
+    assert_eq!(offstock().len(), 1);
+    s.ui.invoke_offstock_toggle("Batteries".into(), true);
+    assert_eq!(s.ui.get_course_done(), 1);
+    assert_eq!(s.ui.get_course_remaining(), 0);
+    s.ui.invoke_offstock_add("Batteries".into());
+    assert!(!offstock()[0].done);
+    s.ui.invoke_offstock_toggle("Batteries".into(), true);
+    s.ui.invoke_offstock_clear();
+    assert!(offstock().is_empty());
+    assert!(s.stock().is_empty());
+    Ok(())
+}
+
+#[test]
 fn meals_are_added_edited_and_removed() -> Outcome {
     let s = screen()?;
     s.ui.invoke_meal_add();

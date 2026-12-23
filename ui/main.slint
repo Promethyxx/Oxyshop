@@ -1,7 +1,7 @@
 import { Palette } from "palette.slint";
 import { Toast, SyncBadge, IconBtn } from "components.slint";
 import { StockView, StockItem, CatGroup } from "stock_view.slint";
-import { CoursesView, CourseItem, CourseCat } from "courses_view.slint";
+import { CoursesView, CourseItem, CourseCat, OffStockItem } from "courses_view.slint";
 import { MenuView, MealSlot } from "menu_view.slint";
 import { ConfigView, DavRow } from "config_view.slint";
 export { DavRow }
@@ -112,6 +112,11 @@ export component AppWindow inherits Window {
     callback course-search-changed(string);
     callback course-toggle(int, bool);
     callback courses-reset;
+    in property <[OffStockItem]> course-offstock;
+    in-out property <string> offstock-input;
+    callback offstock-add(string);
+    callback offstock-toggle(string, bool);
+    callback offstock-clear;
 
     // ── Wishlist ───────────────────────────────────────────────────────────
     in property <[WishRow]>  wishes;
@@ -459,6 +464,11 @@ export component AppWindow inherits Window {
                 search-changed(t)  => { root.course-search-changed(t); }
                 toggle-course(i,c) => { root.course-toggle(i, c); }
                 reset-clicked      => { root.courses-reset(); }
+                offstock:         root.course-offstock;
+                offstock-input <=> root.offstock-input;
+                add-offstock(n)       => { root.offstock-add(n); }
+                toggle-offstock(n,d)  => { root.offstock-toggle(n, d); }
+                clear-offstock       => { root.offstock-clear(); }
             }
 
             if current-tab == Tab.Wishlist : WishlistView {

@@ -20,6 +20,7 @@ fn is_blank(state: &AppState) -> bool {
         && state.meals.is_empty()
         && state.expiry.is_empty()
         && state.wishlist.is_empty()
+        && state.offstock.is_empty()
 }
 
 fn now_ts() -> u64 {

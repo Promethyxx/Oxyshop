@@ -57,7 +57,7 @@ mod wishlist;
 use data::AppState;
 use state::{
     App, lock_app, make_cat_rows, make_categories, make_course_cats, make_dated, make_meals,
-    make_wishes,
+    make_offstock, make_wishes,
 };
 use std::sync::{Arc, Mutex};
 use storage::{load_config, load_local, sync_load};
@@ -265,7 +265,6 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
 fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     let st = lock_app(app_state);
     let cats = make_categories(&st.state, "", st.config.date_year_first);
-    let (cc, ct, cd, cr) = make_course_cats(&st.state, "");
 
     ui.set_categories(cats);
     ui.set_cat_rows(make_cat_rows(&st.state));
@@ -291,11 +290,7 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
             .count() as i32,
     );
 
-    ui.set_course_cats(cc);
-    ui.set_course_total(ct);
-    ui.set_course_done(cd);
-    ui.set_course_remaining(cr);
-    ui.set_courses_empty(ct == 0);
+    set_courses(ui, &st.state, "");
 
     ui.set_meals(make_meals(&st.state.meals));
 
@@ -389,13 +384,20 @@ fn make_refresh_courses(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshF
         let Some(ui) = ui_weak.upgrade() else { return };
         let st = lock_app(&app);
         let search = ui.get_course_search().to_string();
-        let (cc, ct, cd, cr) = make_course_cats(&st.state, &search);
-        ui.set_course_cats(cc);
-        ui.set_course_total(ct);
-        ui.set_course_done(cd);
-        ui.set_course_remaining(cr);
-        ui.set_courses_empty(ct == 0);
+        set_courses(&ui, &st.state, &search);
     })
+}
+
+fn set_courses(ui: &AppWindow, state: &AppState, search: &str) {
+    let (cats, stock_total, _, _) = make_course_cats(state, search);
+    let (offstock, off_total, off_done) = make_offstock(state, search);
+    let total = stock_total + off_total;
+    ui.set_course_cats(cats);
+    ui.set_course_offstock(offstock);
+    ui.set_course_total(total);
+    ui.set_course_done(off_done);
+    ui.set_course_remaining(total - off_done);
+    ui.set_courses_empty(total == 0);
 }
 
 fn make_refresh_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {

@@ -59,7 +59,7 @@ impl Snapshot {
                 })
             })
             .collect();
-        let courses = state
+        let mut courses: Vec<Course> = state
             .categories
             .iter()
             .flat_map(|cat| {
@@ -74,6 +74,11 @@ impl Snapshot {
                     })
             })
             .collect();
+        courses.extend(state.offstock.iter().filter(|e| !e.done).map(|e| Course {
+            name: e.name.clone(),
+            need: 0,
+            color: String::new(),
+        }));
         Self {
             enabled,
             days,

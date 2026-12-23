@@ -132,6 +132,15 @@ fn tables(state: &AppState) -> [Table; 4] {
         }
     }
 
+    for extra in &state.offstock {
+        shopping.push(vec![
+            String::new(),
+            extra.name.clone(),
+            String::new(),
+            extra.done.to_string(),
+        ]);
+    }
+
     for name in &state.wishlist {
         let d = state.wish_details(name);
         wishlist.push(vec![
@@ -418,14 +427,24 @@ pub fn import(path: &Path, state: &mut AppState, format: SheetFormat) -> Result<
             }
             SHOPPING => {
                 next.checked.clear();
+                next.offstock.clear();
                 for row in rows(table) {
-                    let key = AppState::checked_key(&row.category(state)?, &row.required("name")?);
+                    let name = row.required("name")?;
                     let checked = match row.text("checked").to_lowercase().as_str() {
                         "true" => true,
                         "false" => false,
                         _ => return Err(row.error("checked")),
                     };
-                    next.checked.insert(key, checked);
+                    // No category: an item that is not in the stock
+                    if row.text("category").is_empty() {
+                        if !next.offstock_add(&name) {
+                            return Err(row.error("name"));
+                        }
+                        next.offstock_toggle(&name, checked);
+                    } else {
+                        let key = AppState::checked_key(&row.category(state)?, &name);
+                        next.checked.insert(key, checked);
+                    }
                 }
             }
             WISHLIST => {
@@ -517,6 +536,9 @@ mod tests {
             .checked
             .insert("Boissons:Lait, \"entier\"; 1L".into(), true);
         state.expiry_add_lot("Nourriture", "=Riz", 2, expiry::from_iso("2027-01-31"));
+        state.offstock_add("Piles");
+        state.offstock_add("Ampoule");
+        state.offstock_toggle("Ampoule", true);
         state.wish_add("Vélo");
         let _ = state.wish_update(
             "Vélo",
@@ -544,7 +566,7 @@ mod tests {
             let source = sample();
             export(&path, &source, format)?;
             let mut target = AppState::with_defaults();
-            assert_eq!(import(&path, &mut target, format)?, 5);
+            assert_eq!(import(&path, &mut target, format)?, 7);
             assert_eq!(snapshot(&target), snapshot(&source));
             std::fs::remove_file(path)?;
         }

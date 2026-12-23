@@ -6,7 +6,10 @@ use crate::data::{self, AppState};
 use crate::expiry;
 use crate::storage::{DavConfig, backup_local_fn, save_local, sync_save};
 use crate::wishlist::{WishColumn, WishGrouping, WishSection, format_price};
-use crate::{CatGroup, CatRow, CourseCat, CourseItem, ExpiryLotRow, MealSlot, StockItem, WishRow};
+use crate::{
+    CatGroup, CatRow, CourseCat, CourseItem, ExpiryLotRow, MealSlot, OffStockItem, StockItem,
+    WishRow,
+};
 use slint::{Color, ModelRc, SharedString, VecModel};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -196,6 +199,23 @@ pub fn make_course_cats(state: &AppState, search: &str) -> (ModelRc<CourseCat>, 
     }
 
     (ModelRc::new(VecModel::from(groups)), total, 0, total)
+}
+
+/// Returns the matching off-stock items, their number and how many are ticked.
+pub fn make_offstock(state: &AppState, search: &str) -> (ModelRc<OffStockItem>, i32, i32) {
+    let q = search.to_lowercase();
+    let rows: Vec<OffStockItem> = state
+        .offstock
+        .iter()
+        .filter(|e| e.name.to_lowercase().contains(&q))
+        .map(|e| OffStockItem {
+            name: e.name.clone().into(),
+            done: e.done,
+        })
+        .collect();
+    let total = rows.len() as i32;
+    let done = rows.iter().filter(|e| e.done).count() as i32;
+    (ModelRc::new(VecModel::from(rows)), total, done)
 }
 
 pub fn make_wishes(

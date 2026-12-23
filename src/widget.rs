@@ -88,7 +88,11 @@ fn shopping_panel(s: &Snapshot) -> Panel {
         .iter()
         .map(|c| Row {
             name: c.name.clone(),
-            value: format!("×{}", c.need),
+            value: if c.need > 0 {
+                format!("×{}", c.need)
+            } else {
+                String::new()
+            },
             value_color: GOLD,
             dot_color: parse_hex(&c.color).unwrap_or(GREY),
         })
