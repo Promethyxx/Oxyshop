@@ -3,13 +3,14 @@
 
 use crate::DavRow;
 use crate::language;
+use crate::sheets::{self, SheetFormat};
 use crate::state::{App, lock_app};
-use crate::storage::{
-    DavAccount, DavConfig, MAX_EXTRA, backup_on_exit, clear_config, dav_test, import_json,
-    save_config as save_cfg,
-};
 #[cfg(not(target_os = "android"))]
-use crate::storage::{default_export_path, export_json_to};
+use crate::storage::default_export_path;
+use crate::storage::{
+    DavAccount, DavConfig, MAX_EXTRA, backup_on_exit, clear_config, dav_test, export_json_to,
+    import_json, save_config as save_cfg,
+};
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
@@ -289,40 +290,43 @@ pub fn setup(
     ui.on_cfg_export({
         let app = app_state.clone();
         let toast = toast.clone();
-        move || {
-            let st = lock_app(&app);
+        move |format| {
+            let sheet = sheet_format(format);
+            let extension = sheet.map_or("json", SheetFormat::extension);
 
             #[cfg(not(target_os = "android"))]
-            let result = {
-                let default_path = default_export_path();
+            let path = {
+                let default_path = default_export_path().with_extension(extension);
                 let dialog = rfd::FileDialog::new()
-                    .add_filter("JSON", &["json"])
-                    .set_file_name(
-                        default_path
-                            .file_name()
-                            .map(|n| n.to_string_lossy().to_string())
-                            .unwrap_or_else(|| "oxyshop.json".to_string()),
-                    );
+                    .add_filter(extension.to_uppercase(), &[extension])
+                    .set_file_name(format!("oxyshop.{extension}"));
                 let dialog = match default_path.parent() {
                     Some(dir) => dialog.set_directory(dir),
                     None => dialog,
                 };
                 match dialog.save_file() {
-                    Some(path) => export_json_to(&path, &st.state),
+                    Some(path) => path,
                     None => return, // Cancelled by the user
                 }
             };
 
             #[cfg(target_os = "android")]
-            let result = crate::storage::export_json(&st.config, &st.state);
+            let path = crate::storage::android_data_dir().join(format!("oxyshop.{extension}"));
+
+            let st = lock_app(&app);
+            let result = match sheet {
+                Some(format) => sheets::export(&path, &st.state, format),
+                None => export_json_to(&path, &st.state).map(drop),
+            };
+            drop(st);
 
             match result {
-                Ok(p) => toast(&format!(
+                Ok(()) => toast(&format!(
                     "📤 {} : {}",
                     t!("exported"),
-                    p.file_name()
+                    path.file_name()
                         .map(|n| n.to_string_lossy().to_string())
-                        .unwrap_or_else(|| p.to_string_lossy().to_string())
+                        .unwrap_or_else(|| path.to_string_lossy().to_string())
                 )),
                 Err(e) => toast(&format!("⚠️ {}", e)),
             }
@@ -334,52 +338,39 @@ pub fn setup(
         let rs = rs.clone();
         let rc = rc.clone();
         let toast = toast.clone();
-        move || {
+        move |format| {
+            let sheet = sheet_format(format);
+            let extension = sheet.map_or("json", SheetFormat::extension);
+
             #[cfg(not(target_os = "android"))]
+            let path = match rfd::FileDialog::new()
+                .add_filter(extension.to_uppercase(), &[extension])
+                .pick_file()
             {
-                let file = rfd::FileDialog::new()
-                    .add_filter("JSON", &["json"])
-                    .pick_file();
-                if let Some(path) = file {
-                    let path_str = path.to_string_lossy().to_string();
-                    match import_json(&path_str) {
-                        Ok(new_state) => {
-                            let count = new_state.stock.len();
-                            {
-                                let mut st = lock_app(&app);
-                                st.state = new_state;
-                                st.state.migrate();
-                                st.save();
-                            }
-                            toast(&format!("📥 {}", t!("imported", count = count)));
-                            rs();
-                            rc();
-                        }
-                        Err(e) => toast(&format!("⚠️ {}", e)),
-                    }
-                }
-            }
+                Some(path) => path,
+                None => return,
+            };
+
+            // On Android: a file with a fixed name in the app data directory.
             #[cfg(target_os = "android")]
-            {
-                // On Android: try to import oxyshop-import.json from the app data directory.
-                let data_dir = crate::storage::android_data_dir();
-                let path = data_dir.join("oxyshop-import.json");
-                let path_str = path.to_string_lossy().to_string();
-                match import_json(&path_str) {
-                    Ok(new_state) => {
-                        let count = new_state.stock.len();
-                        {
-                            let mut st = lock_app(&app);
-                            st.state = new_state;
-                            st.state.migrate();
-                            st.save();
-                        }
-                        toast(&format!("📥 {}", t!("imported", count = count)));
-                        rs();
-                        rc();
-                    }
-                    Err(_) => toast(&format!("📥 {}", t!("place_import_file"))),
+            let path = {
+                let path =
+                    crate::storage::android_data_dir().join(format!("oxyshop-import.{extension}"));
+                if !path.exists() {
+                    let hint = t!("place_import_file").replace(".json", &format!(".{extension}"));
+                    toast(&format!("📥 {hint}"));
+                    return;
                 }
+                path
+            };
+
+            match import_file(&app, &path, sheet) {
+                Ok(count) => {
+                    toast(&format!("📥 {}", t!("imported", count = count)));
+                    rs();
+                    rc();
+                }
+                Err(e) => toast(&format!("⚠️ {}", e)),
             }
         }
     });
@@ -533,4 +524,37 @@ fn saved_message(config: &DavConfig) -> String {
     } else {
         format!("✅ {}", t!("config_saved"))
     }
+}
+
+fn sheet_format(index: i32) -> Option<SheetFormat> {
+    match index {
+        1 => Some(SheetFormat::Csv),
+        2 => Some(SheetFormat::Xlsx),
+        _ => None,
+    }
+}
+
+/// JSON replaces all the data, CSV and xlsx only the lists they contain.
+fn import_file(
+    app: &Arc<Mutex<App>>,
+    path: &std::path::Path,
+    sheet: Option<SheetFormat>,
+) -> Result<usize, String> {
+    let json = match sheet {
+        Some(_) => None,
+        None => Some(import_json(&path.to_string_lossy())?),
+    };
+    let mut st = lock_app(app);
+    let count = match (sheet, json) {
+        (Some(format), _) => sheets::import(path, &mut st.state, format)?,
+        (None, Some(mut new_state)) => {
+            new_state.migrate();
+            let count = new_state.stock.len();
+            st.state = new_state;
+            count
+        }
+        (None, None) => return Ok(0),
+    };
+    st.save();
+    Ok(count)
 }

@@ -266,8 +266,8 @@ export component AppWindow inherits Window {
     callback cfg-save-tolerance;
 
     // ── Export / Import ────────────────────────────────────────────────────
-    callback cfg-export;
-    callback cfg-import;
+    callback cfg-export(int);
+    callback cfg-import(int);
 
     // ── Item modal ─────────────────────────────────────────────────────────
     in-out property <bool>   item-modal-active;
@@ -524,8 +524,8 @@ export component AppWindow inherits Window {
                 save-config      => { root.cfg-save(); }
                 test-dav         => { root.cfg-test(); }
                 clear-config     => { root.cfg-clear(); }
-                export-data      => { root.cfg-export(); }
-                import-data      => { root.cfg-import(); }
+                export-data(f)   => { root.cfg-export(f); }
+                import-data(f)   => { root.cfg-import(f); }
                 set-backup-local(v)  => { root.cfg-set-backup-local(v); }
                 set-backup-webdav(v) => { root.cfg-set-backup-webdav(v); }
                 set-data-dir(p)      => { root.cfg-set-data-dir(p); }

@@ -12,11 +12,13 @@ pub use config::{
     DavAccount, DavConfig, MAX_EXTRA, clear_config, load_config, plain_http, save_config,
     store_token,
 };
+#[cfg(not(target_os = "android"))]
+pub use local::default_export_path;
 #[cfg(target_os = "android")]
 pub use local::export_json;
-pub use local::{backup_local_fn, delete_local_data, import_json, load_local, save_local};
-#[cfg(not(target_os = "android"))]
-pub use local::{default_export_path, export_json_to};
+pub use local::{
+    backup_local_fn, delete_local_data, export_json_to, import_json, load_local, save_local,
+};
 pub use sync::{
     backup_on_exit, dav_test, dropbox_fetch, google_fetch, make_client, onedrive_fetch,
     prepare_folder, sync_load, sync_profiles, sync_save,

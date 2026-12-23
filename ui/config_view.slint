@@ -81,8 +81,8 @@ export component ConfigView inherits Rectangle {
     callback save-config;
     callback test-dav;
     callback clear-config;
-    callback export-data;
-    callback import-data;
+    callback export-data(int);
+    callback import-data(int);
     callback theme-toggle;
     callback font-smaller;
     callback font-larger;
@@ -747,12 +747,16 @@ export component ConfigView inherits Rectangle {
                         }
 
                         HorizontalLayout {
-                            alignment: start;
-                            ActionBtn { label: I18n.export-button + " JSON"; small: true; width: 160px; clicked => { root.export-data(); } }
+                            spacing: 8px;
+                            ActionBtn { label: I18n.export-button + " JSON"; small: true; horizontal-stretch: 2; clicked => { root.export-data(0); } }
+                            ActionBtn { label: "CSV"; small: true; horizontal-stretch: 1; clicked => { root.export-data(1); } }
+                            ActionBtn { label: "XLSX"; small: true; horizontal-stretch: 1; clicked => { root.export-data(2); } }
                         }
                         HorizontalLayout {
-                            alignment: start;
-                            ActionBtn { label: I18n.import-button + " JSON"; primary: true; small: true; width: 160px; clicked => { root.import-data(); } }
+                            spacing: 8px;
+                            ActionBtn { label: I18n.import-button + " JSON"; primary: true; small: true; horizontal-stretch: 2; clicked => { root.import-data(0); } }
+                            ActionBtn { label: "CSV"; primary: true; small: true; horizontal-stretch: 1; clicked => { root.import-data(1); } }
+                            ActionBtn { label: "XLSX"; primary: true; small: true; horizontal-stretch: 1; clicked => { root.import-data(2); } }
                         }
                     }
                 }

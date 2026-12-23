@@ -39,6 +39,7 @@ mod reminder;
 #[cfg(target_os = "android")]
 mod scan;
 mod secrets;
+mod sheets;
 #[cfg(feature = "screenshots")]
 mod shots;
 mod state;
