@@ -96,35 +96,6 @@ export component WishlistView inherits Rectangle {
         }
 
         HorizontalLayout {
-            spacing: 8px; height: 38px;
-            Rectangle {
-                horizontal-stretch: 1;
-                border-radius: 10px;
-                border-width: 1px; border-color: Palette.card-border;
-                background: Palette.card; clip: true;
-                ti := TextInput {
-                    x: 10px; width: parent.width - 20px; height: parent.height;
-                    text <=> root.input;
-                    font-size: Palette.fs + 0.5px; color: Palette.text;
-                    vertical-alignment: center;
-                    accepted => { root.add(); }
-                }
-                if ti.text == "" && !ti.has-focus : Text {
-                    x: 10px; height: parent.height;
-                    text: I18n.new-wish;
-                    font-size: Palette.fs + 0.5px; color: Palette.text3;
-                    vertical-alignment: center;
-                }
-                TouchArea { clicked => { ti.focus(); } }
-            }
-            ActionBtn {
-                label: I18n.add-button; primary: true; small: true;
-                width: 90px; height: 38px;
-                clicked => { root.add(); }
-            }
-        }
-
-        HorizontalLayout {
             spacing: 6px;
             ActionBtn { label: I18n.all; small: true; primary: root.group == 0; horizontal-stretch: 1; clicked => { root.show(0); } }
             ActionBtn { label: I18n.by-style; small: true; primary: root.group == 1; horizontal-stretch: 1; clicked => { root.show(1); } }
@@ -194,6 +165,35 @@ export component WishlistView inherits Rectangle {
                         clicked => { root.open(row.name); }
                     }
                 }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 8px; height: 38px;
+            Rectangle {
+                horizontal-stretch: 1;
+                border-radius: 10px;
+                border-width: 1px; border-color: Palette.card-border;
+                background: Palette.card; clip: true;
+                ti := TextInput {
+                    x: 10px; width: parent.width - 20px; height: parent.height;
+                    text <=> root.input;
+                    font-size: Palette.fs + 0.5px; color: Palette.text;
+                    vertical-alignment: center;
+                    accepted => { root.add(); }
+                }
+                if ti.text == "" && !ti.has-focus : Text {
+                    x: 10px; height: parent.height;
+                    text: I18n.new-wish;
+                    font-size: Palette.fs + 0.5px; color: Palette.text3;
+                    vertical-alignment: center;
+                }
+                TouchArea { clicked => { ti.focus(); } }
+            }
+            ActionBtn {
+                label: I18n.add-button; primary: true; small: true;
+                width: 90px; height: 38px;
+                clicked => { root.add(); }
             }
         }
     }
