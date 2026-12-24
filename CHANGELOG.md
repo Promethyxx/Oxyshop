@@ -15,10 +15,6 @@
 ### 📚 Documentation
 
 - Add roadmap link to README
-
-### ⚙️ Miscellaneous Tasks
-
-- *(release)* 3.3.0
 ## [3.2.0] - 2026-12-22
 
 ### 🚀 Features
@@ -34,10 +30,6 @@
 ### 📚 Documentation
 
 - Changelog update
-
-### ⚙️ Miscellaneous Tasks
-
-- *(release)* 3.2.0
 ## [3.1.3] - 2026-12-21
 
 ### 🐛 Bug Fixes
@@ -86,8 +78,6 @@
 ### 📚 Documentation
 
 - Update roadmap
-- Update ROADMAP
-- Update ROADMAP
 - *(readme)* Rename screenshots
 
 ### 🎨 Styling
@@ -127,9 +117,6 @@
 
 - Bump version to 2.5.0
 - Bump version to 3.0.0
-
-### 💼 Other
-
 - Declare the minimum Rust version 1.100
 ## [2.4.3] - 2026-12-16
 
@@ -168,7 +155,6 @@
 
 - *(msix)* Generate manifest languages from i18n/*.toml
 - *(cargo)* Add package description, repository, readme and publish = false
-- *(release)* Bump version to 2.4.1
 - Update Cargo.lock
 ## [2.4.0] - 2026-12-14
 
@@ -210,15 +196,22 @@
 - Bump version to 2.3.0
 ## [2.2.2] - 2026-12-12
 
+### 🐛 Bug Fixes
+
+- Start with an empty app and translate built-in categories
+
 ### 📚 Documentation
 
 - Update changelog
 ## [2.2.1] - 2026-12-12
 
+### 🐛 Bug Fixes
+
+- Replace tab icons missing on Windows
+
 ### ⚙️ Miscellaneous Tasks
 
 - Install cargo-apk2 from crates.io
-- *(release)* 2.2.1
 ## [2.2.0] - 2026-12-11
 
 ### 🚀 Features
@@ -233,6 +226,7 @@
 - Store WebDAV passwords in the system keystore
 - Add Dropbox sync
 - Add Google Drive sync
+- *(android)* [**breaking**] Add expiry and shopping home-screen widgets, require Android 12
 
 ### 🐛 Bug Fixes
 
@@ -245,27 +239,30 @@
 - Update BUILD.md
 - Update README
 - Use relative BUILD and license links, fix typos
-- Update README
 - Add screenshots, features and badges to README
 - Add screenshots
 
 ### ⚙️ Miscellaneous Tasks
 
-- Install cargo-apk2 from fork with receiver support
-
-### 💼 Other
-
 - Add oxyshop cargo profile for local release signing and anndroid sdk version 28 >31
+- Install cargo-apk2 from fork with receiver support
 ## [2.1.0] - 2026-12-08
 
 ### 🚀 Features
 
 - Merge expiry into stock
 
+### 🐛 Bug Fixes
+
+- Use the user data directory when the app folder is read-only
+
 ### 🎨 Styling
 
 - Match Oxycash header title
-- Match Oxycash header title
+
+### ⚙️ Miscellaneous Tasks
+
+- Build MSIX package for the Microsoft Store
 ## [2.0.0] - 2026-12-07
 
 ### 🚀 Features
@@ -287,12 +284,18 @@
 - Add license to cargo
 - Update ocr to jiff 1.1
 - Update deps
+- Use cargo-ap2 instead of cargo apk
 - Update notify for windows
 
 ### 💼 Other
 
 - Update deps and code for jiff 1
 ## [1.1.2] - 2026-11-28
+
+### 🚀 Features
+
+- Add camera scan
+- Add option to disable tabs
 
 ### 🐛 Bug Fixes
 
@@ -302,22 +305,114 @@
 
 - Update README roadmap
 - Rename CONTRIBUTING.md
-- Update README roadmap
 - Add SECURITY.md
-- Update README roadmap
-- Update README roadmap
-- Update README roadmap
-- Update README roadmap
-- Update README roadmap
 
 ### ⚙️ Miscellaneous Tasks
 
+- Ci
+- Build wrong folder
 - Add git-cliff config
 - Use NDK 30 and set ANDROID_NDK_ROOT
 - Replace chrono with jiff
-- Update target_sdk_version to 37
 - Update target_sdk_version to 37
 - Release 1.1.2
 - Add deny.toml
 - Fix sdk
 - Update scan format
+## [1.0.2] - 2026-11-08
+
+### 🚀 Features
+
+- Add expiration tab
+
+### ⚙️ Miscellaneous Tasks
+
+- Rename ci and warning deletion for android
+## [0.8.3] - 2026-10-13
+
+### 📚 Documentation
+
+- README
+## [0.8.2] - 2026-10-12
+
+### 📚 Documentation
+
+- README
+
+### ⚙️ Miscellaneous Tasks
+
+- CI
+## [0.8.1] - 2026-07-02
+
+### ⚙️ Miscellaneous Tasks
+
+- Androird manisfest
+- Complete backup of 0.8.1 assets and ci sdk target 36
+
+### 💼 Other
+
+- Return to 0.8.1
+## [0.9.2] - 2026-07-01
+
+### ⚙️ Miscellaneous Tasks
+
+- Ci and assets
+## [0.9.1] - 2026-07-01
+
+### ⚙️ Miscellaneous Tasks
+
+- For ci
+
+### 💼 Other
+
+- Forget to rename in cargo
+## [0.8.0] - 2026-07-01
+
+### 📚 Documentation
+
+- README
+
+### ⚙️ Miscellaneous Tasks
+
+- Ci
+- Ci2
+## [0.7.1] - 2026-06-25
+
+### 📚 Documentation
+
+- README
+- Contributing and manifest
+
+### ⚙️ Miscellaneous Tasks
+
+- Assets
+## [0.6.3] - 2026-05-30
+
+### ⚙️ Miscellaneous Tasks
+
+- Build.rs
+- CI
+- Android Sdk min 36 to 28
+- CI2
+## [0.6.2] - 2026-05-24
+
+### 🐛 Bug Fixes
+
+- Kinoite fix
+- Build.rs fix android
+- Build.rs fix linux
+
+### 📚 Documentation
+
+- README
+- Licence
+
+### ⚙️ Miscellaneous Tasks
+
+- Assets
+- Rename build
+
+### 💼 Other
+
+- First commit
+- Oxyshop
