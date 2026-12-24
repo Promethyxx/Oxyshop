@@ -90,7 +90,9 @@ Usage: [USAGE.md](USAGE.md) · Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.
 - Stock by category, with counters for items in stock, low and missing, and a target quantity per item
 - Expiry dates with reminders, and expiry date reading with the camera (Android)
 - Resizable home-screen widgets for expiring items and the shopping list (Android)
-- Shopping list: checking an item as purchased adds it to your stock
+- Shopping list: checking an item as purchased adds it to your stock, and you can add items that are not in the stock
+- Print the whole stock as a PDF
+- CSV and xlsx import and export
 - Wishlist and meals menu
 - Local JSON storage, with optional synchronization through WebDAV, Nextcloud, Dropbox, Google Drive or OneDrive
 - Sync passwords and tokens kept in the system keystore
@@ -99,6 +101,8 @@ Usage: [USAGE.md](USAGE.md) · Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.
 ## Quick Start
 
 1. Download the latest release from [Releases](https://github.com/Promethyxx/Oxyshop/releases)
+
+   On Windows, Oxyshop is also on the [Microsoft Store](https://apps.microsoft.com/detail/9PL4QC0MDP6B): `winget install 9PL4QC0MDP6B --source msstore`
 2. Run the executable - no installation needed
 3. Set up your profile, it will be stored in a JSON
 4. You can import or export JSON profile
