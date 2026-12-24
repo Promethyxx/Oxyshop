@@ -1,8 +1,24 @@
-## [3.3.0] - 2026-12-22
+## [3.3.1] - 2026-12-24
+
+### 🐛 Bug Fixes
+
+- *(ui)* Move the wishlist add bar below the list
+## [3.3.0] - 2026-12-23
 
 ### 🚀 Features
 
 - *(stock)* Print the whole stock as a PDF
+- *(ui)* Move the tab bar to the top and put JSON export and import on separate rows
+- *(config)* Import and export CSV and xlsx files
+- *(shopping)* Add items that are not in the stock
+
+### 📚 Documentation
+
+- Add roadmap link to README
+
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* 3.3.0
 ## [3.2.0] - 2026-12-22
 
 ### 🚀 Features
