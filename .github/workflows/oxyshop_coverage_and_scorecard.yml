@@ -1,6 +1,9 @@
 name: Oxyshop coverage and scorecard
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "17 1 * * 1"
+      timezone: "Europe/Zurich"
 permissions:
   contents: read
 jobs:
