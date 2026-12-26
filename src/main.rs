@@ -21,6 +21,8 @@ mod downloads;
 mod dropbox;
 mod expiry;
 mod google;
+#[cfg(target_os = "android")]
+mod import_picker;
 mod language;
 mod limits;
 mod merge;

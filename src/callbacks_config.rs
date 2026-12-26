@@ -332,39 +332,41 @@ pub fn setup(
         let rs = rs.clone();
         let rc = rc.clone();
         let toast = toast.clone();
+        #[cfg(target_os = "android")]
+        let waiting = std::cell::RefCell::new(None);
         move |format| {
             let sheet = sheet_format(format);
             let extension = sheet.map_or("json", SheetFormat::extension);
+            let finish = {
+                let (app, rs, rc, toast) = (app.clone(), rs.clone(), rc.clone(), toast.clone());
+                move |path: &std::path::Path| match import_file(&app, path, sheet) {
+                    Ok(count) => {
+                        toast(&format!("📥 {}", t!("imported", count = count)));
+                        rs();
+                        rc();
+                    }
+                    Err(e) => toast(&format!("⚠️ {}", e)),
+                }
+            };
 
             #[cfg(not(target_os = "android"))]
-            let path = match rfd::FileDialog::new()
+            if let Some(path) = rfd::FileDialog::new()
                 .add_filter(extension.to_uppercase(), &[extension])
                 .pick_file()
             {
-                Some(path) => path,
-                None => return,
-            };
+                finish(&path);
+            }
 
-            // On Android: a file with a fixed name in the app data directory.
             #[cfg(target_os = "android")]
-            let path = {
+            {
                 let path =
                     crate::storage::android_data_dir().join(format!("oxyshop-import.{extension}"));
-                if !path.exists() {
-                    let hint = t!("place_import_file").replace(".json", &format!(".{extension}"));
-                    toast(&format!("📥 {hint}"));
-                    return;
-                }
-                path
-            };
-
-            match import_file(&app, &path, sheet) {
-                Ok(count) => {
-                    toast(&format!("📥 {}", t!("imported", count = count)));
-                    rs();
-                    rc();
-                }
-                Err(e) => toast(&format!("⚠️ {}", e)),
+                let toast = toast.clone();
+                let timer = crate::import_picker::pick(path, move |picked| match picked {
+                    Ok(path) => finish(path),
+                    Err(()) => toast(&format!("⚠️ {}", t!("import_failed"))),
+                });
+                *waiting.borrow_mut() = timer;
             }
         }
     });

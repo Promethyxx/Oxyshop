@@ -129,6 +129,10 @@ name = "android.app.lib_name"
 actions    = ["android.intent.action.MAIN"]
 categories = ["android.intent.category.LAUNCHER"]
 
+[[package.metadata.android.application.activity]]
+name     = "io.github.promethyxx.oxyshop.ImportActivity"
+exported = false
+
 [[package.metadata.android.application.receiver]]
 name     = "io.github.promethyxx.oxyshop.ExpiryWidget"
 label    = "@string/widget_expiry_label"

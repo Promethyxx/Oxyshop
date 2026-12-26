@@ -49,7 +49,7 @@ The main profile is stored in `oxyshop.json`, the others in `oxyshop_p_<id>.json
 ## Import and export
 
 - **Export** writes the data of the current profile to a JSON file. On desktop you choose where to save it. On Android it is written to `Download/Oxyshop`.
-- **Import** replaces the data of the current profile with a JSON file. On Android it reads `oxyshop-import.json` from the private folder of the app.
+- **Import** replaces the data of the current profile with a JSON file. On Android you choose the file with the system file picker.
 
 ## Synchronization
 
