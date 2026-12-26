@@ -39,6 +39,7 @@ fn window(dir: std::path::PathBuf) -> Result<Screen, slint::PlatformError> {
         state: AppState::with_defaults(),
         config,
         dav_ok: false,
+        uploads: crate::upload::Uploader::default(),
         ctx_target: -1,
         meal_target: -1,
         category_edit: String::new(),
@@ -672,5 +673,22 @@ fn the_newest_server_wins_and_damaged_files_are_reported() -> Outcome {
         server.store().put(&format!("{folder}/{index}"), "damaged");
     }
     assert!(sync_profiles(&cfg, false).is_err());
+    Ok(())
+}
+
+#[test]
+fn a_failed_upload_drops_the_badge_and_is_told_once() -> Outcome {
+    let screen = screen()?;
+    let mut st = lock_app(&screen.app);
+    st.config.url = "https://example.invalid/dav".into();
+    st.config.user = "u".into();
+    st.config.pass = "p".into();
+    assert_eq!(st.synced(Ok(())), None);
+    assert_eq!(st.sync_state_int(), 1);
+    assert_eq!(st.synced(Err("down".into())).as_deref(), Some("down"));
+    assert_eq!(st.sync_state_int(), 2);
+    assert_eq!(st.synced(Err("down".into())), None);
+    assert_eq!(st.synced(Ok(())), None);
+    assert_eq!(st.sync_state_int(), 1);
     Ok(())
 }

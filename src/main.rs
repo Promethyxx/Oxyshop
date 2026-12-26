@@ -48,6 +48,7 @@ mod storage;
 mod test_dav;
 #[cfg(all(test, not(target_os = "android")))]
 mod ui_tests;
+mod upload;
 #[cfg(target_os = "android")]
 mod widget;
 #[cfg(not(target_os = "android"))]
@@ -129,6 +130,7 @@ fn run() {
         state,
         config: config.clone(),
         dav_ok,
+        uploads: upload::Uploader::default(),
         ctx_target: -1,
         meal_target: -1,
         category_edit: String::new(),
@@ -203,6 +205,7 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
     let refresh_meals = make_refresh_meals(ui, app_state);
     let refresh_sync = make_refresh_sync(ui, app_state);
     let toast = make_toast(ui);
+    watch_uploads(app_state, &refresh_sync, &toast);
 
     callbacks_data::setup(
         ui,
@@ -258,6 +261,27 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
         &toast,
     );
     [refresh_stock, refresh_courses, refresh_meals, refresh_sync]
+}
+
+/// Keeps the sync badge in step with the uploads and says when they start failing.
+fn watch_uploads(app_state: &Arc<Mutex<App>>, refresh_sync: &RefreshFn, toast: &ToastFn) {
+    let app = Arc::downgrade(app_state);
+    let refresh = refresh_sync.clone();
+    let toast = toast.clone();
+    lock_app(app_state).uploads.watch(move |result| {
+        let app = app.clone();
+        let refresh = refresh.clone();
+        let toast = toast.clone();
+        // Fails only once the window is gone
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(app) = app.upgrade() else { return };
+            let failure = lock_app(&app).synced(result);
+            refresh();
+            if let Some(e) = failure {
+                toast(&format!("⚠️ {e}"));
+            }
+        });
+    });
 }
 
 // ── Initial population + shared closures ────────────────────────────────────

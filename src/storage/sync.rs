@@ -52,34 +52,38 @@ fn backup_dav_upload(
         .send();
 }
 
-/// Full backup on exit (local + WebDAV).
+/// Full backup on exit (local + WebDAV), returns once it is sent.
 pub fn backup_on_exit(cfg: &DavConfig, state: &AppState) {
     backup_local_fn(cfg, state);
     let accounts = cfg.accounts();
-    if cfg.backup_webdav && !accounts.is_empty() {
-        let body = match serde_json::to_string_pretty(state) {
-            Ok(t) => t,
-            Err(_) => return,
-        };
-        let prefix = profiles::backup_prefix(&cfg.active_profile);
-        std::thread::spawn(move || {
-            let ts = ts_filename();
-            if let Ok(client) = make_client() {
-                for account in &accounts {
-                    if let Err(e) = prepare_folder(&client, account) {
-                        eprintln!("backup: {e}");
-                        continue;
-                    }
-                    backup_dav_upload(
-                        &client,
-                        &account.backup_url(&prefix, &ts),
-                        &account.user,
-                        &account.pass,
-                        &body,
-                    );
-                }
-            }
-        });
+    if !cfg.backup_webdav || accounts.is_empty() {
+        return;
+    }
+    let body = match serde_json::to_string_pretty(state) {
+        Ok(t) => t,
+        Err(_) => return,
+    };
+    let prefix = profiles::backup_prefix(&cfg.active_profile);
+    let ts = ts_filename();
+    let client = match make_client() {
+        Ok(client) => client,
+        Err(e) => {
+            eprintln!("backup: {e}");
+            return;
+        }
+    };
+    for account in &accounts {
+        if let Err(e) = prepare_folder(&client, account) {
+            eprintln!("backup: {e}");
+            continue;
+        }
+        backup_dav_upload(
+            &client,
+            &account.backup_url(&prefix, &ts),
+            &account.user,
+            &account.pass,
+            &body,
+        );
     }
 }
 

@@ -4,7 +4,8 @@
 use crate::categories::display_name;
 use crate::data::{self, AppState};
 use crate::expiry;
-use crate::storage::{DavConfig, backup_local_fn, save_local, sync_save};
+use crate::storage::{DavConfig, backup_local_fn, save_local};
+use crate::upload::Uploader;
 use crate::wishlist::{WishColumn, WishGrouping, WishSection, format_price};
 use crate::{
     CatGroup, CatRow, CourseCat, CourseItem, ExpiryLotRow, MealSlot, OffStockItem, StockItem,
@@ -18,6 +19,7 @@ pub struct App {
     pub state: AppState,
     pub config: DavConfig,
     pub dav_ok: bool,
+    pub uploads: Uploader,
     pub ctx_target: i32,
     pub meal_target: i32,
     pub category_edit: String,
@@ -53,12 +55,11 @@ impl App {
         }
     }
 
-    fn save_bg(state: AppState, cfg: DavConfig) {
-        std::thread::spawn(move || {
-            if let Err(e) = sync_save(&cfg, &state) {
-                eprintln!("Synchronisation échouée : {e}");
-            }
-        });
+    /// Records the outcome of an upload and returns the error to show, once per outage.
+    pub fn synced(&mut self, result: Result<(), String>) -> Option<String> {
+        let was_ok = self.dav_ok;
+        self.dav_ok = result.is_ok() && self.config.sync_configured();
+        result.err().filter(|_| was_ok)
     }
 
     pub fn reset_profile(&mut self) {
@@ -74,7 +75,7 @@ impl App {
             eprintln!("Sauvegarde locale échouée : {e}");
         }
         if self.config.sync_configured() {
-            Self::save_bg(self.state.clone(), self.config.clone());
+            self.uploads.save(self.config.clone(), self.state.clone());
         }
     }
 }

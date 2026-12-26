@@ -504,16 +504,35 @@ pub fn setup(
 
     ui.window().on_close_requested({
         let app = app_state.clone();
-        #[cfg(not(target_os = "android"))]
         let ui_weak = ui.as_weak();
+        let closing = std::cell::Cell::new(false);
         move || {
             #[cfg(not(target_os = "android"))]
             if let Some(ui) = ui_weak.upgrade() {
                 crate::window_state::save(ui.window());
             }
             let st = lock_app(&app);
-            backup_on_exit(&st.config, &st.state);
-            slint::CloseRequestResponse::HideWindow
+            if !st.config.sync_configured() {
+                backup_on_exit(&st.config, &st.state);
+                return slint::CloseRequestResponse::HideWindow;
+            }
+            // Closing a second time does not wait for the server
+            if closing.replace(true) {
+                return slint::CloseRequestResponse::HideWindow;
+            }
+            let (uploads, config, state) =
+                (st.uploads.clone(), st.config.clone(), st.state.clone());
+            let ui_weak = ui_weak.clone();
+            std::thread::spawn(move || {
+                uploads.flush();
+                backup_on_exit(&config, &state);
+                let _ = ui_weak.upgrade_in_event_loop(|ui| {
+                    if let Err(e) = ui.hide() {
+                        eprintln!("close: {e}");
+                    }
+                });
+            });
+            slint::CloseRequestResponse::KeepWindowShown
         }
     });
 }
