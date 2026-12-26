@@ -29,3 +29,18 @@ jobs:
       with:
         name: crash-${{ matrix.target }}
         path: fuzz/artifacts
+
+  cleanup:
+    needs: fuzz
+    runs-on: ubuntu-latest
+    name: Delete previous runs
+    permissions:
+      actions: write
+    steps:
+    - name: Delete previous runs
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        GH_REPO: ${{ github.repository }}
+      run: |
+        gh run list --workflow oxyshop_fuzz.yml --status completed --limit 1000 --json databaseId --jq '.[].databaseId' |
+          xargs -r -n 1 gh run delete
