@@ -115,7 +115,8 @@ jobs:
           - --socket=wayland
           - --socket=fallback-x11
           - --device=dri
-          - --filesystem=home
+          - --filesystem=xdg-documents
+          - --filesystem=xdg-config/user-dirs.dirs:ro
         modules:
           - name: Oxyshop
             buildsystem: simple
