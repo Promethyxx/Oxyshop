@@ -63,7 +63,9 @@ use state::{
     make_offstock, make_wishes,
 };
 use std::sync::{Arc, Mutex};
-use storage::{backup_on_exit, first_start_of_the_day, load_config, load_local};
+use storage::{
+    backup_on_exit, first_start_of_the_day, load_config, load_local, set_aside_unreadable_config,
+};
 use wishlist::{WishColumn, WishGrouping};
 
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -107,6 +109,7 @@ fn main() {
 // ── Run ───────────────────────────────────────────────────────────────────────
 
 fn run() {
+    let unreadable = set_aside_unreadable_config();
     let config = load_config();
     // Shown right away, the servers are read once the window is there
     let mut state = load_local(&config).unwrap_or_else(AppState::with_defaults);
@@ -169,6 +172,9 @@ fn run() {
     populate_initial(&ui, &app_state);
 
     let refreshes = wire(&ui, &app_state);
+    if let Some(file) = unreadable {
+        make_toast(&ui)(&format!("⚠️ {}", t!("config_unreadable", file = file)));
+    }
     if connecting {
         lock_app(&app_state).uploads.save(config.clone());
         callbacks_profiles::resync(&ui, &app_state, &refreshes);

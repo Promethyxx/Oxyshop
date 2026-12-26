@@ -10,7 +10,7 @@ pub use paths::{android_data_dir, set_android_data_dir};
 
 pub use config::{
     DavAccount, DavConfig, MAX_EXTRA, clear_config, load_config, plain_http, save_config,
-    store_token,
+    set_aside_unreadable_config, store_token,
 };
 #[cfg(not(target_os = "android"))]
 pub use local::default_export_path;

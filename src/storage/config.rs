@@ -1,4 +1,4 @@
-use super::local::write_atomic;
+use super::local::{sibling, ts_filename, write_atomic};
 use super::paths::{backup_dir, base_dir, config_path, old_config_path};
 use crate::profiles::{self, Profile};
 use crate::secrets::Vault;
@@ -274,6 +274,28 @@ fn extra_account(index: usize) -> String {
     account_name(&extra_name(index))
 }
 
+/// A configuration that cannot be read would be replaced by the defaults at the next
+/// save: it is renamed first, and the new name returned to tell the user.
+pub fn set_aside_unreadable_config() -> Option<String> {
+    set_aside(&config_path())
+}
+
+fn set_aside(path: &Path) -> Option<String> {
+    let readable =
+        std::fs::read_to_string(path).map(|text| serde_json::from_str::<DavConfig>(&text).is_ok());
+    match readable {
+        Ok(true) => return None,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        Ok(false) | Err(_) => {}
+    }
+    let kept = sibling(path, &format!(".unreadable-{}", ts_filename()));
+    if let Err(e) = std::fs::rename(path, &kept) {
+        eprintln!("config: {e}");
+        return None;
+    }
+    kept.file_name().map(|n| n.to_string_lossy().into_owned())
+}
+
 pub fn load_config() -> DavConfig {
     let path = config_path();
     let mut cfg: DavConfig = std::fs::read_to_string(&path)
@@ -405,6 +427,21 @@ mod tests {
         cfg.normalize_profiles();
         assert_eq!(cfg.live_profiles().count(), 1);
         assert_eq!(cfg.active_profile, profiles::MAIN);
+    }
+
+    #[test]
+    fn an_unreadable_config_is_kept_aside() -> std::io::Result<()> {
+        let dir = std::env::temp_dir().join(format!("oxyshop-aside-{}", std::process::id()));
+        std::fs::create_dir_all(&dir)?;
+        let path = dir.join("config.json");
+        assert!(set_aside(&path).is_none());
+        std::fs::write(&path, "{}")?;
+        assert!(set_aside(&path).is_none());
+        std::fs::write(&path, "{ broken")?;
+        let kept = set_aside(&path).unwrap_or_default();
+        assert!(!path.exists());
+        assert_eq!(std::fs::read_to_string(dir.join(kept))?, "{ broken");
+        std::fs::remove_dir_all(&dir)
     }
 
     #[test]
