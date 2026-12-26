@@ -63,7 +63,7 @@ use state::{
     make_offstock, make_wishes,
 };
 use std::sync::{Arc, Mutex};
-use storage::{load_config, load_local, sync_load};
+use storage::{load_config, load_local};
 use wishlist::{WishColumn, WishGrouping};
 
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -107,26 +107,18 @@ fn main() {
 // ── Run ───────────────────────────────────────────────────────────────────────
 
 fn run() {
-    let mut config = load_config();
-    if config.sync_configured() {
-        callbacks_profiles::sync_at_startup(&mut config);
-    }
-
-    let synced = config.sync_configured().then(|| sync_load(&config));
-    let dav_ok = matches!(synced, Some(Ok(_)));
-    let (mut state, conflicts) = match synced {
-        Some(Ok(synced)) => synced,
-        _ => (
-            load_local(&config).unwrap_or_else(AppState::with_defaults),
-            Vec::new(),
-        ),
-    };
+    let config = load_config();
+    // Shown right away, the servers are read once the window is there
+    let mut state = load_local(&config).unwrap_or_else(AppState::with_defaults);
     state.migrate();
+    let connecting = config.sync_configured();
 
     let app_state = Arc::new(Mutex::new(App {
+        opening: connecting.then(|| (config.active_profile.clone(), state.clone())),
+        connecting,
         state,
         config: config.clone(),
-        dav_ok,
+        dav_ok: false,
         uploads: upload::Uploader::default(),
         ctx_target: -1,
         meal_target: -1,
@@ -134,7 +126,7 @@ fn run() {
         expiry_edit_key: String::new(),
         expiry_edit_lot: -1,
         session_states: std::collections::HashMap::new(),
-        conflicts: [(config.active_profile.clone(), conflicts)].into(),
+        conflicts: std::collections::HashMap::new(),
     }));
 
     #[cfg(feature = "screenshots")]
@@ -172,7 +164,11 @@ fn run() {
 
     populate_initial(&ui, &app_state);
 
-    let _refreshes = wire(&ui, &app_state);
+    let refreshes = wire(&ui, &app_state);
+    if connecting {
+        lock_app(&app_state).uploads.save(config.clone());
+        callbacks_profiles::resync(&ui, &app_state, &refreshes);
+    }
     #[cfg(target_os = "android")]
     scan::setup(&ui);
     #[cfg(any(target_os = "android", target_os = "windows"))]
@@ -188,7 +184,7 @@ fn run() {
     window_state::restore(&ui);
 
     #[cfg(feature = "screenshots")]
-    let _shots = shots::start(&ui, _refreshes.to_vec());
+    let _shots = shots::start(&ui, refreshes.to_vec());
 
     if let Err(e) = ui.run() {
         eprintln!("UI event loop error: {e}");
@@ -209,7 +205,7 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
         refresh_meals.clone(),
         refresh_sync.clone(),
     ];
-    watch_uploads(app_state, &refresh_all, &toast);
+    watch_uploads(ui, app_state, &refresh_all, &toast);
     callbacks_conflicts::setup(ui, app_state, &refresh_all);
 
     callbacks_data::setup(
@@ -269,7 +265,13 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
 }
 
 /// Exchanges the data after each save and shows what came of it.
-fn watch_uploads(app_state: &Arc<Mutex<App>>, refreshers: &[RefreshFn], toast: &ToastFn) {
+fn watch_uploads(
+    ui: &AppWindow,
+    app_state: &Arc<Mutex<App>>,
+    refreshers: &[RefreshFn],
+    toast: &ToastFn,
+) {
+    let ui_weak = ui.as_weak();
     let app = Arc::downgrade(app_state);
     let refreshers = refreshers.to_vec();
     let toast = toast.clone();
@@ -280,12 +282,14 @@ fn watch_uploads(app_state: &Arc<Mutex<App>>, refreshers: &[RefreshFn], toast: &
             eprintln!("sync: {e}");
         }
         let app = app.clone();
+        let ui_weak = ui_weak.clone();
         let refreshers = refreshers.clone();
         let toast = toast.clone();
         // Fails only once the window is gone
         let _ = slint::invoke_from_event_loop(move || {
             let Some(app) = app.upgrade() else { return };
             let changed = matches!(result, Ok(true));
+            let succeeded = result.is_ok();
             let failure = lock_app(&app).synced(result.map(|_| ()));
             // The last one redraws the badge and the conflicts
             let first = if changed { 0 } else { refreshers.len() - 1 };
@@ -294,6 +298,11 @@ fn watch_uploads(app_state: &Arc<Mutex<App>>, refreshers: &[RefreshFn], toast: &
             }
             if let Some(e) = failure {
                 toast(&format!("⚠️ {e}"));
+            }
+            // Waits for an up to date copy, as at startup
+            if succeeded && let (Some(ui), [stock, courses, ..]) = (ui_weak.upgrade(), &*refreshers)
+            {
+                callbacks_expiry::remove_expired(&ui, &app, stock, courses);
             }
         });
     });

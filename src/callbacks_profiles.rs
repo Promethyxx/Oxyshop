@@ -62,18 +62,6 @@ pub fn show(ui: &AppWindow, config: &DavConfig) {
     ui.set_profiles(ModelRc::new(VecModel::from(rows)));
 }
 
-pub fn sync_at_startup(config: &mut DavConfig) {
-    let main_is_empty = load_local(&config.for_profile(MAIN)).is_none_or(|s| is_blank(&s));
-    match sync_profiles(config, main_is_empty) {
-        Ok(list) => {
-            config.profiles = list;
-            config.normalize_profiles();
-            save_settings(config);
-        }
-        Err(e) => eprintln!("profiles: {e}"),
-    }
-}
-
 fn refresh_all(refreshers: &[RefreshFn]) {
     for refresh in refreshers {
         refresh();

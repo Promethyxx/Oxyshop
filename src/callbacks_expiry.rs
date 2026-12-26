@@ -12,7 +12,7 @@ const REPORT_FOR: Duration = Duration::from_secs(6);
 const REPORT_MAX: usize = 5;
 
 /// Take expired products out of the stock, if the user enabled it.
-fn remove_expired(ui: &AppWindow, app: &Arc<Mutex<App>>, rs: &RefreshFn, rc: &RefreshFn) {
+pub fn remove_expired(ui: &AppWindow, app: &Arc<Mutex<App>>, rs: &RefreshFn, rc: &RefreshFn) {
     if ui.get_dates_active() || ui.get_lot_modal_active() {
         return;
     }

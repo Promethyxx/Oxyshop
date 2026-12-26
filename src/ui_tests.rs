@@ -47,6 +47,8 @@ fn window(dir: std::path::PathBuf) -> Result<Screen, slint::PlatformError> {
         expiry_edit_lot: -1,
         session_states: std::collections::HashMap::new(),
         conflicts: std::collections::HashMap::new(),
+        opening: None,
+        connecting: false,
     }));
     let ui = AppWindow::new()?;
     let _refreshes = wire(&ui, &app);
@@ -598,8 +600,8 @@ fn two_devices_share_their_profiles_through_a_server() -> Outcome {
     let mut config = lock_app(&second.app).config.clone();
     config.profiles.clear();
     config.normalize_profiles();
-    crate::callbacks_profiles::sync_at_startup(&mut config);
-    assert!(config.live_profiles().any(|p| p.name == "Boat"));
+    let listed = sync_profiles(&config, true)?;
+    assert!(listed.iter().any(|p| !p.deleted && p.name == "Boat"));
     Ok(())
 }
 
@@ -780,5 +782,45 @@ fn an_upload_merges_and_the_conflict_is_settled_from_the_screen() -> Outcome {
     screen.ui.invoke_conflict_settle(0, true);
     assert_eq!(screen.stock(), [("Rice".to_string(), 4, 5)]);
     assert_eq!(screen.ui.get_conflict_count(), 0);
+    Ok(())
+}
+
+#[test]
+fn what_is_typed_before_the_servers_answer_is_kept() -> Outcome {
+    let screen = screen()?;
+    let server = Server::start()?;
+    let (cfg, other) = {
+        let mut st = lock_app(&screen.app);
+        st.config.url = server.url.clone();
+        st.config.user = "u".into();
+        st.config.pass = "p".into();
+        let mut other = st.config.clone();
+        other.data_dir = std::path::Path::new(&st.config.data_dir)
+            .join("other")
+            .to_string_lossy()
+            .into_owned();
+        (st.config.clone(), other)
+    };
+    let mut theirs = AppState::with_defaults();
+    theirs.wish_add("Lamp");
+    sync_save(&other, &theirs)?;
+
+    // Never synchronised, starting while the server is down
+    {
+        let mut st = lock_app(&screen.app);
+        st.state.wish_add("Old");
+        st.opening = Some((st.config.active_profile.clone(), st.state.clone()));
+        st.state.wish_add("Rug");
+    }
+    server.store().refuse = Some(500);
+    assert!(crate::state::exchange(&screen.app, &cfg).is_err());
+
+    server.store().refuse = None;
+    assert!(crate::state::exchange(&screen.app, &cfg)?);
+    let st = lock_app(&screen.app);
+    assert_eq!(st.state.wishlist, ["Lamp", "Rug"]);
+    assert!(st.opening.is_none());
+    drop(st);
+    assert_eq!(sync_load(&other)?.0.wishlist, ["Lamp", "Rug"]);
     Ok(())
 }

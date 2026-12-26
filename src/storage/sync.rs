@@ -406,13 +406,14 @@ impl Reading {
         self.servers.iter().any(|(_, state)| state.is_some())
     }
 
-    /// `local` is `None` when this device has no data yet. When `opening` a profile,
-    /// a device that never synchronised takes what the servers hold.
+    /// `local` is `None` when this device has no data yet. `opened_with` is what a profile
+    /// held when it was opened: on a device that never synchronised, the servers win over
+    /// it, but not over what was changed since.
     pub fn merge(
         self,
         cfg: &DavConfig,
         local: Option<&AppState>,
-        opening: bool,
+        opened_with: Option<&AppState>,
     ) -> Result<Merged, String> {
         let references = match local {
             Some(_) => read_references(cfg),
@@ -420,14 +421,16 @@ impl Reading {
         };
         let known = |source: &Source| references.get(&source.id());
         let newest = self.servers.iter().find_map(|(_, state)| state.as_ref());
-        let first_time = self
-            .servers
-            .iter()
-            .all(|(source, _)| known(source).is_none());
+        let never_synced = sources(cfg).iter().all(|source| known(source).is_none());
         let mut state = match (local, newest) {
             (None, Some(remote)) => remote.clone(),
-            (Some(_), Some(remote)) if opening && first_time => remote.clone(),
-            (Some(local), _) => local.clone(),
+            (Some(local), Some(remote)) => match opened_with {
+                Some(seen) if never_synced => {
+                    merge::split(&merge::canonical(seen)?, local, remote)?.local
+                }
+                _ => local.clone(),
+            },
+            (Some(local), None) => local.clone(),
             (None, None) => AppState::with_defaults(),
         };
         // First what each server changed, then what each one has to receive
@@ -520,7 +523,7 @@ pub fn sync_load(cfg: &DavConfig) -> Result<(AppState, Vec<SyncConflict>), Strin
         state.migrate();
         state
     });
-    let merged = reading.merge(cfg, local.as_ref(), true)?;
+    let merged = reading.merge(cfg, local.as_ref(), local.as_ref())?;
     if let Some(local) = &local
         && merge::removes(local, &merged.state)
     {
@@ -536,7 +539,7 @@ pub fn sync_load(cfg: &DavConfig) -> Result<(AppState, Vec<SyncConflict>), Strin
 
 #[cfg(test)]
 pub fn sync_save(cfg: &DavConfig, state: &AppState) -> Result<(), String> {
-    let merged = sync_read(cfg)?.merge(cfg, Some(state), false)?;
+    let merged = sync_read(cfg)?.merge(cfg, Some(state), None)?;
     save_local(cfg, &merged.state).map_err(|e| e.to_string())?;
     merged.push(cfg)
 }

@@ -31,6 +31,10 @@ pub struct App {
     pub session_states: HashMap<String, AppState>,
     /// What changed both here and on a server, by profile
     pub conflicts: HashMap<String, Vec<SyncConflict>>,
+    /// A profile and what it held at startup, until the servers have been read
+    pub opening: Option<(String, AppState)>,
+    /// The first exchange is still running
+    pub connecting: bool,
 }
 
 impl App {
@@ -53,6 +57,8 @@ impl App {
             "☁️ OneDrive".into()
         } else if self.dav_ok {
             "☁️ WebDAV".into()
+        } else if self.connecting {
+            "☁️ …".into()
         } else if self.config.sync_configured() {
             format!("⚠️ {}", t!("disconnected")).into()
         } else {
@@ -62,7 +68,8 @@ impl App {
 
     /// Records the outcome of an upload and returns the error to show, once per outage.
     pub fn synced(&mut self, result: Result<(), String>) -> Option<String> {
-        let was_ok = self.dav_ok;
+        let was_ok = self.dav_ok || self.connecting;
+        self.connecting = false;
         self.dav_ok = result.is_ok() && self.config.sync_configured();
         result.err().filter(|_| was_ok)
     }
@@ -168,7 +175,15 @@ pub fn exchange(app: &Mutex<App>, config: &DavConfig) -> Result<bool, String> {
         let Some(local) = local else {
             return Ok(false);
         };
-        let merged = reading.merge(config, Some(&local), false)?;
+        let seen = st
+            .opening
+            .as_ref()
+            .filter(|(opened, _)| opened == slug)
+            .map(|(_, state)| state.clone());
+        let merged = reading.merge(config, Some(&local), seen.as_ref())?;
+        if seen.is_some() && merged.complete() {
+            st.opening = None;
+        }
         let value = |s: &AppState| serde_json::to_value(s).map_err(|e| e.to_string());
         if value(&local)? != value(&merged.state)? {
             if merge::removes(&local, &merged.state) {
