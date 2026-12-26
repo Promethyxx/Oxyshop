@@ -262,6 +262,37 @@ impl AppState {
         self.expiry.retain(|e| e.cat != cat || e.name != name);
     }
 
+    /// Whether another product of the category already has this name, ignoring case.
+    pub fn stock_taken(&self, cat: &str, name: &str, except: Option<usize>) -> bool {
+        let wanted = name.to_lowercase();
+        self.stock
+            .iter()
+            .enumerate()
+            .any(|(i, s)| Some(i) != except && s.cat == cat && s.name.to_lowercase() == wanted)
+    }
+
+    /// Whether another stock line uses the same expiry dates as this one.
+    pub fn shares_dates(&self, index: usize) -> bool {
+        self.stock.get(index).is_some_and(|item| {
+            self.stock
+                .iter()
+                .enumerate()
+                .any(|(i, s)| i != index && s.cat == item.cat && s.name == item.name)
+        })
+    }
+
+    pub fn stock_delete(&mut self, index: usize) -> Option<StockItem> {
+        if index >= self.stock.len() {
+            return None;
+        }
+        let shared = self.shares_dates(index);
+        let removed = self.stock.remove(index);
+        if !shared {
+            self.expiry_remove(&removed.cat, &removed.name);
+        }
+        Some(removed)
+    }
+
     pub fn expiry_rename(&mut self, old_cat: &str, old_name: &str, new_cat: &str, new_name: &str) {
         if old_cat == new_cat && old_name == new_name {
             return;
@@ -520,5 +551,24 @@ mod tests {
         assert_eq!(s.expiry.len(), 1);
         assert_eq!(s.stock.len(), 2);
         assert_eq!((s.stock[1].qty, s.stock[1].obj), (2, 0));
+    }
+
+    #[test]
+    fn dates_stay_while_a_twin_line_remains() {
+        let mut s = AppState::default();
+        for _ in 0..2 {
+            s.stock.push(StockItem {
+                name: "Milk".into(),
+                cat: "Fridge".into(),
+                qty: 1,
+                obj: 0,
+                tolerance: None,
+            });
+        }
+        s.expiry_add_lot("Fridge", "Milk", 1, None);
+        s.stock_delete(0);
+        assert_eq!(s.expiry.len(), 1);
+        s.stock_delete(0);
+        assert!(s.expiry.is_empty());
     }
 }

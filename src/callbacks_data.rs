@@ -51,6 +51,11 @@ fn setup_stock(
             let mut st = lock_app(&app);
             st.ctx_target = -1;
             if !cat.is_empty() {
+                if st.state.stock_taken(&cat, name, None) {
+                    drop(st);
+                    toast(&format!("⚠️ {}", t!("already_listed")));
+                    return;
+                }
                 st.state.stock.push(data::StockItem {
                     name: name.to_string(),
                     cat: cat.to_string(),
@@ -271,13 +276,10 @@ fn setup_stock(
         move || {
             let mut st = lock_app(&app);
             let gi = st.ctx_target as usize;
-            if gi < st.state.stock.len() {
-                let name = st.state.stock[gi].name.clone();
-                let removed = st.state.stock.remove(gi);
-                st.state.expiry_remove(&removed.cat, &removed.name);
+            if let Some(removed) = st.state.stock_delete(gi) {
                 st.save();
                 drop(st);
-                toast(&format!("🗑️ {}", t!("deleted", name = name)));
+                toast(&format!("🗑️ {}", t!("deleted", name = removed.name)));
                 rs();
                 rc();
             }
@@ -326,8 +328,8 @@ fn setup_modals(
         let toast = toast.clone();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let name = ui.get_item_modal_name().to_string();
-            if name.trim().is_empty() {
+            let name = ui.get_item_modal_name().trim().to_string();
+            if name.is_empty() {
                 return;
             }
             let mut cat = ui.get_item_modal_cat().to_string();
@@ -345,8 +347,20 @@ fn setup_modals(
             let mut st = lock_app(&app);
             let gi = st.ctx_target as usize;
 
-            if is_edit && gi < st.state.stock.len() {
+            let edited = (is_edit && gi < st.state.stock.len()).then_some(gi);
+            let renamed = edited.is_none_or(|i| {
+                let old = &st.state.stock[i];
+                old.cat != cat || old.name.to_lowercase() != name.to_lowercase()
+            });
+            if renamed && st.state.stock_taken(&cat, &name, edited) {
+                drop(st);
+                toast(&format!("⚠️ {}", t!("already_listed")));
+                return;
+            }
+
+            if edited.is_some() {
                 let old = st.state.stock[gi].clone();
+                let shared = st.state.shares_dates(gi);
                 st.state.stock[gi] = data::StockItem {
                     name: name.clone(),
                     cat: cat.clone(),
@@ -354,7 +368,9 @@ fn setup_modals(
                     obj,
                     tolerance,
                 };
-                st.state.expiry_rename(&old.cat, &old.name, &cat, &name);
+                if !shared {
+                    st.state.expiry_rename(&old.cat, &old.name, &cat, &name);
+                }
                 st.state.expiry_consume(&cat, &name, old.qty - qty);
                 toast(&format!("✓ {}", t!("edited", name = name)));
             } else {

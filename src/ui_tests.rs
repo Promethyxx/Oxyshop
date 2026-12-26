@@ -840,3 +840,12 @@ fn what_an_import_replaces_is_backed_up_first() -> Outcome {
     assert!(kept);
     Ok(())
 }
+
+#[test]
+fn a_product_is_listed_once_per_category() -> Outcome {
+    let screen = screen()?;
+    screen.add_item("Rice", "1", "5");
+    screen.add_item(" rice ", "2", "5");
+    assert_eq!(screen.stock().len(), 1);
+    Ok(())
+}
