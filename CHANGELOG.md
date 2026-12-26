@@ -1,8 +1,54 @@
+## [3.4.0] - 2026-12-26
+
+### 🚀 Features
+
+- *(sync)* Merge changes from several devices and ask on conflicts
+- *(android)* Import a file chosen with the system file picker
+
+### 🐛 Bug Fixes
+
+- *(storage)* Keep saving data when local backup is off
+- *(sync)* Fail the connection test on refused credentials
+- *(sync)* Upload from one thread, wait for it on close and show failures
+- *(import)* Ask before importing and back up the current data
+- *(android)* Back up at the first start of each day
+- *(stock)* Refuse a second product with the same name in a category
+- *(config)* Keep an unreadable settings file instead of overwriting it
+- *(android)* Export to the Download folder
+- *(shopping)* Keep a ticked product listed so it can be unticked
+- *(flatpak)* Only ask for the Documents folder
+- *(config)* Tell the user when the settings cannot be saved
+- *(config)* Make the settings file readable by its owner only
+- *(import)* Limit the size of imported and downloaded files
+- *(export)* Stop CSV cells from being read as formulas
+- *(backup)* Keep 30 backups on the server and report failed ones
+- *(import)* Redraw the menu after an import
+
+### ⚡ Performance
+
+- *(sync)* Show the local data at startup and read the servers afterwards
+
+### 🚜 Refactor
+
+- *(stock)* Move the stock and shopping rules out of the callbacks
+
+### ⚙️ Miscellaneous Tasks
+
+- Merge coverage and Scorecard workflows
+- Run fuzz, coverage and Scorecard weekly
+- Build the releases with the locked dependencies
+- Publish checksums and provenance attestations with the releases
+- *(i18n)* Write logs and comments in English and translate the invalid URL error
 ## [3.3.1] - 2026-12-24
 
 ### 🐛 Bug Fixes
 
 - *(ui)* Move the wishlist add bar below the list
+
+### 📚 Documentation
+
+- *(changelog)* List the commits that predate the convention
+- Update roadmap and list the Microsoft Store, PDF and spreadsheet features
 ## [3.3.0] - 2026-12-23
 
 ### 🚀 Features
