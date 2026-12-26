@@ -87,7 +87,7 @@ pub fn download(
     if !response.status().is_success() {
         return Err(format!("HTTP {}", response.status()));
     }
-    response.text().map(Some).map_err(|e| e.to_string())
+    crate::limits::read_text(response).map(Some)
 }
 
 pub fn upload(

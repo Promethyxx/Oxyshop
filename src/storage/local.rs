@@ -192,7 +192,7 @@ pub fn export_json_to(dest: &Path, state: &AppState) -> Result<PathBuf, String> 
 }
 
 pub fn import_json(path: &str) -> Result<AppState, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let text = crate::limits::read_file(Path::new(path))?;
     serde_json::from_str(&text).map_err(|e| e.to_string())
 }
 

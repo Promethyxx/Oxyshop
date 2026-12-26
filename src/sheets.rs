@@ -236,7 +236,7 @@ fn write_xlsx(path: &Path, tables: &[Table]) -> Result<(), String> {
 }
 
 fn read_csv(path: &Path) -> Result<Vec<Table>, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let text = crate::limits::read_file(path)?;
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
     // Spreadsheet programs may save with semicolons depending on the locale
     let header = text.lines().next().unwrap_or_default();
@@ -284,6 +284,7 @@ fn cell_text(cell: &Data) -> String {
 }
 
 fn read_xlsx(path: &Path) -> Result<Vec<Table>, String> {
+    crate::limits::check_file(path)?;
     let mut book: Xlsx<_> = open_workbook(path).map_err(|e: calamine::XlsxError| e.to_string())?;
     let names = book.sheet_names();
     let mut all = Vec::new();

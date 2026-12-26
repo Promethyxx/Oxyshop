@@ -43,7 +43,7 @@ pub fn download(
         .send()
         .map_err(|e| e.to_string())?;
     let status = response.status();
-    let text = response.text().map_err(|e| e.to_string())?;
+    let text = crate::limits::read_text(response)?;
     if status.is_success() {
         Ok(Some(text))
     } else if status.as_u16() == 409 && text.contains("not_found") {

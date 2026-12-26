@@ -163,7 +163,9 @@ impl Source {
                 if !resp.status().is_success() {
                     return Err(format!("{url} — HTTP {}", resp.status()));
                 }
-                resp.text().map(Some).map_err(|e| format!("{url} — {e}"))
+                crate::limits::read_text(resp)
+                    .map(Some)
+                    .map_err(|e| format!("{url} — {e}"))
             }
             Source::Dropbox(token) => {
                 dropbox::download(&dropbox::Api::default(), client, token, name)
