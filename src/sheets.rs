@@ -178,6 +178,27 @@ pub fn export(path: &Path, state: &AppState, format: SheetFormat) -> Result<(), 
     }
 }
 
+/// Whether a spreadsheet program would run the cell, or did before it was guarded.
+fn is_formula(cell: &str) -> bool {
+    cell.trim_start_matches('\'')
+        .starts_with(['=', '+', '-', '@', '\t', '\r'])
+        && cell.parse::<f64>().is_err()
+}
+
+fn guard_formula(cell: &str) -> std::borrow::Cow<'_, str> {
+    if is_formula(cell) {
+        format!("'{cell}").into()
+    } else {
+        cell.into()
+    }
+}
+
+fn unguard_formula(cell: &str) -> &str {
+    cell.strip_prefix('\'')
+        .filter(|rest| is_formula(rest))
+        .unwrap_or(cell)
+}
+
 fn write_csv(path: &Path, tables: &[Table]) -> Result<(), String> {
     let mut writer = csv::WriterBuilder::new()
         .terminator(csv::Terminator::CRLF)
@@ -196,6 +217,7 @@ fn write_csv(path: &Path, tables: &[Table]) -> Result<(), String> {
                     .and_then(|i| cells.get(i))
                     .map_or("", String::as_str)
             });
+            let record = record.map(|cell| guard_formula(cell).into_owned());
             writer.write_record(record).map_err(|e| e.to_string())?;
         }
     }
@@ -264,6 +286,7 @@ fn read_csv(path: &Path) -> Result<Vec<Table>, String> {
                     .iter()
                     .position(|h| h == column)
                     .and_then(|i| record.get(i))
+                    .map(unguard_formula)
                     .unwrap_or_default()
                     .to_string()
             })
@@ -600,5 +623,16 @@ mod tests {
         assert_eq!(target.stock.len(), 2);
         std::fs::remove_file(path)?;
         Ok(())
+    }
+
+    #[test]
+    fn formulas_are_neutralised_and_read_back() {
+        for cell in [
+            "=1+1", "+x", "-x", "@cmd", "'=kept", "Milk", "-5", "'quoted'",
+        ] {
+            assert_eq!(unguard_formula(&guard_formula(cell)), cell);
+        }
+        assert_eq!(guard_formula("=1+1"), "'=1+1");
+        assert_eq!(guard_formula("-5"), "-5");
     }
 }
