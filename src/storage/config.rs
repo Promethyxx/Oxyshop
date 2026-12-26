@@ -397,7 +397,8 @@ pub fn validate_dav_url(raw: &str) -> Result<Url, String> {
     if trimmed.is_empty() {
         return Err(t!("url_empty").into_owned());
     }
-    let url = Url::parse(trimmed).map_err(|e| format!("URL invalide : {}", e))?;
+    let url =
+        Url::parse(trimmed).map_err(|e| t!("invalid_url", error = e.to_string()).into_owned())?;
     match url.scheme() {
         "http" | "https" if plain_http(&url) => Err(t!("plain_http").into_owned()),
         "http" | "https" => Ok(url),

@@ -139,7 +139,7 @@ impl App {
         #[cfg(any(target_os = "android", target_os = "windows"))]
         crate::notify::write_snapshot(self);
         if let Err(e) = save_local(&self.config, &self.state) {
-            eprintln!("Sauvegarde locale échouée : {e}");
+            eprintln!("local save: {e}");
         }
         if self.config.sync_configured() {
             self.uploads.save(self.config.clone());

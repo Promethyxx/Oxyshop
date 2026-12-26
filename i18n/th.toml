@@ -211,3 +211,4 @@ conflict_all_server = "ใช้ทั้งหมดจากเซิร์ฟ
 import_confirm = "การนำเข้าจะแทนที่ข้อมูลของโปรไฟล์ {} ด้วยข้อมูลในไฟล์ รวมถึงบนคลาวด์ด้วย"
 config_unreadable = "อ่านการตั้งค่าไม่ได้ เก็บไว้เป็น %{file}"
 save_failed = "บันทึกไม่ได้: %{error}"
+invalid_url = "URL ไม่ถูกต้อง: %{error}"

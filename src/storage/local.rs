@@ -80,7 +80,7 @@ pub(super) fn is_backup_of(file: &str, prefix: &str) -> bool {
     })
 }
 
-/// Backup local avec rotation 30 fichiers max.
+/// Local backup, keeping the 30 most recent.
 pub fn backup_local_fn(cfg: &DavConfig, state: &AppState) {
     if !cfg.backup_local {
         return;
