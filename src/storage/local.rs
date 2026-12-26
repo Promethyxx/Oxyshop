@@ -46,9 +46,6 @@ pub fn load_local(cfg: &DavConfig) -> Option<AppState> {
 }
 
 pub fn save_local(cfg: &DavConfig, state: &AppState) -> std::io::Result<()> {
-    if !cfg.backup_local {
-        return Ok(());
-    }
     let path = data_path(cfg);
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
@@ -268,12 +265,15 @@ mod tests {
 
     #[cfg(not(target_os = "android"))]
     #[test]
-    fn nothing_is_written_when_local_backup_is_off() -> TestResult {
+    fn data_is_still_saved_when_local_backup_is_off() -> TestResult {
         let dir = scratch_dir("disabled")?;
         let mut cfg = local_cfg(&dir);
         cfg.backup_local = false;
         save_local(&cfg, &state_with("x"))?;
-        assert!(!data_path(&cfg).exists());
+        backup_local_fn(&cfg, &state_with("x"));
+        let loaded = load_local(&cfg).ok_or("state not loaded")?;
+        assert!(loaded.checked.contains_key("x"));
+        assert!(!backup_dir(&cfg).exists());
         std::fs::remove_dir_all(&dir)?;
         Ok(())
     }
