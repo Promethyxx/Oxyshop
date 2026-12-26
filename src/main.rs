@@ -16,6 +16,8 @@ mod categories;
 mod data;
 #[cfg(target_os = "android")]
 mod dates;
+#[cfg(target_os = "android")]
+mod downloads;
 mod dropbox;
 mod expiry;
 mod google;

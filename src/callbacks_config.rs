@@ -321,14 +321,18 @@ pub fn setup(
             };
             drop(st);
 
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_else(|| path.to_string_lossy().to_string());
+            #[cfg(target_os = "android")]
+            let (result, name) = (
+                result.and_then(|()| publish(&path, sheet)),
+                format!("{}/{name}", crate::downloads::FOLDER),
+            );
+
             match result {
-                Ok(()) => toast(&format!(
-                    "📤 {} : {}",
-                    t!("exported"),
-                    path.file_name()
-                        .map(|n| n.to_string_lossy().to_string())
-                        .unwrap_or_else(|| path.to_string_lossy().to_string())
-                )),
+                Ok(()) => toast(&format!("📤 {} : {name}", t!("exported"))),
                 Err(e) => toast(&format!("⚠️ {}", e)),
             }
         }
@@ -552,6 +556,30 @@ fn sheet_format(index: i32) -> Option<SheetFormat> {
         2 => Some(SheetFormat::Xlsx),
         _ => None,
     }
+}
+
+/// Moves an export from the private folder, out of reach, to the public one.
+#[cfg(target_os = "android")]
+fn publish(path: &std::path::Path, sheet: Option<SheetFormat>) -> Result<(), String> {
+    let mime = match sheet {
+        None => "application/json",
+        Some(SheetFormat::Csv) => "text/csv",
+        Some(SheetFormat::Xlsx) => {
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        }
+    };
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("oxyshop");
+    let saved = crate::downloads::save(name, mime, &bytes);
+    if let Err(e) = std::fs::remove_file(path) {
+        eprintln!("export: {e}");
+    }
+    saved
+        .then_some(())
+        .ok_or_else(|| crate::downloads::FOLDER.to_string())
 }
 
 /// JSON replaces all the data, CSV and xlsx only the lists they contain.
