@@ -404,16 +404,28 @@ pub fn sync_profiles(cfg: &DavConfig, main_is_empty: bool) -> Result<Vec<Profile
 pub fn dav_test(account: &DavAccount) -> Result<(), String> {
     validate_dav_url(&account.url)?;
     let client = make_client()?;
-    let resp = client
-        .head(account.file_url(&profiles::data_file(profiles::MAIN)))
-        .basic_auth(&account.user, Some(&account.pass))
-        .send()
-        .map_err(|e| format!("{} — {}", account.url, e))?;
-    let s = resp.status().as_u16();
-    if s < 500 {
+    let send = |method: reqwest::Method, url: String| {
+        client
+            .request(method, url)
+            .basic_auth(&account.user, Some(&account.pass))
+            .send()
+            .map(|resp| resp.status())
+            .map_err(|e| format!("{} — {}", account.url, e))
+    };
+    let file = account.file_url(&profiles::data_file(profiles::MAIN));
+    let mut status = send(reqwest::Method::HEAD, file)?;
+    // No data yet: the folder must still be there or be creatable, as for a sync
+    if status == reqwest::StatusCode::NOT_FOUND {
+        let mkcol = reqwest::Method::from_bytes(b"MKCOL").map_err(|e| e.to_string())?;
+        status = send(mkcol, account.folder_url())?;
+        if status == reqwest::StatusCode::METHOD_NOT_ALLOWED {
+            return Ok(());
+        }
+    }
+    if status.is_success() {
         Ok(())
     } else {
-        Err(format!("{} — HTTP {}", account.url, s))
+        Err(format!("{} — HTTP {}", account.url, status.as_u16()))
     }
 }
 
@@ -427,5 +439,24 @@ mod tests {
         assert_eq!(marker_ts("not json"), 0);
         assert_eq!(marker_ts("{}"), 0);
         assert_eq!(marker_ts("{\"ts\":\"soon\"}"), 0);
+    }
+
+    #[test]
+    fn the_connection_test_fails_on_refused_credentials_and_wrong_addresses() -> Result<(), String>
+    {
+        let server = crate::test_dav::Server::start().map_err(|e| e.to_string())?;
+        let account = |url: String| DavAccount {
+            url,
+            user: "u".into(),
+            pass: "p".into(),
+        };
+        let good = account(server.url.clone());
+        dav_test(&good)?;
+        assert!(dav_test(&account(format!("{}/missing/dir", server.url))).is_err());
+        for status in [401, 403] {
+            server.store().refuse = Some(status);
+            assert!(dav_test(&good).is_err_and(|e| e.ends_with(&format!("HTTP {status}"))));
+        }
+        Ok(())
     }
 }
