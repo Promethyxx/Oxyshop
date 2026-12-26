@@ -8,8 +8,8 @@ use crate::state::{App, lock_app};
 #[cfg(not(target_os = "android"))]
 use crate::storage::default_export_path;
 use crate::storage::{
-    DavAccount, DavConfig, MAX_EXTRA, backup_on_exit, clear_config, dav_test, export_json_to,
-    import_json, save_config as save_cfg,
+    DavAccount, DavConfig, MAX_EXTRA, backup_local_fn, backup_on_exit, clear_config, dav_test,
+    export_json_to, import_json, save_config as save_cfg,
 };
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
@@ -555,7 +555,7 @@ fn sheet_format(index: i32) -> Option<SheetFormat> {
 }
 
 /// JSON replaces all the data, CSV and xlsx only the lists they contain.
-fn import_file(
+pub fn import_file(
     app: &Arc<Mutex<App>>,
     path: &std::path::Path,
     sheet: Option<SheetFormat>,
@@ -565,6 +565,7 @@ fn import_file(
         None => Some(import_json(&path.to_string_lossy())?),
     };
     let mut st = lock_app(app);
+    backup_local_fn(&st.config, &st.state);
     let count = match (sheet, json) {
         (Some(format), _) => sheets::import(path, &mut st.state, format)?,
         (None, Some(mut new_state)) => {

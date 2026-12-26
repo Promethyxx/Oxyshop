@@ -824,3 +824,19 @@ fn what_is_typed_before_the_servers_answer_is_kept() -> Outcome {
     assert_eq!(sync_load(&other)?.0.wishlist, ["Lamp", "Rug"]);
     Ok(())
 }
+
+#[test]
+fn what_an_import_replaces_is_backed_up_first() -> Outcome {
+    let screen = screen()?;
+    screen.add_item("Rice", "1", "5");
+    let dir = std::path::PathBuf::from(lock_app(&screen.app).config.data_dir.clone());
+    let file = dir.join("incoming.json");
+    std::fs::write(&file, serde_json::to_string(&AppState::with_defaults())?)?;
+    crate::callbacks_config::import_file(&screen.app, &file, None)?;
+    assert!(screen.stock().is_empty());
+    let kept = std::fs::read_dir(dir.join("backup"))?
+        .flatten()
+        .any(|e| std::fs::read_to_string(e.path()).is_ok_and(|t| t.contains("Rice")));
+    assert!(kept);
+    Ok(())
+}

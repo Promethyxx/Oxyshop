@@ -54,6 +54,7 @@ export component AppWindow inherits Window {
     callback profiles-relabel;
     callback data-reset;
     property <int> confirm-kind: 0;
+    property <int> confirm-format;
     property <string> confirm-slug;
     property <string> confirm-name;
 
@@ -544,7 +545,11 @@ export component AppWindow inherits Window {
                 test-dav         => { root.cfg-test(); }
                 clear-config     => { root.cfg-clear(); }
                 export-data(f)   => { root.cfg-export(f); }
-                import-data(f)   => { root.cfg-import(f); }
+                import-data(f)   => {
+                    root.confirm-format = f;
+                    root.confirm-name = root.active-profile-name;
+                    root.confirm-kind = 3;
+                }
                 set-backup-local(v)  => { root.cfg-set-backup-local(v); }
                 set-backup-webdav(v) => { root.cfg-set-backup-webdav(v); }
                 set-data-dir(p)      => { root.cfg-set-data-dir(p); }
@@ -725,15 +730,19 @@ export component AppWindow inherits Window {
     if root.confirm-kind != 0 : ConfirmModal {
         x: 0; y: 0; width: root.width; height: root.height;
         message: I18n.fill(
-            root.confirm-kind == 1 ? I18n.delete-profile-confirm : I18n.reset-confirm,
+            root.confirm-kind == 1 ? I18n.delete-profile-confirm
+            : root.confirm-kind == 2 ? I18n.reset-confirm : I18n.import-confirm,
             root.confirm-name);
-        confirm-label: root.confirm-kind == 1 ? I18n.delete : I18n.reset-button;
+        confirm-label: root.confirm-kind == 1 ? I18n.delete
+            : root.confirm-kind == 2 ? I18n.reset-button : I18n.import-button;
         cancel => { root.confirm-kind = 0; }
         confirm => {
             if root.confirm-kind == 1 {
                 root.profile-delete(root.confirm-slug);
-            } else {
+            } else if root.confirm-kind == 2 {
                 root.data-reset();
+            } else {
+                root.cfg-import(root.confirm-format);
             }
             root.confirm-kind = 0;
         }

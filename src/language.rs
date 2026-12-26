@@ -56,6 +56,7 @@ fn push(ui: &AppWindow, lang: &str) {
         set_conflict_removed => "conflict_removed",
         set_conflict_all_local => "conflict_all_local",
         set_conflict_all_server => "conflict_all_server",
+        set_import_confirm => "import_confirm",
         set_categories => "categories",
         set_profiles_title => "profiles_title",
         set_use_profile => "use_profile",
