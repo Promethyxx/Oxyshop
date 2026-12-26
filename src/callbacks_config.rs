@@ -33,6 +33,7 @@ pub fn setup(
     app_state: &Arc<Mutex<App>>,
     rs: &RefreshFn,
     rc: &RefreshFn,
+    rm: &RefreshFn,
     rsync: &RefreshFn,
     toast: &ToastFn,
 ) {
@@ -331,6 +332,7 @@ pub fn setup(
         let app = app_state.clone();
         let rs = rs.clone();
         let rc = rc.clone();
+        let rm = rm.clone();
         let toast = toast.clone();
         #[cfg(target_os = "android")]
         let waiting = std::cell::RefCell::new(None);
@@ -338,12 +340,14 @@ pub fn setup(
             let sheet = sheet_format(format);
             let extension = sheet.map_or("json", SheetFormat::extension);
             let finish = {
-                let (app, rs, rc, toast) = (app.clone(), rs.clone(), rc.clone(), toast.clone());
+                let (app, toast) = (app.clone(), toast.clone());
+                let (rs, rc, rm) = (rs.clone(), rc.clone(), rm.clone());
                 move |path: &std::path::Path| match import_file(&app, path, sheet) {
                     Ok(count) => {
                         toast(&format!("📥 {}", t!("imported", count = count)));
                         rs();
                         rc();
+                        rm();
                     }
                     Err(e) => toast(&format!("⚠️ {}", e)),
                 }

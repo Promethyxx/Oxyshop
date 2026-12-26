@@ -246,6 +246,7 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
         app_state,
         &refresh_stock,
         &refresh_courses,
+        &refresh_meals,
         &refresh_sync,
         &toast,
     );
