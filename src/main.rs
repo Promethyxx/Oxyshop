@@ -69,6 +69,7 @@ use state::{
 use std::sync::{Arc, Mutex};
 use storage::{
     backup_on_exit, first_start_of_the_day, load_config, load_local, set_aside_unreadable_config,
+    take_failed_backup,
 };
 use wishlist::{WishColumn, WishGrouping};
 
@@ -178,6 +179,9 @@ fn run() {
 
     let refreshes = wire(&ui, &app_state);
     warn::watch(&ui);
+    if take_failed_backup(&config) {
+        warn::user(format!("⚠️ {}", t!("backup_failed")));
+    }
     if let Some(file) = unreadable {
         make_toast(&ui)(&format!("⚠️ {}", t!("config_unreadable", file = file)));
     }

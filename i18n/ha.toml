@@ -212,3 +212,4 @@ import_confirm = "Shigowa za ta maye gurbin bayanan bayanin martaba {} da na fay
 config_unreadable = "Ba a iya karanta saituna ba, an ajiye su a %{file}"
 save_failed = "Ba a iya ajiyewa ba: %{error}"
 invalid_url = "URL mara inganci: %{error}"
+backup_failed = "Ba a iya aika ajiyar girgije ta ƙarshe ba"

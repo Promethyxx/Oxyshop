@@ -212,3 +212,4 @@ import_confirm = "Kuleta kutabadilisha data ya wasifu {} kwa zile za faili. Hii 
 config_unreadable = "Mipangilio haisomeki, imehifadhiwa kama %{file}"
 save_failed = "Imeshindwa kuhifadhi: %{error}"
 invalid_url = "URL si sahihi: %{error}"
+backup_failed = "Nakala rudufu ya mwisho ya wingu haikutumwa"

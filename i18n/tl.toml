@@ -212,3 +212,4 @@ import_confirm = "Papalitan ng pag-import ang data ng profile na {} ng laman ng 
 config_unreadable = "Hindi mabasa ang mga setting, itinabi bilang %{file}"
 save_failed = "Hindi ma-save: %{error}"
 invalid_url = "Di-wastong URL: %{error}"
+backup_failed = "Hindi naipadala ang huling cloud backup"

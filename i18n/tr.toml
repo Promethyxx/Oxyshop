@@ -212,3 +212,4 @@ import_confirm = "İçe aktarma, {} profilinin verilerini dosyadakilerle değiş
 config_unreadable = "Ayarlar okunamadı, %{file} olarak saklandı"
 save_failed = "Kaydedilemedi: %{error}"
 invalid_url = "Geçersiz URL: %{error}"
+backup_failed = "Son bulut yedeği gönderilemedi"

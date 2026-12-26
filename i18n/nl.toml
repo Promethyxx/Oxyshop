@@ -212,3 +212,4 @@ import_confirm = "Importeren vervangt de gegevens van profiel {} door die uit he
 config_unreadable = "Instellingen onleesbaar, bewaard als %{file}"
 save_failed = "Opslaan mislukt: %{error}"
 invalid_url = "Ongeldige URL: %{error}"
+backup_failed = "De laatste cloudback-up kon niet worden verzonden"

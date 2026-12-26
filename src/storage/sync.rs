@@ -1,5 +1,7 @@
 use super::config::{DavAccount, DavConfig, validate_dav_url};
-use super::local::{backup_local_fn, load_local, save_local, sibling, ts_filename, write_atomic};
+use super::local::{
+    backup_local_fn, is_backup_of, load_local, save_local, sibling, ts_filename, write_atomic,
+};
 use super::paths::data_path;
 use crate::data::AppState;
 use crate::profiles::{self, Profile};
@@ -39,54 +41,114 @@ pub fn prepare_folder(
     Ok(())
 }
 
+const SERVER_BACKUPS_KEPT: usize = 30;
+/// Deletions per run, so that a long backlog does not hold the window open.
+const SERVER_BACKUPS_PURGED: usize = 50;
+
 fn backup_dav_upload(
     client: &reqwest::blocking::Client,
-    url: &str,
-    user: &str,
-    pass: &str,
+    account: &DavAccount,
+    (prefix, ts): (&str, &str),
     body: &str,
-) {
-    let _ = client
-        .put(url)
-        .basic_auth(user, Some(pass))
+) -> Result<(), String> {
+    prepare_folder(client, account)?;
+    let url = account.backup_url(prefix, ts);
+    let status = client
+        .put(&url)
+        .basic_auth(&account.user, Some(&account.pass))
         .header("Content-Type", "application/json")
         .body(body.to_string())
-        .send();
+        .send()
+        .map_err(|e| format!("{url} — {e}"))?
+        .status();
+    if status.is_success() {
+        Ok(())
+    } else {
+        Err(format!("{url} — HTTP {status}"))
+    }
+}
+
+/// The names in a WebDAV listing that are backups of the profile.
+fn backup_names(listing: &str, prefix: &str) -> Vec<String> {
+    let mut names: Vec<String> = listing
+        .split('<')
+        .filter_map(|part| part.split_once('>'))
+        .filter(|(tag, _)| tag.rsplit(':').next() == Some("href"))
+        .filter_map(|(_, href)| href.trim().rsplit('/').next())
+        .filter(|name| is_backup_of(name, prefix))
+        .map(str::to_string)
+        .collect();
+    names.sort();
+    names
+}
+
+fn purge_dav_backups(
+    client: &reqwest::blocking::Client,
+    account: &DavAccount,
+    prefix: &str,
+) -> Result<(), String> {
+    let folder = format!("{}backup/", account.folder_url());
+    let propfind = reqwest::Method::from_bytes(b"PROPFIND").map_err(|e| e.to_string())?;
+    let response = client
+        .request(propfind, &folder)
+        .basic_auth(&account.user, Some(&account.pass))
+        .header("Depth", "1")
+        .send()
+        .map_err(|e| format!("{folder} — {e}"))?;
+    if !response.status().is_success() {
+        return Err(format!("{folder} — HTTP {}", response.status()));
+    }
+    let names = backup_names(&crate::limits::read_text(response)?, prefix);
+    let excess = names.len().saturating_sub(SERVER_BACKUPS_KEPT);
+    for name in names.iter().take(excess.min(SERVER_BACKUPS_PURGED)) {
+        client
+            .delete(format!("{folder}{name}"))
+            .basic_auth(&account.user, Some(&account.pass))
+            .send()
+            .map_err(|e| format!("{folder}{name} — {e}"))?;
+    }
+    Ok(())
 }
 
 /// Full backup on exit (local + WebDAV), returns once it is sent.
+/// A failure is noted, to be told at the next start.
 pub fn backup_on_exit(cfg: &DavConfig, state: &AppState) {
     backup_local_fn(cfg, state);
     let accounts = cfg.accounts();
     if !cfg.backup_webdav || accounts.is_empty() {
         return;
     }
-    let body = match serde_json::to_string_pretty(state) {
-        Ok(t) => t,
-        Err(_) => return,
-    };
     let prefix = profiles::backup_prefix(&cfg.active_profile);
     let ts = ts_filename();
-    let client = match make_client() {
-        Ok(client) => client,
-        Err(e) => {
-            eprintln!("backup: {e}");
-            return;
-        }
-    };
-    for account in &accounts {
-        if let Err(e) = prepare_folder(&client, account) {
-            eprintln!("backup: {e}");
-            continue;
-        }
-        backup_dav_upload(
-            &client,
-            &account.backup_url(&prefix, &ts),
-            &account.user,
-            &account.pass,
-            &body,
-        );
+    let sent = serde_json::to_string_pretty(state)
+        .map_err(|e| e.to_string())
+        .and_then(|body| Ok((make_client()?, body)))
+        .map(|(client, body)| {
+            let mut all = true;
+            for account in &accounts {
+                if let Err(e) = backup_dav_upload(&client, account, (&prefix, &ts), &body) {
+                    eprintln!("backup: {e}");
+                    all = false;
+                } else if let Err(e) = purge_dav_backups(&client, account, &prefix) {
+                    eprintln!("backup: {e}");
+                }
+            }
+            all
+        });
+    if sent != Ok(true)
+        && let Err(e) = write_atomic(&failed_backup_mark(cfg), "")
+    {
+        eprintln!("backup: {e}");
     }
+}
+
+fn failed_backup_mark(cfg: &DavConfig) -> std::path::PathBuf {
+    sibling(&data_path(cfg), ".backup-failed")
+}
+
+/// Whether the last backup sent to the servers failed, telling it only once.
+pub fn take_failed_backup(cfg: &DavConfig) -> bool {
+    std::fs::remove_file(failed_backup_mark(cfg)).is_ok()
 }
 
 // ── HTTP client ───────────────────────────────────────────────────────────────
@@ -683,5 +745,21 @@ mod tests {
             assert!(dav_test(&good).is_err_and(|e| e.ends_with(&format!("HTTP {status}"))));
         }
         Ok(())
+    }
+
+    #[test]
+    fn only_the_backups_of_the_profile_are_listed() {
+        let listing = "<d:multistatus><d:response><d:href>/x/backup/</d:href></d:response>\
+            <d:response><d:href>/x/backup/oxyshop_2027-01-02_000000.json</d:href></d:response>\
+            <D:response><D:href>/x/backup/oxyshop_2027-01-01_000000.json</D:href></D:response>\
+            <d:response><d:href>/x/backup/oxyshop_p_a_2027-01-01_000000.json</d:href></d:response>\
+            <d:response><d:href>/x/backup/notes.txt</d:href></d:response></d:multistatus>";
+        assert_eq!(
+            backup_names(listing, "oxyshop_"),
+            [
+                "oxyshop_2027-01-01_000000.json",
+                "oxyshop_2027-01-02_000000.json"
+            ]
+        );
     }
 }

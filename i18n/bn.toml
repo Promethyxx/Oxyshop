@@ -212,3 +212,4 @@ import_confirm = "ইমপোর্ট করলে {} প্রোফাইল
 config_unreadable = "সেটিংস পড়া যাচ্ছে না, %{file} নামে রাখা হয়েছে"
 save_failed = "সংরক্ষণ করা যায়নি: %{error}"
 invalid_url = "অবৈধ URL: %{error}"
+backup_failed = "শেষ ক্লাউড ব্যাকআপ পাঠানো যায়নি"

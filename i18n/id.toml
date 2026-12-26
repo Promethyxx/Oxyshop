@@ -212,3 +212,4 @@ import_confirm = "Impor akan mengganti data profil {} dengan data dari berkas. I
 config_unreadable = "Pengaturan tidak terbaca, disimpan sebagai %{file}"
 save_failed = "Tidak dapat menyimpan: %{error}"
 invalid_url = "URL tidak valid: %{error}"
+backup_failed = "Cadangan cloud terakhir tidak dapat dikirim"

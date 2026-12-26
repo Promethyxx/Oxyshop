@@ -212,3 +212,4 @@ import_confirm = "आयात केल्यास {} प्रोफाइल
 config_unreadable = "सेटिंग्ज वाचता आल्या नाहीत, %{file} म्हणून ठेवल्या"
 save_failed = "जतन करता आले नाही: %{error}"
 invalid_url = "अवैध URL: %{error}"
+backup_failed = "शेवटचा क्लाउड बॅकअप पाठवता आला नाही"

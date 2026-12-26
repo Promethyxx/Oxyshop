@@ -212,3 +212,4 @@ import_confirm = "ማስመጣት የመገለጫ {} ውሂብን በፋይሉ �
 config_unreadable = "ቅንብሮችን ማንበብ አልተቻለም፣ እንደ %{file} ተቀምጠዋል"
 save_failed = "ማስቀመጥ አልተቻለም፦ %{error}"
 invalid_url = "ልክ ያልሆነ URL፦ %{error}"
+backup_failed = "የመጨረሻው የደመና ምትኬ ሊላክ አልቻለም"

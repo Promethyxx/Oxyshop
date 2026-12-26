@@ -212,3 +212,4 @@ import_confirm = "If you import, di data for profile {} go change to wetin dey d
 config_unreadable = "We no fit read settings, we keep am as %{file}"
 save_failed = "E no gree save: %{error}"
 invalid_url = "URL no correct: %{error}"
+backup_failed = "Di last cloud backup no gree go"

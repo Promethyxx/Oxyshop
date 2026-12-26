@@ -863,3 +863,30 @@ fn a_product_ticked_by_mistake_can_be_unticked() -> Outcome {
     assert_eq!(screen.ui.get_course_done(), 0);
     Ok(())
 }
+
+#[test]
+fn old_backups_leave_the_server_and_a_failure_is_remembered() -> Outcome {
+    let server = Server::start()?;
+    let cfg = server_config(&server);
+    let dir = "/oxyshop/backup/";
+    for day in 0..40 {
+        server
+            .store()
+            .put(&format!("{dir}oxyshop_2020-01-01_{day:06}.json"), "{}");
+    }
+    crate::storage::backup_on_exit(&cfg, &AppState::with_defaults());
+    assert_eq!(
+        server
+            .store()
+            .files
+            .keys()
+            .filter(|p| p.starts_with(dir))
+            .count(),
+        30
+    );
+    assert!(!crate::storage::take_failed_backup(&cfg));
+    server.store().refuse = Some(503);
+    crate::storage::backup_on_exit(&cfg, &AppState::with_defaults());
+    assert!(crate::storage::take_failed_backup(&cfg));
+    Ok(())
+}

@@ -212,3 +212,4 @@ import_confirm = "దిగుమతి చేస్తే {} ప్రొఫై
 config_unreadable = "సెట్టింగ్‌లు చదవలేకపోయాం, %{file} గా ఉంచబడ్డాయి"
 save_failed = "సేవ్ చేయలేకపోయాం: %{error}"
 invalid_url = "చెల్లని URL: %{error}"
+backup_failed = "చివరి క్లౌడ్ బ్యాకప్ పంపలేకపోయాం"

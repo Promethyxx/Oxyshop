@@ -44,7 +44,7 @@ On Windows, Linux and macOS, another data folder can be set in Config.
 
 The Flatpak can only reach the Documents folder. For a data folder elsewhere, grant it once with `flatpak override --user --filesystem=<folder> io.github.promethyxx.Oxyshop`.
 
-The main profile is stored in `oxyshop.json`, the others in `oxyshop_p_<id>.json`. When local backup is enabled, up to 30 backups per profile are kept in the `backup` folder. A backup is made when the app is closed; on Android, at the first start of each day.
+The main profile is stored in `oxyshop.json`, the others in `oxyshop_p_<id>.json`. When local backup is enabled, up to 30 backups per profile are kept in the `backup` folder. With WebDAV backup enabled, the server keeps the 30 most recent too. A backup is made when the app is closed; on Android, at the first start of each day.
 
 ## Import and export
 

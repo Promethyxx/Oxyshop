@@ -212,3 +212,4 @@ import_confirm = "Nhập sẽ thay dữ liệu của hồ sơ {} bằng dữ li�
 config_unreadable = "Không đọc được cài đặt, đã giữ lại dưới tên %{file}"
 save_failed = "Không lưu được: %{error}"
 invalid_url = "URL không hợp lệ: %{error}"
+backup_failed = "Không gửi được bản sao lưu đám mây gần nhất"

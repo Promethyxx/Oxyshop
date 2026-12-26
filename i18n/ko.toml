@@ -212,3 +212,4 @@ import_confirm = "가져오면 프로필 {}의 데이터가 파일의 데이터�
 config_unreadable = "설정을 읽을 수 없어 %{file}(으)로 보관했습니다"
 save_failed = "저장하지 못했습니다: %{error}"
 invalid_url = "잘못된 URL: %{error}"
+backup_failed = "마지막 클라우드 백업을 보내지 못했습니다"

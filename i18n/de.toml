@@ -212,3 +212,4 @@ import_confirm = "Der Import ersetzt die Daten des Profils {} durch die der Date
 config_unreadable = "Einstellungen nicht lesbar, gesichert als %{file}"
 save_failed = "Speichern fehlgeschlagen: %{error}"
 invalid_url = "Ungültige URL: %{error}"
+backup_failed = "Die letzte Cloud-Sicherung konnte nicht gesendet werden"
