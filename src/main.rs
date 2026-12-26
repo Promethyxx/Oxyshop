@@ -50,6 +50,7 @@ mod sheets;
 #[cfg(feature = "screenshots")]
 mod shots;
 mod state;
+mod stock;
 mod storage;
 #[cfg(test)]
 mod test_dav;

@@ -1,7 +1,7 @@
 //! Slint callbacks for stock, the modals (item/target/quantity), the
 //! shopping list and meals.
 
-use crate::data::{self, ACCENT_COLORS, AppState, Tolerance, accent_idx};
+use crate::data::{self, ACCENT_COLORS, Tolerance, accent_idx};
 use crate::state::{App, bought_key, lock_app};
 #[cfg(target_os = "android")]
 use crate::storage::export_json;
@@ -91,9 +91,7 @@ fn setup_stock(
         let rc = rc.clone();
         move |gi| {
             let mut st = lock_app(&app);
-            if let Some(item) = st.state.stock.get_mut(gi as usize) {
-                item.qty += 1;
-            }
+            st.state.stock_add_one(gi as usize);
             st.save();
             drop(st);
             rs();
@@ -107,18 +105,7 @@ fn setup_stock(
         let rc = rc.clone();
         move |gi| {
             let mut st = lock_app(&app);
-            let used = st
-                .state
-                .stock
-                .get_mut(gi as usize)
-                .filter(|item| item.qty > 0)
-                .map(|item| {
-                    item.qty -= 1;
-                    (item.cat.clone(), item.name.clone())
-                });
-            if let Some((cat, name)) = used {
-                st.state.expiry_consume(&cat, &name, 1);
-            }
+            st.state.stock_use_one(gi as usize);
             st.save();
             drop(st);
             rs();
@@ -348,42 +335,24 @@ fn setup_modals(
             let gi = st.ctx_target as usize;
 
             let edited = (is_edit && gi < st.state.stock.len()).then_some(gi);
-            let renamed = edited.is_none_or(|i| {
-                let old = &st.state.stock[i];
-                old.cat != cat || old.name.to_lowercase() != name.to_lowercase()
-            });
-            if renamed && st.state.stock_taken(&cat, &name, edited) {
+            let item = data::StockItem {
+                name: name.clone(),
+                cat,
+                qty,
+                obj,
+                tolerance,
+            };
+            if st.state.stock_put(edited, item).is_err() {
                 drop(st);
                 toast(&format!("⚠️ {}", t!("already_listed")));
                 return;
             }
-
-            if edited.is_some() {
-                let old = st.state.stock[gi].clone();
-                let shared = st.state.shares_dates(gi);
-                st.state.stock[gi] = data::StockItem {
-                    name: name.clone(),
-                    cat: cat.clone(),
-                    qty,
-                    obj,
-                    tolerance,
-                };
-                if !shared {
-                    st.state.expiry_rename(&old.cat, &old.name, &cat, &name);
-                }
-                st.state.expiry_consume(&cat, &name, old.qty - qty);
-                toast(&format!("✓ {}", t!("edited", name = name)));
+            let done = if edited.is_some() {
+                t!("edited", name = name)
             } else {
-                st.state.stock.push(data::StockItem {
-                    name: name.clone(),
-                    cat: cat.clone(),
-                    qty,
-                    obj,
-                    tolerance,
-                });
-                toast(&format!("✓ {}", t!("added", name = name)));
-            }
-            st.state.categories_migrate();
+                t!("added", name = name)
+            };
+            toast(&format!("✓ {done}"));
             st.save();
             drop(st);
             ui.set_item_modal_active(false);
@@ -415,8 +384,7 @@ fn setup_modals(
             let val: i32 = ui.get_obj_modal_value_str().parse().unwrap_or(0).max(0);
             let mut st = lock_app(&app);
             let gi = st.ctx_target as usize;
-            if gi < st.state.stock.len() {
-                st.state.stock[gi].obj = val;
+            if st.state.stock_set_target(gi, val) {
                 st.save();
                 drop(st);
                 toast(&format!("✓ {}", t!("target_updated")));
@@ -464,12 +432,7 @@ fn setup_modals(
             let val: i32 = ui.get_qty_modal_value_str().parse().unwrap_or(0).max(0);
             let mut st = lock_app(&app);
             let gi = st.ctx_target as usize;
-            if gi < st.state.stock.len() {
-                let old_qty = st.state.stock[gi].qty;
-                let cat = st.state.stock[gi].cat.clone();
-                let name = st.state.stock[gi].name.clone();
-                st.state.stock[gi].qty = val;
-                st.state.expiry_consume(&cat, &name, old_qty - val);
+            if st.state.stock_set_quantity(gi, val) {
                 st.save();
                 drop(st);
                 toast(&format!("✓ {}", t!("quantity_updated")));
@@ -505,19 +468,14 @@ fn setup_courses(
                 return;
             };
             let (name, cat) = (item.name.clone(), item.cat.clone());
-            let need = (item.obj - item.qty).max(0);
             let key = bought_key(&st.config.active_profile, &cat, &name);
-            st.state
-                .checked
-                .insert(AppState::checked_key(&cat, &name), new_checked);
             if new_checked {
-                st.state.stock[gi].qty += need;
-                st.bought.insert(key, need);
-                toast(&format!("✓ +{need} {name}"));
+                if let Some(need) = st.state.shopping_tick(gi) {
+                    st.bought.insert(key, need);
+                    toast(&format!("✓ +{need} {name}"));
+                }
             } else if let Some(added) = st.bought.remove(&key) {
-                let left = (st.state.stock[gi].qty - added).max(0);
-                st.state.stock[gi].qty = left;
-                st.state.expiry_trim(&cat, &name, left);
+                st.state.shopping_untick(gi, added);
             }
             st.save();
             drop(st);
