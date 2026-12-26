@@ -189,6 +189,8 @@ jobs:
   release:
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     needs: [build-windows, build-android]
     runs-on: ubuntu-latest
     name: Release
@@ -203,6 +205,18 @@ jobs:
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
       with:
         merge-multiple: true
+    - name: Checksums
+      run: |
+        for file in Oxyshop_Win_x64.exe Oxyshop_Win_x64.msix Oxyshop_And.apk; do
+          sha256sum "$file" > "$file.sha256"
+        done
+    - name: Attest provenance
+      uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+      with:
+        subject-path: |
+          Oxyshop_Win_x64.exe
+          Oxyshop_Win_x64.msix
+          Oxyshop_And.apk
     - name: Deploy to GitHub Release
       uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3
       with:
@@ -229,6 +243,9 @@ jobs:
           Oxyshop_Win_x64.exe
           Oxyshop_Win_x64.msix
           Oxyshop_And.apk
+          Oxyshop_Win_x64.exe.sha256
+          Oxyshop_Win_x64.msix.sha256
+          Oxyshop_And.apk.sha256
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 

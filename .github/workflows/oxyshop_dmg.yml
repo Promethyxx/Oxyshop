@@ -15,6 +15,8 @@ jobs:
   build-dmg:
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     runs-on: macos-26
     name: Build DMG Mac_ARM64
     steps:
@@ -103,8 +105,15 @@ jobs:
         name: dmg-Mac_ARM64
         path: Oxyshop_Mac_ARM64.dmg
         if-no-files-found: error
+    - name: Checksum
+      run: shasum -a 256 Oxyshop_Mac_ARM64.dmg > Oxyshop_Mac_ARM64.dmg.sha256
+    - name: Attest provenance
+      uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+      with:
+        subject-path: |
+          Oxyshop_Mac_ARM64.dmg
     - name: Add to the release
       if: env.RELEASE_TAG != ''
       env:
         GH_TOKEN: ${{ github.token }}
-      run: gh release upload "$RELEASE_TAG" Oxyshop_Mac_ARM64.dmg --clobber
+      run: gh release upload "$RELEASE_TAG" Oxyshop_Mac_ARM64.dmg Oxyshop_Mac_ARM64.dmg.sha256 --clobber

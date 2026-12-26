@@ -14,6 +14,8 @@ jobs:
   build-flatpak:
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     runs-on: ubuntu-latest
     name: Build Flatpak Lin_x64
     steps:
@@ -139,7 +141,14 @@ jobs:
 
         flatpak-builder --user --force-clean --disable-rofiles-fuse --arch=x86_64 --repo=repo build-dir Oxyshop_Lin_x64.yaml
         flatpak build-bundle --arch=x86_64 repo Oxyshop_Lin_x64.flatpak ${APP_ID}
+    - name: Checksum
+      run: sha256sum Oxyshop_Lin_x64.flatpak > Oxyshop_Lin_x64.flatpak.sha256
+    - name: Attest provenance
+      uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
+      with:
+        subject-path: |
+          Oxyshop_Lin_x64.flatpak
     - name: Add to the release
       env:
         GH_TOKEN: ${{ github.token }}
-      run: gh release upload "$RELEASE_TAG" Oxyshop_Lin_x64.flatpak --clobber
+      run: gh release upload "$RELEASE_TAG" Oxyshop_Lin_x64.flatpak Oxyshop_Lin_x64.flatpak.sha256 --clobber
