@@ -1,4 +1,4 @@
-use super::local::{sibling, ts_filename, write_atomic};
+use super::local::{sibling, ts_filename, write_private};
 use super::paths::{backup_dir, base_dir, config_path, old_config_path};
 use crate::profiles::{self, Profile};
 use crate::secrets::Vault;
@@ -364,7 +364,7 @@ pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
         vault.seal(&extra_account(i), &mut String::new());
     }
     let text = serde_json::to_string_pretty(&stored).map_err(std::io::Error::other)?;
-    write_atomic(&path, &text)
+    write_private(&path, &text)
 }
 
 /// Keeps a refresh token a service has just replaced, without waiting for the next save.

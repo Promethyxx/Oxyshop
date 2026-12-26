@@ -15,10 +15,26 @@ pub(super) fn sibling(path: &Path, suffix: &str) -> PathBuf {
 }
 
 pub(super) fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
+    replace(path, text, false)
+}
+
+/// Same, for a file only its owner may read.
+pub(super) fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
+    replace(path, text, true)
+}
+
+fn replace(path: &Path, text: &str, private: bool) -> std::io::Result<()> {
     use std::io::Write;
     let tmp = sibling(path, ".tmp");
     let written = (|| {
         let mut file = std::fs::File::create(&tmp)?;
+        #[cfg(unix)]
+        if private {
+            use std::os::unix::fs::PermissionsExt;
+            file.set_permissions(std::fs::Permissions::from_mode(0o600))?;
+        }
+        #[cfg(not(unix))]
+        let _ = private;
         file.write_all(text.as_bytes())?;
         file.sync_all()
     })();
