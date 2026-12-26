@@ -53,6 +53,7 @@ mod test_dav;
 #[cfg(all(test, not(target_os = "android")))]
 mod ui_tests;
 mod upload;
+mod warn;
 #[cfg(target_os = "android")]
 mod widget;
 #[cfg(not(target_os = "android"))]
@@ -175,6 +176,7 @@ fn run() {
     populate_initial(&ui, &app_state);
 
     let refreshes = wire(&ui, &app_state);
+    warn::watch(&ui);
     if let Some(file) = unreadable {
         make_toast(&ui)(&format!("⚠️ {}", t!("config_unreadable", file = file)));
     }

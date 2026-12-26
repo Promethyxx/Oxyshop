@@ -9,7 +9,7 @@ use crate::state::{App, lock_app};
 use crate::storage::default_export_path;
 use crate::storage::{
     DavAccount, DavConfig, MAX_EXTRA, backup_local_fn, backup_on_exit, clear_config, dav_test,
-    export_json_to, import_json, save_config as save_cfg,
+    export_json_to, import_json,
 };
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
@@ -49,9 +49,7 @@ pub fn setup(
             {
                 let mut st = lock_app(&app);
                 st.config.language = language::code(index).to_string();
-                if let Err(e) = save_cfg(&st.config) {
-                    eprintln!("Écriture config échouée : {e}");
-                }
+                crate::warn::save_settings(&st.config);
                 language::apply(&ui, &st.config.language);
                 #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::write_snapshot(&st);
@@ -77,9 +75,7 @@ pub fn setup(
                 st.config.url = ui.get_cfg_url().to_string();
                 st.config.user = ui.get_cfg_user().to_string();
                 st.config.pass = ui.get_cfg_pass().to_string();
-                if let Err(e) = save_cfg(&st.config) {
-                    eprintln!("Écriture config échouée : {e}");
-                }
+                crate::warn::save_settings(&st.config);
             }
             toast(&saved_message(&lock_app(&app).config));
             rsync();
@@ -98,9 +94,7 @@ pub fn setup(
                 st.config.url = ui.get_cfg_url().to_string();
                 st.config.user = ui.get_cfg_user().to_string();
                 st.config.pass = ui.get_cfg_pass().to_string();
-                if let Err(e) = save_cfg(&st.config) {
-                    eprintln!("Écriture config échouée : {e}");
-                }
+                crate::warn::save_settings(&st.config);
             }
             let account = lock_app(&app).config.primary();
             if !account.is_complete() {
@@ -156,7 +150,8 @@ pub fn setup(
         let toast = toast.clone();
         move || {
             if let Err(e) = clear_config() {
-                eprintln!("Suppression config échouée : {e}");
+                eprintln!("config: {e}");
+                crate::warn::user(format!("⚠️ {}", t!("save_failed", error = e.to_string())));
             }
             {
                 let mut st = lock_app(&app);
@@ -176,9 +171,7 @@ pub fn setup(
                     active_profile,
                     ..DavConfig::default()
                 };
-                if let Err(e) = save_cfg(&st.config) {
-                    eprintln!("Écriture config échouée : {e}");
-                }
+                crate::warn::save_settings(&st.config);
                 st.dav_ok = st.dav_ok
                     && (st.config.has_dropbox()
                         || st.config.has_google()
@@ -235,9 +228,7 @@ pub fn setup(
         move || {
             {
                 let st = lock_app(&app);
-                if let Err(e) = save_cfg(&st.config) {
-                    eprintln!("Écriture config échouée : {e}");
-                }
+                crate::warn::save_settings(&st.config);
             }
             toast(&saved_message(&lock_app(&app).config));
             rsync();
@@ -276,9 +267,7 @@ pub fn setup(
                 if (index as usize) < st.config.extra.len() {
                     st.config.extra.remove(index as usize);
                 }
-                if let Err(e) = save_cfg(&st.config) {
-                    eprintln!("Écriture config échouée : {e}");
-                }
+                crate::warn::save_settings(&st.config);
                 ui.set_extras(extra_model(&st.config));
             }
             toast(&format!("🗑️ {}", t!("config_cleared")));
@@ -389,9 +378,7 @@ pub fn setup(
             {
                 let mut st = lock_app(&app);
                 st.config.backup_local = val;
-                if let Err(e) = save_cfg(&st.config) {
-                    eprintln!("Écriture config échouée : {e}");
-                }
+                crate::warn::save_settings(&st.config);
             }
             if let Some(ui) = ui_weak.upgrade() {
                 ui.set_cfg_backup_local(val);
@@ -406,9 +393,7 @@ pub fn setup(
             {
                 let mut st = lock_app(&app);
                 st.config.backup_webdav = val;
-                if let Err(e) = save_cfg(&st.config) {
-                    eprintln!("Écriture config échouée : {e}");
-                }
+                crate::warn::save_settings(&st.config);
             }
             if let Some(ui) = ui_weak.upgrade() {
                 ui.set_cfg_backup_webdav(val);
@@ -424,9 +409,7 @@ pub fn setup(
             let (display, backup_display) = {
                 let mut st = lock_app(&app);
                 st.config.data_dir = path.to_string();
-                if let Err(e) = save_cfg(&st.config) {
-                    eprintln!("Écriture config échouée : {e}");
-                }
+                crate::warn::save_settings(&st.config);
                 (st.config.data_dir_display(), st.config.backup_dir_display())
             };
             let Some(ui) = ui_weak.upgrade() else { return };
@@ -446,9 +429,7 @@ pub fn setup(
                 4 => st.config.tab_wishlist = val,
                 _ => st.config.tab_courses = val,
             }
-            if let Err(e) = save_cfg(&st.config) {
-                eprintln!("Écriture config échouée : {e}");
-            }
+            crate::warn::save_settings(&st.config);
         }
     });
 
@@ -459,9 +440,7 @@ pub fn setup(
             {
                 let mut st = lock_app(&app);
                 st.config.notify_enabled = val;
-                if let Err(e) = save_cfg(&st.config) {
-                    eprintln!("Écriture config échouée : {e}");
-                }
+                crate::warn::save_settings(&st.config);
                 #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::settings_changed(&st);
             }
@@ -482,9 +461,7 @@ pub fn setup(
                 } else {
                     st.config.notify_hour = (st.config.notify_hour + delta).rem_euclid(24);
                 }
-                if let Err(e) = save_cfg(&st.config) {
-                    eprintln!("Écriture config échouée : {e}");
-                }
+                crate::warn::save_settings(&st.config);
                 #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::settings_changed(&st);
                 (st.config.notify_days, st.config.notify_hour)

@@ -3,7 +3,7 @@ use crate::data;
 use crate::nextcloud::{self, Credentials};
 use crate::profiles;
 use crate::state::{App, lock_app};
-use crate::storage::{DavAccount, backup_local_fn, make_client, prepare_folder, save_config};
+use crate::storage::{DavAccount, backup_local_fn, make_client, prepare_folder};
 use crate::{AppWindow, RefreshFn, RemotePath, ToastFn};
 use slint::{ComponentHandle, SharedString};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -94,9 +94,7 @@ fn apply(ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected, refresh: &
     st.config.url = connected.url;
     st.config.user = connected.creds.login_name;
     st.config.pass = connected.creds.app_password;
-    if let Err(e) = save_config(&st.config) {
-        eprintln!("Écriture config échouée : {e}");
-    }
+    crate::warn::save_settings(&st.config);
     let loaded = connected.remote.is_some();
     if let Some(mut remote) = connected.remote {
         backup_local_fn(&st.config, &st.state);

@@ -6,7 +6,6 @@ use crate::profiles;
 use crate::state::{App, lock_app};
 use crate::storage::{
     DavConfig, backup_local_fn, dropbox_fetch, google_fetch, make_client, onedrive_fetch,
-    save_config,
 };
 use crate::{AppWindow, RefreshFn, ToastFn, dropbox, google, onedrive};
 use slint::ComponentHandle;
@@ -127,9 +126,7 @@ fn apply(
     // With WebDAV already in use, the data on screen is the reference.
     let remote = connected.remote.filter(|_| !st.config.has_webdav());
     *kind.token(&mut st.config) = connected.token;
-    if let Err(e) = save_config(&st.config) {
-        eprintln!("Écriture config échouée : {e}");
-    }
+    crate::warn::save_settings(&st.config);
     let loaded = remote.is_some();
     if let Some(mut remote) = remote {
         backup_local_fn(&st.config, &st.state);
@@ -198,9 +195,7 @@ fn setup_kind(kind: Kind, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refresh: 
                 let mut st = lock_app(&app);
                 kind.token(&mut st.config).clear();
                 st.conflicts.clear();
-                if let Err(e) = save_config(&st.config) {
-                    eprintln!("Écriture config échouée : {e}");
-                }
+                crate::warn::save_settings(&st.config);
                 st.dav_ok = st.dav_ok
                     && (st.config.has_webdav()
                         || st.config.has_dropbox()

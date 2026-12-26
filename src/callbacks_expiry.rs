@@ -1,7 +1,7 @@
 use crate::data::Tolerance;
 use crate::expiry;
 use crate::state::{App, lock_app, make_lots};
-use crate::storage::{backup_local_fn, save_config};
+use crate::storage::backup_local_fn;
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
@@ -79,9 +79,7 @@ fn setup_auto_removal(
         move |val| {
             let mut st = lock_app(&app);
             st.config.auto_remove_expired = val;
-            if let Err(e) = save_config(&st.config) {
-                eprintln!("Écriture config échouée : {e}");
-            }
+            crate::warn::save_settings(&st.config);
             drop(st);
             check();
         }
@@ -95,9 +93,7 @@ fn setup_auto_removal(
         move |val| {
             let mut st = lock_app(&app);
             st.config.date_year_first = val;
-            if let Err(e) = save_config(&st.config) {
-                eprintln!("Écriture config échouée : {e}");
-            }
+            crate::warn::save_settings(&st.config);
             drop(st);
             rs();
         }

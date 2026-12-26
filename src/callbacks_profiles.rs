@@ -3,9 +3,7 @@
 use crate::data::AppState;
 use crate::profiles::{self, MAIN, Profile};
 use crate::state::{App, lock_app};
-use crate::storage::{
-    DavConfig, delete_local_data, load_local, save_config, sync_load, sync_profiles,
-};
+use crate::storage::{DavConfig, delete_local_data, load_local, sync_load, sync_profiles};
 use crate::{AppWindow, ProfileRow, RefreshFn, ToastFn};
 use crate::{callbacks_cloud, callbacks_nextcloud};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
@@ -35,12 +33,6 @@ fn display_name(profile: &Profile) -> String {
         t!("profile_main").into_owned()
     } else {
         profile.name.clone()
-    }
-}
-
-fn save_settings(config: &DavConfig) {
-    if let Err(e) = save_config(config) {
-        eprintln!("Écriture config échouée : {e}");
     }
 }
 
@@ -84,7 +76,7 @@ fn activate(st: &mut App, slug: &str, incoming: AppState) {
     st.category_edit.clear();
     st.expiry_edit_key.clear();
     st.expiry_edit_lot = -1;
-    save_settings(&st.config);
+    crate::warn::save_settings(&st.config);
     #[cfg(any(target_os = "android", target_os = "windows"))]
     crate::notify::write_snapshot(st);
 }
@@ -197,7 +189,7 @@ pub fn resync(ui: &AppWindow, app: &Arc<Mutex<App>>, refreshers: &[RefreshFn]) {
                     list.retain(|p| !profiles::is_untouched_main(p));
                 }
                 st.config.profiles = list;
-                save_settings(&st.config);
+                crate::warn::save_settings(&st.config);
                 show(&ui, &st.config);
                 let active = &st.config.active_profile;
                 if st.config.live_profiles().any(|p| &p.slug == active) {
@@ -315,7 +307,7 @@ pub fn setup(
                 }
                 profile.name = name.clone();
                 profile.updated = now_ts();
-                save_settings(&st.config);
+                crate::warn::save_settings(&st.config);
                 show(&ui, &st.config);
             }
             toast(&format!("✅ {}", t!("edited", name = name)));
@@ -349,7 +341,7 @@ pub fn setup(
                 SWITCH.fetch_add(1, Ordering::SeqCst);
                 st.session_states.remove(slug.as_str());
                 delete_local_data(&st.config.for_profile(&slug));
-                save_settings(&st.config);
+                crate::warn::save_settings(&st.config);
                 show(&ui, &st.config);
                 name
             };
