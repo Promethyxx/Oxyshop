@@ -17,7 +17,8 @@ pub use local::default_export_path;
 #[cfg(target_os = "android")]
 pub use local::export_json;
 pub use local::{
-    backup_local_fn, delete_local_data, export_json_to, import_json, load_local, save_local,
+    backup_local_fn, delete_local_data, export_json_to, first_start_of_the_day, import_json,
+    load_local, save_local,
 };
 #[cfg(test)]
 pub use sync::sync_save;

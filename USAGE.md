@@ -42,7 +42,7 @@ Data is stored as JSON.
 
 On Windows, Linux and macOS, another data folder can be set in Config.
 
-The main profile is stored in `oxyshop.json`, the others in `oxyshop_p_<id>.json`. When local backup is enabled, up to 30 backups per profile are kept in the `backup` folder.
+The main profile is stored in `oxyshop.json`, the others in `oxyshop_p_<id>.json`. When local backup is enabled, up to 30 backups per profile are kept in the `backup` folder. A backup is made when the app is closed; on Android, at the first start of each day.
 
 ## Import and export
 

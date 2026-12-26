@@ -63,7 +63,7 @@ use state::{
     make_offstock, make_wishes,
 };
 use std::sync::{Arc, Mutex};
-use storage::{load_config, load_local};
+use storage::{backup_on_exit, first_start_of_the_day, load_config, load_local};
 use wishlist::{WishColumn, WishGrouping};
 
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -111,6 +111,10 @@ fn run() {
     // Shown right away, the servers are read once the window is there
     let mut state = load_local(&config).unwrap_or_else(AppState::with_defaults);
     state.migrate();
+    if cfg!(target_os = "android") && first_start_of_the_day(&config) {
+        let (config, state) = (config.clone(), state.clone());
+        std::thread::spawn(move || backup_on_exit(&config, &state));
+    }
     let connecting = config.sync_configured();
 
     let app_state = Arc::new(Mutex::new(App {

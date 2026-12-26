@@ -113,6 +113,20 @@ pub fn backup_local_fn(cfg: &DavConfig, state: &AppState) {
     }
 }
 
+/// True the first time it is called on a given day for a profile. Android closes the app
+/// without telling it, so the backup normally made on exit is made at startup instead.
+pub fn first_start_of_the_day(cfg: &DavConfig) -> bool {
+    let stamp = sibling(&data_path(cfg), ".daily");
+    let today = jiff::ZonedDateTime::now().date().to_string();
+    if std::fs::read_to_string(&stamp).is_ok_and(|seen| seen == today) {
+        return false;
+    }
+    if let Err(e) = write_atomic(&stamp, &today) {
+        eprintln!("backup: {e}");
+    }
+    true
+}
+
 pub fn delete_local_data(cfg: &DavConfig) {
     if let Some(state) = load_local(cfg) {
         backup_local_fn(cfg, &state);
@@ -281,6 +295,19 @@ mod tests {
         let loaded = load_local(&cfg).ok_or("state not loaded")?;
         assert!(loaded.checked.contains_key("x"));
         assert!(!backup_dir(&cfg).exists());
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn the_daily_backup_is_due_once_a_day() -> TestResult {
+        let dir = scratch_dir("daily")?;
+        let cfg = local_cfg(&dir);
+        assert!(first_start_of_the_day(&cfg));
+        assert!(!first_start_of_the_day(&cfg));
+        std::fs::write(sibling(&data_path(&cfg), ".daily"), "2020-01-01")?;
+        assert!(first_start_of_the_day(&cfg));
         std::fs::remove_dir_all(&dir)?;
         Ok(())
     }
