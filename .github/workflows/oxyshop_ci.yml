@@ -32,7 +32,7 @@ jobs:
         key: Win_x64-cargo-${{ hashFiles('**/Cargo.lock') }}
         restore-keys: Win_x64-cargo-
     - name: Build
-      run: cargo build --release --target x86_64-pc-windows-msvc
+      run: cargo build --release --locked --target x86_64-pc-windows-msvc
       env:
         RUSTFLAGS: -C target-feature=+crt-static
     - name: Prepare binary
@@ -167,6 +167,8 @@ jobs:
       run: echo "KOTLIN_HOME=$(dirname "$(dirname "$(readlink -f "$(command -v kotlinc)")")")" >> "$GITHUB_ENV"
     - name: Install cargo-apk2
       run: cargo install cargo-apk2 --locked
+    - name: Check the lock file
+      run: cargo fetch --locked
     - name: Build APK
       run: cargo apk2 build --release --lib
       env:

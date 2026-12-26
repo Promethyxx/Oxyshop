@@ -50,7 +50,7 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y gcc g++ cmake pkg-config libfontconfig1-dev libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev libwayland-dev libxkbcommon-dev libssl-dev flatpak flatpak-builder
     - name: Build
-      run: cargo build --release --target x86_64-unknown-linux-gnu
+      run: cargo build --release --locked --target x86_64-unknown-linux-gnu
     - name: Prepare binary
       run: |
         mkdir -p stage
