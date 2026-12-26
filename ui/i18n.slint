@@ -2,6 +2,12 @@
 export global I18n {
     pure callback fill(string, string) -> string;
 
+    in property <string> conflicts-title;
+    in property <string> conflict-local;
+    in property <string> conflict-server;
+    in property <string> conflict-removed;
+    in property <string> conflict-all-local;
+    in property <string> conflict-all-server;
     in property <string> categories;
     in property <string> profiles-title;
     in property <string> use-profile;

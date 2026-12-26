@@ -19,7 +19,9 @@ pub use local::export_json;
 pub use local::{
     backup_local_fn, delete_local_data, export_json_to, import_json, load_local, save_local,
 };
+#[cfg(test)]
+pub use sync::sync_save;
 pub use sync::{
-    backup_on_exit, dav_test, dropbox_fetch, google_fetch, make_client, onedrive_fetch,
-    prepare_folder, sync_load, sync_profiles, sync_save,
+    SyncConflict, backup_on_exit, dav_test, dropbox_fetch, google_fetch, make_client,
+    onedrive_fetch, prepare_folder, settle_reference, sync_load, sync_profiles, sync_read,
 };

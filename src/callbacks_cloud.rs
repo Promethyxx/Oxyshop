@@ -197,6 +197,7 @@ fn setup_kind(kind: Kind, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refresh: 
             {
                 let mut st = lock_app(&app);
                 kind.token(&mut st.config).clear();
+                st.conflicts.clear();
                 if let Err(e) = save_config(&st.config) {
                     eprintln!("Écriture config échouée : {e}");
                 }

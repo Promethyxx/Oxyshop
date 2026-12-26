@@ -50,6 +50,12 @@ fn push(ui: &AppWindow, lang: &str) {
         };
     }
     set! {
+        set_conflicts_title => "conflicts_title",
+        set_conflict_local => "conflict_local",
+        set_conflict_server => "conflict_server",
+        set_conflict_removed => "conflict_removed",
+        set_conflict_all_local => "conflict_all_local",
+        set_conflict_all_server => "conflict_all_server",
         set_categories => "categories",
         set_profiles_title => "profiles_title",
         set_use_profile => "use_profile",

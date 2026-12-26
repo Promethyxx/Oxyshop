@@ -56,6 +56,8 @@ Synchronization is optional. Oxyshop supports Nextcloud, Dropbox, Google Drive, 
 - Nextcloud, Dropbox, Google Drive and OneDrive: sign in through your web browser.
 - WebDAV: enter the folder address, user name and password. Plain `http://` is refused, except for a server on the same machine, because the password would not be encrypted.
 
+Changes made on several devices are merged: each one is compared with the data as last synchronized. When the same value was changed on both sides, or one side deleted what the other edited, Oxyshop asks which one to keep. The ⚠️ button at the top reopens the list. Update all your devices together: an older version still replaces the whole file.
+
 Passwords and tokens are kept in the system keystore. If none is available, Oxyshop shows a warning and keeps them unencrypted in its configuration file.
 
 ## Reset

@@ -46,6 +46,7 @@ fn window(dir: std::path::PathBuf) -> Result<Screen, slint::PlatformError> {
         expiry_edit_key: String::new(),
         expiry_edit_lot: -1,
         session_states: std::collections::HashMap::new(),
+        conflicts: std::collections::HashMap::new(),
     }));
     let ui = AppWindow::new()?;
     let _refreshes = wire(&ui, &app);
@@ -378,7 +379,7 @@ fn what_is_saved_on_the_server_is_loaded_back() -> Outcome {
     let mut state = AppState::with_defaults();
     state.wish_add("Kettle");
     sync_save(&cfg, &state)?;
-    assert_eq!(sync_load(&cfg)?.wishlist, ["Kettle"]);
+    assert_eq!(sync_load(&cfg)?.0.wishlist, ["Kettle"]);
     crate::storage::dav_test(&cfg.primary())?;
 
     server.store().refuse = Some(500);
@@ -410,7 +411,10 @@ fn the_profile_list_is_shared_through_the_server() -> Outcome {
     let found = sync_profiles(&other, true)?;
     assert!(found.iter().any(|p| p.name == "Cabin"));
     assert!(load_local(&other).is_none());
-    assert_eq!(sync_load(&other.for_profile("cabin"))?.wishlist, ["Kettle"]);
+    assert_eq!(
+        sync_load(&other.for_profile("cabin"))?.0.wishlist,
+        ["Kettle"]
+    );
 
     server.store().refuse = Some(500);
     assert!(sync_profiles(&cfg, false).is_err());
@@ -653,7 +657,7 @@ fn the_newest_server_wins_and_damaged_files_are_reported() -> Outcome {
         user: "u".into(),
         pass: "p".into(),
     });
-    assert_eq!(sync_load(&cfg)?.wishlist.len(), 2);
+    assert_eq!(sync_load(&cfg)?.0.wishlist.len(), 2);
 
     for server in [&old, &new] {
         let paths: Vec<String> = server.store().files.keys().cloned().collect();
@@ -690,5 +694,91 @@ fn a_failed_upload_drops_the_badge_and_is_told_once() -> Outcome {
     assert_eq!(st.synced(Err("down".into())), None);
     assert_eq!(st.synced(Ok(())), None);
     assert_eq!(st.sync_state_int(), 1);
+    Ok(())
+}
+
+#[test]
+fn two_devices_keep_each_others_changes_and_choose_on_conflicts() -> Outcome {
+    let server = Server::start()?;
+    let phone = server_config(&server);
+    let laptop = DavConfig {
+        data_dir: std::path::Path::new(&phone.data_dir)
+            .join("laptop")
+            .to_string_lossy()
+            .into_owned(),
+        ..phone.clone()
+    };
+    let mut first = AppState::with_defaults();
+    first.wish_add("Kettle");
+    sync_save(&phone, &first)?;
+    sync_load(&laptop)?;
+
+    // Changed on the laptop while the phone was offline
+    let mut theirs = first.clone();
+    theirs.wish_add("Lamp");
+    theirs.default_tolerance.value = 3;
+    sync_save(&laptop, &theirs)?;
+    let mut mine = first.clone();
+    mine.wish_add("Rug");
+    mine.default_tolerance.value = 5;
+    save_local(&phone, &mine)?;
+
+    let (merged, conflicts) = sync_load(&phone)?;
+    assert_eq!(merged.wishlist, ["Kettle", "Lamp", "Rug"]);
+    assert_eq!(merged.default_tolerance.value, 5);
+    assert_eq!(conflicts.len(), 1);
+    let (again, unsettled) = sync_load(&laptop)?;
+    assert_eq!(again.wishlist, merged.wishlist);
+    assert_eq!(again.default_tolerance.value, 3);
+    assert!(unsettled.is_empty());
+
+    crate::storage::settle_reference(&phone, &conflicts[0]);
+    let (settled, left) = sync_load(&phone)?;
+    assert_eq!(settled.default_tolerance.value, 5);
+    assert!(left.is_empty());
+    assert_eq!(sync_load(&laptop)?.0.default_tolerance.value, 5);
+    Ok(())
+}
+
+#[test]
+fn an_upload_merges_and_the_conflict_is_settled_from_the_screen() -> Outcome {
+    let screen = screen()?;
+    let server = Server::start()?;
+    let (cfg, other) = {
+        let mut st = lock_app(&screen.app);
+        st.config.url = server.url.clone();
+        st.config.user = "u".into();
+        st.config.pass = "p".into();
+        let mut other = st.config.clone();
+        other.data_dir = std::path::Path::new(&st.config.data_dir)
+            .join("other")
+            .to_string_lossy()
+            .into_owned();
+        (st.config.clone(), other)
+    };
+    screen.add_item("Rice", "1", "5");
+    lock_app(&screen.app).uploads.flush();
+    let start = lock_app(&screen.app).state.clone();
+    sync_save(&cfg, &start)?;
+
+    let (mut theirs, _) = sync_load(&other)?;
+    theirs.stock[0].qty = 4;
+    theirs.wish_add("Lamp");
+    sync_save(&other, &theirs)?;
+    lock_app(&screen.app).state.stock[0].qty = 2;
+
+    assert!(crate::state::exchange(&screen.app, &cfg)?);
+    assert_eq!(screen.stock(), [("Rice".to_string(), 2, 5)]);
+    assert_eq!(lock_app(&screen.app).state.wishlist, ["Lamp"]);
+    assert_eq!(lock_app(&screen.app).pending_conflicts().len(), 1);
+    {
+        let st = lock_app(&screen.app);
+        crate::callbacks_conflicts::show(&screen.ui, &st);
+    }
+    assert!(screen.ui.get_conflicts_open());
+
+    screen.ui.invoke_conflict_settle(0, true);
+    assert_eq!(screen.stock(), [("Rice".to_string(), 4, 5)]);
+    assert_eq!(screen.ui.get_conflict_count(), 0);
     Ok(())
 }

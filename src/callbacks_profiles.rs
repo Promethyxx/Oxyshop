@@ -4,7 +4,7 @@ use crate::data::AppState;
 use crate::profiles::{self, MAIN, Profile};
 use crate::state::{App, lock_app};
 use crate::storage::{
-    DavConfig, delete_local_data, load_local, save_config, save_local, sync_load, sync_profiles,
+    DavConfig, delete_local_data, load_local, save_config, sync_load, sync_profiles,
 };
 use crate::{AppWindow, ProfileRow, RefreshFn, ToastFn};
 use crate::{callbacks_cloud, callbacks_nextcloud};
@@ -137,8 +137,12 @@ fn switch(ui: &AppWindow, app: &Arc<Mutex<App>>, slug: String, refreshers: &[Ref
                 return;
             }
             let synced = matches!(remote, Some(Ok(_)));
+            let mut conflicts = Vec::new();
             let (incoming, error) = match remote {
-                Some(Ok(state)) => (Some(state), None),
+                Some(Ok((state, found))) => {
+                    conflicts = found;
+                    (Some(state), None)
+                }
                 Some(Err(e)) => (load_local(&target), Some(e)),
                 None => (
                     Some(load_local(&target).unwrap_or_else(AppState::with_defaults)),
@@ -162,9 +166,7 @@ fn switch(ui: &AppWindow, app: &Arc<Mutex<App>>, slug: String, refreshers: &[Ref
                 if target.sync_configured() {
                     st.dav_ok = synced;
                 }
-                if synced && let Err(e) = save_local(&st.config, &st.state) {
-                    eprintln!("Sauvegarde locale échouée : {e}");
-                }
+                st.conflicts.insert(slug.clone(), conflicts);
                 show(&ui, &st.config);
             }
             refresh_all(&refreshers);

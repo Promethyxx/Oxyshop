@@ -4,6 +4,7 @@ mod i18n;
 mod callbacks_categories;
 mod callbacks_cloud;
 mod callbacks_config;
+mod callbacks_conflicts;
 mod callbacks_data;
 mod callbacks_expiry;
 mod callbacks_nextcloud;
@@ -19,6 +20,7 @@ mod dropbox;
 mod expiry;
 mod google;
 mod language;
+mod merge;
 mod nextcloud;
 #[cfg(target_os = "android")]
 mod notify;
@@ -110,19 +112,14 @@ fn run() {
         callbacks_profiles::sync_at_startup(&mut config);
     }
 
-    let (mut state, dav_ok) = if config.sync_configured() {
-        match sync_load(&config) {
-            Ok(s) => (s, true),
-            Err(_) => (
-                load_local(&config).unwrap_or_else(AppState::with_defaults),
-                false,
-            ),
-        }
-    } else {
-        (
+    let synced = config.sync_configured().then(|| sync_load(&config));
+    let dav_ok = matches!(synced, Some(Ok(_)));
+    let (mut state, conflicts) = match synced {
+        Some(Ok(synced)) => synced,
+        _ => (
             load_local(&config).unwrap_or_else(AppState::with_defaults),
-            false,
-        )
+            Vec::new(),
+        ),
     };
     state.migrate();
 
@@ -137,6 +134,7 @@ fn run() {
         expiry_edit_key: String::new(),
         expiry_edit_lot: -1,
         session_states: std::collections::HashMap::new(),
+        conflicts: [(config.active_profile.clone(), conflicts)].into(),
     }));
 
     #[cfg(feature = "screenshots")]
@@ -205,7 +203,14 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
     let refresh_meals = make_refresh_meals(ui, app_state);
     let refresh_sync = make_refresh_sync(ui, app_state);
     let toast = make_toast(ui);
-    watch_uploads(app_state, &refresh_sync, &toast);
+    let refresh_all = [
+        refresh_stock.clone(),
+        refresh_courses.clone(),
+        refresh_meals.clone(),
+        refresh_sync.clone(),
+    ];
+    watch_uploads(app_state, &refresh_all, &toast);
+    callbacks_conflicts::setup(ui, app_state, &refresh_all);
 
     callbacks_data::setup(
         ui,
@@ -263,20 +268,30 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
     [refresh_stock, refresh_courses, refresh_meals, refresh_sync]
 }
 
-/// Keeps the sync badge in step with the uploads and says when they start failing.
-fn watch_uploads(app_state: &Arc<Mutex<App>>, refresh_sync: &RefreshFn, toast: &ToastFn) {
+/// Exchanges the data after each save and shows what came of it.
+fn watch_uploads(app_state: &Arc<Mutex<App>>, refreshers: &[RefreshFn], toast: &ToastFn) {
     let app = Arc::downgrade(app_state);
-    let refresh = refresh_sync.clone();
+    let refreshers = refreshers.to_vec();
     let toast = toast.clone();
-    lock_app(app_state).uploads.watch(move |result| {
+    lock_app(app_state).uploads.run_with(move |config| {
+        let Some(arc) = app.upgrade() else { return };
+        let result = state::exchange(&arc, &config);
+        if let Err(e) = &result {
+            eprintln!("sync: {e}");
+        }
         let app = app.clone();
-        let refresh = refresh.clone();
+        let refreshers = refreshers.clone();
         let toast = toast.clone();
         // Fails only once the window is gone
         let _ = slint::invoke_from_event_loop(move || {
             let Some(app) = app.upgrade() else { return };
-            let failure = lock_app(&app).synced(result);
-            refresh();
+            let changed = matches!(result, Ok(true));
+            let failure = lock_app(&app).synced(result.map(|_| ()));
+            // The last one redraws the badge and the conflicts
+            let first = if changed { 0 } else { refreshers.len() - 1 };
+            for refresh in refreshers.iter().skip(first) {
+                refresh();
+            }
             if let Some(e) = failure {
                 toast(&format!("⚠️ {e}"));
             }
@@ -351,6 +366,7 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     ui.set_sync_state(st.sync_state_int());
     ui.set_sync_label(st.sync_label());
     ui.set_keystore_warning(keystore_warning());
+    callbacks_conflicts::show(ui, &st);
 }
 
 fn set_wishes(ui: &AppWindow, state: &AppState) {
@@ -443,6 +459,7 @@ fn make_refresh_sync(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
         ui.set_sync_state(st.sync_state_int());
         ui.set_sync_label(st.sync_label());
         ui.set_keystore_warning(keystore_warning());
+        callbacks_conflicts::show(&ui, &st);
     })
 }
 

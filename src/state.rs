@@ -4,7 +4,10 @@
 use crate::categories::display_name;
 use crate::data::{self, AppState};
 use crate::expiry;
-use crate::storage::{DavConfig, backup_local_fn, save_local};
+use crate::merge;
+use crate::storage::{
+    DavConfig, SyncConflict, backup_local_fn, load_local, save_local, settle_reference, sync_read,
+};
 use crate::upload::Uploader;
 use crate::wishlist::{WishColumn, WishGrouping, WishSection, format_price};
 use crate::{
@@ -26,6 +29,8 @@ pub struct App {
     pub expiry_edit_key: String,
     pub expiry_edit_lot: i32,
     pub session_states: HashMap<String, AppState>,
+    /// What changed both here and on a server, by profile
+    pub conflicts: HashMap<String, Vec<SyncConflict>>,
 }
 
 impl App {
@@ -62,6 +67,60 @@ impl App {
         result.err().filter(|_| was_ok)
     }
 
+    pub fn pending_conflicts(&self) -> &[SyncConflict] {
+        self.conflicts
+            .get(&self.config.active_profile)
+            .map_or(&[], Vec::as_slice)
+    }
+
+    /// Keeps what this device holds, or takes what the server holds.
+    pub fn settle(&mut self, index: usize, from_server: bool) {
+        let slug = self.config.active_profile.clone();
+        let Some(list) = self.conflicts.get_mut(&slug) else {
+            return;
+        };
+        if index >= list.len() {
+            return;
+        }
+        let conflict = list.remove(index);
+        settle_reference(&self.config, &conflict);
+        if from_server {
+            let change = &conflict.change;
+            match merge::patch_state(&self.state, &change.path, change.remote.as_ref()) {
+                Ok(state) => self.replace_state(state),
+                Err(e) => eprintln!("sync: {e}"),
+            }
+        }
+        self.save();
+    }
+
+    /// Changes the data under the user, keeping the open dialogs on the same entries.
+    fn replace_state(&mut self, state: AppState) {
+        let previous = std::mem::replace(&mut self.state, state);
+        let stock = usize::try_from(self.ctx_target)
+            .ok()
+            .and_then(|i| previous.stock.get(i));
+        self.ctx_target = stock
+            .and_then(|old| {
+                self.state
+                    .stock
+                    .iter()
+                    .position(|s| s.cat == old.cat && s.name == old.name)
+            })
+            .map_or(-1, |i| i as i32);
+        let meal = usize::try_from(self.meal_target)
+            .ok()
+            .and_then(|i| previous.meals.get(i));
+        self.meal_target = meal
+            .and_then(|old| {
+                self.state
+                    .meals
+                    .iter()
+                    .position(|m| m.time == old.time && m.label == old.label)
+            })
+            .map_or(-1, |i| i as i32);
+    }
+
     pub fn reset_profile(&mut self) {
         backup_local_fn(&self.config, &self.state);
         self.state = AppState::with_defaults();
@@ -75,9 +134,63 @@ impl App {
             eprintln!("Sauvegarde locale échouée : {e}");
         }
         if self.config.sync_configured() {
-            self.uploads.save(self.config.clone(), self.state.clone());
+            self.uploads.save(self.config.clone());
         }
     }
+}
+
+/// Merges the data of one profile with the servers, on the upload thread.
+/// `Ok(true)` when the active profile received changes.
+pub fn exchange(app: &Mutex<App>, config: &DavConfig) -> Result<bool, String> {
+    let reading = sync_read(config)?;
+    let slug = &config.active_profile;
+    let mut changed = false;
+    let merged = {
+        let mut st = app.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        // Deleted meanwhile
+        if st
+            .config
+            .profiles
+            .iter()
+            .any(|p| &p.slug == slug && p.deleted)
+        {
+            return Ok(false);
+        }
+        let active = &st.config.active_profile == slug;
+        let local = if active {
+            Some(st.state.clone())
+        } else {
+            st.session_states
+                .get(slug)
+                .cloned()
+                .or_else(|| load_local(config))
+        };
+        let Some(local) = local else {
+            return Ok(false);
+        };
+        let merged = reading.merge(config, Some(&local), false)?;
+        let value = |s: &AppState| serde_json::to_value(s).map_err(|e| e.to_string());
+        if value(&local)? != value(&merged.state)? {
+            if merge::removes(&local, &merged.state) {
+                backup_local_fn(config, &local);
+            }
+            save_local(config, &merged.state).map_err(|e| e.to_string())?;
+            if active {
+                st.replace_state(merged.state.clone());
+                changed = true;
+                #[cfg(any(target_os = "android", target_os = "windows"))]
+                crate::notify::write_snapshot(&st);
+            } else {
+                st.session_states.insert(slug.clone(), merged.state.clone());
+            }
+        }
+        if merged.complete() {
+            st.conflicts.insert(slug.clone(), merged.conflicts.clone());
+        }
+        merged
+    };
+    merged.push(config)?;
+    Ok(changed)
 }
 
 /// Locks the shared application mutex.

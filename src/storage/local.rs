@@ -42,7 +42,12 @@ fn read_state(path: &Path) -> Option<AppState> {
 
 pub fn load_local(cfg: &DavConfig) -> Option<AppState> {
     let path = data_path(cfg);
-    read_state(&path).or_else(|| read_state(&sibling(&path, ".bak")))
+    let state = read_state(&path).or_else(|| read_state(&sibling(&path, ".bak")));
+    if state.is_none() {
+        // Without the data, the sync reference would read as everything having been removed
+        let _ = std::fs::remove_file(sibling(&path, ".sync"));
+    }
+    state
 }
 
 pub fn save_local(cfg: &DavConfig, state: &AppState) -> std::io::Result<()> {
@@ -111,10 +116,12 @@ pub fn backup_local_fn(cfg: &DavConfig, state: &AppState) {
 pub fn delete_local_data(cfg: &DavConfig) {
     if let Some(state) = load_local(cfg) {
         backup_local_fn(cfg, &state);
-        if cfg.backup_local
-            && let Err(e) = std::fs::remove_file(data_path(cfg))
-        {
-            eprintln!("profile: {e}");
+        if cfg.backup_local {
+            if let Err(e) = std::fs::remove_file(data_path(cfg)) {
+                eprintln!("profile: {e}");
+            }
+            // Only there once the profile was synchronised
+            let _ = std::fs::remove_file(sibling(&data_path(cfg), ".sync"));
         }
     }
 }

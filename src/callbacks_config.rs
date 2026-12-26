@@ -160,6 +160,7 @@ pub fn setup(
             }
             {
                 let mut st = lock_app(&app);
+                st.conflicts.clear();
                 let language = std::mem::take(&mut st.config.language);
                 let dropbox_token = std::mem::take(&mut st.config.dropbox_token);
                 let google_token = std::mem::take(&mut st.config.google_token);

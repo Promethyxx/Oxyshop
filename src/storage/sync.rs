@@ -1,8 +1,10 @@
 use super::config::{DavAccount, DavConfig, validate_dav_url};
-use super::local::{backup_local_fn, load_local, ts_filename};
+use super::local::{backup_local_fn, load_local, save_local, sibling, ts_filename, write_atomic};
+use super::paths::data_path;
 use crate::data::AppState;
 use crate::profiles::{self, Profile};
-use crate::{dropbox, google, onedrive};
+use crate::{dropbox, google, merge, onedrive};
+use std::collections::BTreeMap;
 use std::sync::Mutex;
 
 /// Create the `oxyshop` folder and its backup folder when missing, once per run.
@@ -268,7 +270,76 @@ pub fn onedrive_fetch(
         .map_err(|e| format!("OneDrive — {e}"))
 }
 
-pub fn sync_load(cfg: &DavConfig) -> Result<AppState, String> {
+impl Source {
+    /// Names the place a reference copy belongs to, without keeping its token.
+    fn id(&self) -> String {
+        match self {
+            Source::Dav(account) => format!("dav {} {}", account.user, account.folder_url()),
+            Source::Dropbox(token) => format!("dropbox {:016x}", fingerprint(token)),
+            Source::Google(token) => format!("google {:016x}", fingerprint(token)),
+            Source::OneDrive(token) => format!("onedrive {:016x}", fingerprint(token)),
+        }
+    }
+}
+
+/// FNV-1a, stable from one version of the application to the next.
+fn fingerprint(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+    })
+}
+
+/// The data as last agreed with each server.
+type References = BTreeMap<String, serde_json::Value>;
+
+fn reference_file(cfg: &DavConfig) -> std::path::PathBuf {
+    sibling(&data_path(cfg), ".sync")
+}
+
+fn read_references(cfg: &DavConfig) -> References {
+    std::fs::read_to_string(reference_file(cfg))
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+fn write_references(cfg: &DavConfig, references: &References) {
+    let path = reference_file(cfg);
+    let written = path
+        .parent()
+        .map_or(Ok(()), std::fs::create_dir_all)
+        .and_then(|()| serde_json::to_string(references).map_err(std::io::Error::other))
+        .and_then(|text| write_atomic(&path, &text));
+    if let Err(e) = written {
+        eprintln!("sync: {e}");
+    }
+}
+
+/// The reference of one server after a conflict was settled in favour of either side:
+/// the server value becomes the agreed one, so that the next exchange asks nothing.
+pub fn settle_reference(cfg: &DavConfig, conflict: &SyncConflict) {
+    let mut references = read_references(cfg);
+    if let Some(base) = references.get_mut(&conflict.source) {
+        merge::patch(base, &conflict.change.path, conflict.change.remote.as_ref());
+        write_references(cfg, &references);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SyncConflict {
+    source: String,
+    pub change: merge::Conflict,
+}
+
+/// What the servers hold, read before anything is merged.
+pub struct Reading {
+    client: reqwest::blocking::Client,
+    /// Most recently written first; `None` when there is no data yet
+    servers: Vec<(Source, Option<AppState>)>,
+    error: Option<String>,
+}
+
+pub fn sync_read(cfg: &DavConfig) -> Result<Reading, String> {
     let client = make_client()?;
     let marker = profiles::marker_file(&cfg.active_profile);
     let data = profiles::data_file(&cfg.active_profile);
@@ -287,42 +358,187 @@ pub fn sync_load(cfg: &DavConfig) -> Result<AppState, String> {
     // Most recent first; ties keep the configuration order.
     ordered.sort_by_key(|(ts, _)| std::cmp::Reverse(*ts));
 
-    let mut last_err = t!("no_source").into_owned();
-    for (_, source) in &ordered {
-        match source.read(&client, &data) {
-            Ok(Some(text)) => match serde_json::from_str(&text) {
-                Ok(state) => return Ok(state),
-                Err(e) => last_err = e.to_string(),
-            },
-            Ok(None) => {}
-            Err(e) => last_err = e,
+    let mut servers = Vec::new();
+    let mut error = None;
+    for (_, source) in ordered {
+        let state = source.read(&client, &data).and_then(|text| {
+            text.map(|t| {
+                serde_json::from_str::<AppState>(&t)
+                    .map(|mut state| {
+                        state.migrate();
+                        state
+                    })
+                    .map_err(|e| e.to_string())
+            })
+            .transpose()
+        });
+        match state {
+            Ok(state) => servers.push((source, state)),
+            // Left untouched: it cannot be merged
+            Err(e) => error = Some(e),
         }
     }
-    Err(last_err)
+    Ok(Reading {
+        client,
+        servers,
+        error,
+    })
 }
 
-pub fn sync_save(cfg: &DavConfig, state: &AppState) -> Result<(), String> {
-    let body = serde_json::to_string_pretty(state).map_err(|e| e.to_string())?;
-    let client = make_client()?;
-    let marker = marker_body(now_ts());
-    let marker_name = profiles::marker_file(&cfg.active_profile);
-    let data_name = profiles::data_file(&cfg.active_profile);
-    let mut last_err = String::new();
+struct Upload {
+    source: Source,
+    /// `None` when the server already holds it
+    body: Option<String>,
+    reference: serde_json::Value,
+}
 
-    for source in sources(cfg) {
-        let saved = source
-            .write(&client, &data_name, &body)
-            .and_then(|()| source.write(&client, &marker_name, &marker));
-        if let Err(e) = saved {
-            last_err = e;
+/// The outcome of a merge: what to keep here and what to send.
+pub struct Merged {
+    pub state: AppState,
+    pub conflicts: Vec<SyncConflict>,
+    client: reqwest::blocking::Client,
+    uploads: Vec<Upload>,
+    error: Option<String>,
+}
+
+impl Reading {
+    fn has_data(&self) -> bool {
+        self.servers.iter().any(|(_, state)| state.is_some())
+    }
+
+    /// `local` is `None` when this device has no data yet. When `opening` a profile,
+    /// a device that never synchronised takes what the servers hold.
+    pub fn merge(
+        self,
+        cfg: &DavConfig,
+        local: Option<&AppState>,
+        opening: bool,
+    ) -> Result<Merged, String> {
+        let references = match local {
+            Some(_) => read_references(cfg),
+            None => References::new(),
+        };
+        let known = |source: &Source| references.get(&source.id());
+        let newest = self.servers.iter().find_map(|(_, state)| state.as_ref());
+        let first_time = self
+            .servers
+            .iter()
+            .all(|(source, _)| known(source).is_none());
+        let mut state = match (local, newest) {
+            (None, Some(remote)) => remote.clone(),
+            (Some(_), Some(remote)) if opening && first_time => remote.clone(),
+            (Some(local), _) => local.clone(),
+            (None, None) => AppState::with_defaults(),
+        };
+        // First what each server changed, then what each one has to receive
+        for (source, remote) in &self.servers {
+            if let (Some(base), Some(remote)) = (known(source), remote) {
+                state = merge::split(base, &state, remote)?.local;
+            }
         }
+        let mut conflicts = Vec::new();
+        let mut uploads = Vec::new();
+        for (source, remote) in self.servers {
+            let id = source.id();
+            let (sent, reference) = match (references.get(&id), &remote) {
+                (Some(base), Some(remote)) => {
+                    let parts = merge::split(base, &state, remote)?;
+                    conflicts.extend(parts.conflicts.into_iter().map(|change| SyncConflict {
+                        source: id.clone(),
+                        change,
+                    }));
+                    (parts.remote, parts.base)
+                }
+                _ => (state.clone(), merge::canonical(&state)?),
+            };
+            let value = |s: &AppState| serde_json::to_value(s).map_err(|e| e.to_string());
+            let unchanged = match &remote {
+                Some(remote) => value(remote)? == value(&sent)?,
+                None => false,
+            };
+            let body = (!unchanged)
+                .then(|| serde_json::to_string_pretty(&sent).map_err(|e| e.to_string()))
+                .transpose()?;
+            uploads.push(Upload {
+                source,
+                body,
+                reference,
+            });
+        }
+        Ok(Merged {
+            state,
+            conflicts,
+            client: self.client,
+            uploads,
+            error: self.error,
+        })
+    }
+}
+
+impl Merged {
+    /// False when a server could not be read, and its conflicts are therefore unknown.
+    pub fn complete(&self) -> bool {
+        self.error.is_none()
     }
 
-    if last_err.is_empty() {
-        Ok(())
-    } else {
-        Err(last_err)
+    /// Sends to the servers what they miss. The local copy must be saved first.
+    pub fn push(self, cfg: &DavConfig) -> Result<(), String> {
+        let marker = marker_body(now_ts());
+        let marker_name = profiles::marker_file(&cfg.active_profile);
+        let data_name = profiles::data_file(&cfg.active_profile);
+        let mut references = read_references(cfg);
+        let mut error = self.error;
+        for upload in self.uploads {
+            let saved = upload.body.as_ref().map_or(Ok(()), |body| {
+                upload
+                    .source
+                    .write(&self.client, &data_name, body)
+                    .and_then(|()| upload.source.write(&self.client, &marker_name, &marker))
+            });
+            match saved {
+                Ok(()) => {
+                    references.insert(upload.source.id(), upload.reference);
+                }
+                Err(e) => error = Some(e),
+            }
+        }
+        write_references(cfg, &references);
+        error.map_or(Ok(()), Err)
     }
+}
+
+/// Opens a profile: merges the local copy with the servers and updates both.
+/// Fails when no server holds any data.
+pub fn sync_load(cfg: &DavConfig) -> Result<(AppState, Vec<SyncConflict>), String> {
+    let reading = sync_read(cfg)?;
+    if !reading.has_data() {
+        return Err(reading
+            .error
+            .unwrap_or_else(|| t!("no_source").into_owned()));
+    }
+    let local = load_local(cfg).map(|mut state| {
+        state.migrate();
+        state
+    });
+    let merged = reading.merge(cfg, local.as_ref(), true)?;
+    if let Some(local) = &local
+        && merge::removes(local, &merged.state)
+    {
+        backup_local_fn(cfg, local);
+    }
+    save_local(cfg, &merged.state).map_err(|e| e.to_string())?;
+    let (state, conflicts) = (merged.state.clone(), merged.conflicts.clone());
+    if let Err(e) = merged.push(cfg) {
+        eprintln!("sync: {e}");
+    }
+    Ok((state, conflicts))
+}
+
+#[cfg(test)]
+pub fn sync_save(cfg: &DavConfig, state: &AppState) -> Result<(), String> {
+    let merged = sync_read(cfg)?.merge(cfg, Some(state), false)?;
+    save_local(cfg, &merged.state).map_err(|e| e.to_string())?;
+    merged.push(cfg)
 }
 
 /// Sends the local data of a profile the source has never seen.

@@ -13,6 +13,8 @@ export { CatRow }
 import { ScanView } from "scan_view.slint";
 
 import { WishlistView, WishModal, WishRow } from "wishlist_view.slint";
+import { ConflictsView, ConflictRow } from "conflicts_view.slint";
+export { ConflictRow }
 import { ProfileRow } from "profile_card.slint";
 export { ProfileRow }
 import { ConfirmModal } from "confirm_modal.slint";
@@ -202,6 +204,12 @@ export component AppWindow inherits Window {
 
     in property <string> keystore-warning;
 
+    in property <[ConflictRow]> conflicts;
+    in-out property <int>  conflict-count;
+    in-out property <bool> conflicts-open;
+    callback conflict-settle(int, bool);
+    callback conflict-settle-all(bool);
+
     // ── Nextcloud ──────────────────────────────────────────────────────────
     in-out property <string> nc-server;
     in-out property <string> nc-folder;
@@ -331,6 +339,7 @@ export component AppWindow inherits Window {
                     vertical-alignment: center;
                 }
                 SyncBadge { state: root.sync-state; label: root.sync-label; }
+                if root.conflict-count > 0 : IconBtn { label: "⚠️"; clicked => { root.conflicts-open = true; } }
                 Rectangle { horizontal-stretch: 1; }
                 IconBtn { label: "A−"; clicked => { Palette.font-scale = max(Palette.font-scale - 2px, -4px); } }
                 IconBtn { label: "A+"; clicked => { Palette.font-scale = min(Palette.font-scale + 2px,  6px); } }
@@ -704,6 +713,13 @@ export component AppWindow inherits Window {
         x: 0; y: 0; width: root.width; height: root.height;
         message <=> root.toast-msg;
         show    <=> root.toast-show;
+    }
+
+    if root.conflicts-open && root.conflict-count > 0 : ConflictsView {
+        rows: root.conflicts;
+        settle(index, from-server) => { root.conflict-settle(index, from-server); }
+        settle-all(from-server) => { root.conflict-settle-all(from-server); }
+        close => { root.conflicts-open = false; }
     }
 
     if root.confirm-kind != 0 : ConfirmModal {
