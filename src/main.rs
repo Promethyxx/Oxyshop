@@ -134,6 +134,7 @@ fn run() {
         category_edit: String::new(),
         expiry_edit_key: String::new(),
         expiry_edit_lot: -1,
+        bought: state::Bought::new(),
         session_states: std::collections::HashMap::new(),
         conflicts: std::collections::HashMap::new(),
     }));
@@ -350,7 +351,7 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
             .count() as i32,
     );
 
-    set_courses(ui, &st.state, "");
+    set_courses(ui, &st, "");
 
     ui.set_meals(make_meals(&st.state.meals));
 
@@ -445,19 +446,21 @@ fn make_refresh_courses(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshF
         let Some(ui) = ui_weak.upgrade() else { return };
         let st = lock_app(&app);
         let search = ui.get_course_search().to_string();
-        set_courses(&ui, &st.state, &search);
+        set_courses(&ui, &st, &search);
     })
 }
 
-fn set_courses(ui: &AppWindow, state: &AppState, search: &str) {
-    let (cats, stock_total, _, _) = make_course_cats(state, search);
+fn set_courses(ui: &AppWindow, app: &App, search: &str) {
+    let state = &app.state;
+    let (cats, stock_total, stock_done, _) =
+        make_course_cats(state, &app.config.active_profile, &app.bought, search);
     let (offstock, off_total, off_done) = make_offstock(state, search);
     let total = stock_total + off_total;
     ui.set_course_cats(cats);
     ui.set_course_offstock(offstock);
     ui.set_course_total(total);
-    ui.set_course_done(off_done);
-    ui.set_course_remaining(total - off_done);
+    ui.set_course_done(stock_done + off_done);
+    ui.set_course_remaining(total - stock_done - off_done);
     ui.set_courses_empty(total == 0);
 }
 

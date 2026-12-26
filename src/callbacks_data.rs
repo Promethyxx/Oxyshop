@@ -2,7 +2,7 @@
 //! shopping list and meals.
 
 use crate::data::{self, ACCENT_COLORS, AppState, Tolerance, accent_idx};
-use crate::state::{App, lock_app};
+use crate::state::{App, bought_key, lock_app};
 #[cfg(target_os = "android")]
 use crate::storage::export_json;
 #[cfg(not(target_os = "android"))]
@@ -501,28 +501,25 @@ fn setup_courses(
         move |gi, new_checked| {
             let mut st = lock_app(&app);
             let gi = gi as usize;
-            if gi < st.state.stock.len() {
-                let k = {
-                    let item = &st.state.stock[gi];
-                    AppState::checked_key(&item.cat, &item.name)
-                };
-                let need = {
-                    let item = &st.state.stock[gi];
-                    (item.obj - item.qty).max(0)
-                };
-                let name = st.state.stock[gi].name.clone();
-                let cat = st.state.stock[gi].cat.clone();
-                st.state.checked.insert(k, new_checked);
-                if new_checked {
-                    st.state.stock[gi].qty += need;
-                    toast(&format!("✓ +{} {}", need, name));
-                } else {
-                    st.state.stock[gi].qty = (st.state.stock[gi].qty - need).max(0);
-                    let left = st.state.stock[gi].qty;
-                    st.state.expiry_trim(&cat, &name, left);
-                }
-                st.save();
+            let Some(item) = st.state.stock.get(gi) else {
+                return;
+            };
+            let (name, cat) = (item.name.clone(), item.cat.clone());
+            let need = (item.obj - item.qty).max(0);
+            let key = bought_key(&st.config.active_profile, &cat, &name);
+            st.state
+                .checked
+                .insert(AppState::checked_key(&cat, &name), new_checked);
+            if new_checked {
+                st.state.stock[gi].qty += need;
+                st.bought.insert(key, need);
+                toast(&format!("✓ +{need} {name}"));
+            } else if let Some(added) = st.bought.remove(&key) {
+                let left = (st.state.stock[gi].qty - added).max(0);
+                st.state.stock[gi].qty = left;
+                st.state.expiry_trim(&cat, &name, left);
             }
+            st.save();
             drop(st);
             rs();
             rc();
@@ -571,6 +568,7 @@ fn setup_courses(
         move || {
             let mut st = lock_app(&app);
             st.state.offstock_clear_done();
+            st.bought.clear();
             st.save();
             drop(st);
             rc();
@@ -584,6 +582,7 @@ fn setup_courses(
         move || {
             let mut st = lock_app(&app);
             st.state.checked.clear();
+            st.bought.clear();
             st.save();
             drop(st);
             toast(&format!("🔄 {}", t!("reset")));

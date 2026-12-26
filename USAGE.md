@@ -6,7 +6,7 @@
 |---|---|
 | Menu | Meals of the day, each with a time, a title and a content |
 | Stock | Items by category with their quantity and target, search and sorting |
-| Shopping | Items below their target; checking one as purchased adds the missing quantity to the stock |
+| Shopping | Items below their target; checking one as purchased adds the missing quantity to the stock; it stays listed until the checked items are cleared, so it can be unchecked |
 | Wishlist | Wishes with price, shop, style and urgency; a bought item can be added to the stock |
 | Config | Profiles, language, synchronization, categories, backups, expiry, notifications, tabs, import/export and reset |
 

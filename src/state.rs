@@ -28,6 +28,7 @@ pub struct App {
     pub category_edit: String,
     pub expiry_edit_key: String,
     pub expiry_edit_lot: i32,
+    pub bought: Bought,
     pub session_states: HashMap<String, AppState>,
     /// What changed both here and on a server, by profile
     pub conflicts: HashMap<String, Vec<SyncConflict>>,
@@ -293,9 +294,22 @@ fn matches_search(item: &data::StockItem, q: &str) -> bool {
         || display_name(&item.cat).to_lowercase().contains(q)
 }
 
-pub fn make_course_cats(state: &AppState, search: &str) -> (ModelRc<CourseCat>, i32, i32, i32) {
+/// Quantity added by ticking a product, kept while the app runs so that it can be unticked.
+pub type Bought = std::collections::HashMap<String, i32>;
+
+pub fn bought_key(profile: &str, cat: &str, name: &str) -> String {
+    format!("{profile}\u{1f}{}", AppState::checked_key(cat, name))
+}
+
+pub fn make_course_cats(
+    state: &AppState,
+    profile: &str,
+    bought: &Bought,
+    search: &str,
+) -> (ModelRc<CourseCat>, i32, i32, i32) {
     let q = search.to_lowercase();
     let mut total = 0;
+    let mut done = 0;
     let mut groups: Vec<CourseCat> = Vec::new();
 
     for cat in &state.categories {
@@ -303,17 +317,25 @@ pub fn make_course_cats(state: &AppState, search: &str) -> (ModelRc<CourseCat>, 
             .stock
             .iter()
             .enumerate()
-            .filter(|(_, i)| {
-                i.cat == cat.name && i.obj > 0 && i.qty < i.obj && matches_search(i, &q)
-            })
-            .map(|(gi, item)| CourseItem {
-                name: item.name.clone().into(),
-                cat: item.cat.clone().into(),
-                need: item.obj - item.qty,
-                global_index: gi as i32,
-                checked: false,
+            .filter(|(_, i)| i.cat == cat.name && i.obj > 0 && matches_search(i, &q))
+            .filter_map(|(gi, item)| {
+                let added = bought.get(&bought_key(profile, &item.cat, &item.name));
+                let need = item.obj - item.qty;
+                let (need, checked) = match added {
+                    _ if need > 0 => (need, false),
+                    Some(added) => (*added, true),
+                    None => return None,
+                };
+                Some(CourseItem {
+                    name: item.name.clone().into(),
+                    cat: item.cat.clone().into(),
+                    need,
+                    global_index: gi as i32,
+                    checked,
+                })
             })
             .collect();
+        done += items.iter().filter(|i| i.checked).count() as i32;
         if items.is_empty() {
             continue;
         }
@@ -327,7 +349,12 @@ pub fn make_course_cats(state: &AppState, search: &str) -> (ModelRc<CourseCat>, 
         });
     }
 
-    (ModelRc::new(VecModel::from(groups)), total, 0, total)
+    (
+        ModelRc::new(VecModel::from(groups)),
+        total,
+        done,
+        total - done,
+    )
 }
 
 /// Returns the matching off-stock items, their number and how many are ticked.

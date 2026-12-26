@@ -45,6 +45,7 @@ fn window(dir: std::path::PathBuf) -> Result<Screen, slint::PlatformError> {
         category_edit: String::new(),
         expiry_edit_key: String::new(),
         expiry_edit_lot: -1,
+        bought: Default::default(),
         session_states: std::collections::HashMap::new(),
         conflicts: std::collections::HashMap::new(),
         opening: None,
@@ -847,5 +848,18 @@ fn a_product_is_listed_once_per_category() -> Outcome {
     screen.add_item("Rice", "1", "5");
     screen.add_item(" rice ", "2", "5");
     assert_eq!(screen.stock().len(), 1);
+    Ok(())
+}
+
+#[test]
+fn a_product_ticked_by_mistake_can_be_unticked() -> Outcome {
+    let screen = screen()?;
+    screen.add_item("Rice", "1", "5");
+    screen.ui.invoke_course_toggle(0, true);
+    assert_eq!(screen.stock(), screen.item("Rice", 5, 5));
+    assert_eq!(screen.ui.get_course_done(), 1);
+    screen.ui.invoke_course_toggle(0, false);
+    assert_eq!(screen.stock(), screen.item("Rice", 1, 5));
+    assert_eq!(screen.ui.get_course_done(), 0);
     Ok(())
 }
