@@ -1,5 +1,9 @@
 [advisories]
 unmaintained = "workspace"
+ignore = [
+    # zbus 5 is required by Slint (accesskit, ksni); the fix is in zbus 6.9.
+    { id = "RUSTSEC-2026-0724", reason = "no compatible release of the dependencies yet" },
+]
 
 [licenses]
 allow = [
