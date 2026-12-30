@@ -27,7 +27,7 @@
 </p>
 
 <details>
-<summary><b>Languages</b> (27)</summary>
+<summary><b>Languages</b> (28)</summary>
 <br>
 <table align="center">
   <tr>
@@ -68,6 +68,7 @@
   <tr>
     <td align="center">Kiswahili</td>
     <td align="center">Naijá</td>
+    <td align="center">Slovenščina</td>
   </tr>
 </table>
 </details>
@@ -96,7 +97,7 @@ Usage: [USAGE.md](USAGE.md) · Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.
 - Wishlist and meals menu
 - Local JSON storage, with optional synchronization through WebDAV, Nextcloud, Dropbox, Google Drive or OneDrive
 - Sync passwords and tokens kept in the system keystore
-- 27 languages, light and dark themes, adjustable font size
+- 28 languages, light and dark themes, adjustable font size
 
 ## Quick Start
 

@@ -4,7 +4,7 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// One entry per language: add the TOML file in `i18n/` and register it here with its English name. English comes first.
-const SOURCES: [(&str, &str, &str); 27] = [
+const SOURCES: [(&str, &str, &str); 28] = [
     ("en", "English", include_str!("../i18n/en.toml")),
     ("am", "Amharic", include_str!("../i18n/am.toml")),
     ("bn", "Bengali", include_str!("../i18n/bn.toml")),
@@ -23,6 +23,7 @@ const SOURCES: [(&str, &str, &str); 27] = [
     ("pl", "Polish", include_str!("../i18n/pl.toml")),
     ("pt", "Portuguese, Brazil", include_str!("../i18n/pt.toml")),
     ("ru", "Russian", include_str!("../i18n/ru.toml")),
+    ("sl", "Slovenian", include_str!("../i18n/sl.toml")),
     ("es", "Spanish", include_str!("../i18n/es.toml")),
     ("sw", "Swahili", include_str!("../i18n/sw.toml")),
     ("tl", "Tagalog", include_str!("../i18n/tl.toml")),
