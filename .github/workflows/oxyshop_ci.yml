@@ -273,8 +273,41 @@ jobs:
     - name: Submit update
       run: msstore publish Oxyshop_Win_x64.msix -id ${{ vars.MSSTORE_PRODUCT_ID }}
 
+  publish-scoop:
+    needs: release
+    runs-on: ubuntu-latest
+    name: Publish to Scoop
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        repository: Promethyxx/scoop-bucket
+        token: ${{ secrets.SCOOP_TOKEN }}
+        path: scoop-bucket
+    - name: Download executable
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+      with:
+        name: binary-Win_x64
+        path: dist
+    - name: Update manifest
+      run: |
+        VERSION=$(grep '^version' Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
+        HASH=$(sha256sum dist/Oxyshop_Win_x64.exe | cut -d' ' -f1)
+        URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION/Oxyshop_Win_x64.exe#/Oxyshop.exe"
+        cd scoop-bucket
+        jq --indent 4 --arg version "$VERSION" --arg url "$URL" --arg hash "$HASH" \
+          '.version = $version | .architecture."64bit".url = $url | .architecture."64bit".hash = $hash' \
+          bucket/oxyshop.json > manifest.tmp
+        mv manifest.tmp bucket/oxyshop.json
+        if git diff --quiet; then exit 0; fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git commit -am "chore(oxyshop): update to $VERSION"
+        git pull --rebase
+        git push
+
   cleanup:
-    needs: publish-store
+    needs: [publish-store, publish-scoop]
     if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     name: Delete previous runs
