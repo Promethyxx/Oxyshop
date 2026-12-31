@@ -158,26 +158,13 @@ pub fn delete_local_data(cfg: &DavConfig) {
 
 // ── Export / Import ───────────────────────────────────────────────────────────
 
-/// Default path when the user does not pick one explicitly
-/// (also used on Android, which has no native file picker).
+/// Where the "Save as" dialog starts.
+#[cfg(not(target_os = "android"))]
 pub fn default_export_path() -> PathBuf {
-    #[cfg(target_os = "android")]
-    {
-        local_dir().join("oxyshop.json")
-    }
-    #[cfg(not(target_os = "android"))]
-    {
-        dirs::download_dir()
-            .or_else(dirs::home_dir)
-            .unwrap_or_else(|| PathBuf::from("."))
-            .join("oxyshop.json")
-    }
-}
-
-/// Exports to the default path (legacy behavior / Android).
-#[cfg(target_os = "android")]
-pub fn export_json(_cfg: &DavConfig, state: &AppState) -> Result<PathBuf, String> {
-    export_json_to(&default_export_path(), state)
+    dirs::download_dir()
+        .or_else(dirs::home_dir)
+        .unwrap_or_else(|| PathBuf::from("."))
+        .join("oxyshop.json")
 }
 
 /// Exports to an explicit path chosen by the user through the "Save as"

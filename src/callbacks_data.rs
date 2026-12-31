@@ -4,10 +4,6 @@
 use crate::data::{self, ACCENT_COLORS, Tolerance, accent_idx};
 use crate::state::{App, bought_key, commit, lock_app};
 use crate::stock::Product;
-#[cfg(target_os = "android")]
-use crate::storage::export_json;
-#[cfg(not(target_os = "android"))]
-use crate::storage::{export_json_to, import_json};
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
@@ -112,88 +108,6 @@ fn setup_stock(
                 st.state.stock_use_one(index);
                 Some(())
             });
-        }
-    });
-
-    ui.on_stock_export({
-        let app = app_state.clone();
-        let toast = toast.clone();
-        move || {
-            let st = lock_app(&app);
-
-            // On desktop, the user picks the location and file name through
-            // a "Save as" dialog.
-            #[cfg(not(target_os = "android"))]
-            let result = {
-                let default_path = crate::storage::default_export_path();
-                let dialog = rfd::FileDialog::new()
-                    .add_filter("JSON", &["json"])
-                    .set_file_name(
-                        default_path
-                            .file_name()
-                            .map(|n| n.to_string_lossy().to_string())
-                            .unwrap_or_else(|| "oxyshop.json".to_string()),
-                    );
-                let dialog = match default_path.parent() {
-                    Some(dir) => dialog.set_directory(dir),
-                    None => dialog,
-                };
-                match dialog.save_file() {
-                    Some(path) => export_json_to(&path, &st.state),
-                    None => return, // Cancelled by the user
-                }
-            };
-
-            #[cfg(target_os = "android")]
-            let result = export_json(&st.config, &st.state);
-
-            match result {
-                Ok(path) => toast(&format!(
-                    "📤 {} : {}",
-                    t!("exported"),
-                    path.file_name()
-                        .map(|n| n.to_string_lossy().to_string())
-                        .unwrap_or_else(|| path.to_string_lossy().to_string())
-                )),
-                Err(e) => toast(&format!("⚠️ {}", e)),
-            }
-        }
-    });
-
-    ui.on_stock_import({
-        #[cfg(not(target_os = "android"))]
-        let app = app_state.clone();
-        #[cfg(not(target_os = "android"))]
-        let rs = rs.clone();
-        #[cfg(not(target_os = "android"))]
-        let rc = rc.clone();
-        let toast = toast.clone();
-        move || {
-            #[cfg(not(target_os = "android"))]
-            {
-                let file = rfd::FileDialog::new()
-                    .add_filter("JSON", &["json"])
-                    .pick_file();
-                if let Some(path) = file {
-                    let path_str = path.to_string_lossy().to_string();
-                    match import_json(&path_str) {
-                        Ok(new_state) => {
-                            let count = new_state.stock.len();
-                            let mut st = lock_app(&app);
-                            st.state = new_state;
-                            st.state.migrate();
-                            st.save();
-                            drop(st);
-                            toast(&format!("📥 {}", t!("imported", count = count)));
-                            rs();
-                            rc();
-                        }
-                        Err(e) => toast(&format!("⚠️ {}", e)),
-                    }
-                }
-            }
-            #[cfg(target_os = "android")]
-            toast(&format!("📥 {}", t!("use_config_import")));
         }
     });
 

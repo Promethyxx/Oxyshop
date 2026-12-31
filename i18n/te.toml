@@ -10,7 +10,6 @@ quantity_updated = "పరిమాణం నవీకరించబడిం�
 reset = "రీసెట్"
 exported = "ఎగుమతి అయింది"
 imported = "%{count} అంశాలు దిగుమతి అయ్యాయి"
-use_config_import = "అమరిక > దిగుమతి ఉపయోగించండి"
 wish_invalid_number = "చెల్లని సంఖ్య"
 wish_empty_name = "పేరు ఖాళీగా ఉంది"
 wish_gone = "ఈ అంశం ఇకపై జాబితాలో లేదు"
