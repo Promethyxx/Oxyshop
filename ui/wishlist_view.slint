@@ -74,7 +74,7 @@ export component WishlistView inherits Rectangle {
     property <length> style-w: 90px * zoom;
     property <length> urgency-w: 100px * zoom;
     property <length> fixed-w: price-w + qty-w + total-w + shop-w + style-w + urgency-w;
-    property <length> name-w: max(150px * zoom, root.width - 24px - fixed-w);
+    property <length> name-w: max(150px * zoom, root.width - 40px - fixed-w);
     property <length> table-w: name-w + fixed-w;
 
     function sort-by(col: int) {
@@ -90,7 +90,7 @@ export component WishlistView inherits Rectangle {
     }
 
     VerticalLayout {
-        padding: 12px; spacing: 10px;
+        padding: 20px; spacing: 10px;
 
         VerticalLayout {
             spacing: 2px;

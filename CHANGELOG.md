@@ -7,6 +7,7 @@
 ### 🐛 Bug Fixes
 
 - *(ui)* Align rows, search bar, checkboxes and header
+- *(ui)* Align the wishlist margins with the other tabs
 
 ### 📚 Documentation
 
