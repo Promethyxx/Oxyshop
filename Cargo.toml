@@ -91,7 +91,6 @@ package       = "io.github.promethyxx.oxyshop"
 build_targets = ["aarch64-linux-android"]
 resources     = "assets/res"
 assets        = "assets/models"
-java_sources  = "java"
 kotlin_sources = "kotlin"
 
 [package.metadata.android.sdk]
