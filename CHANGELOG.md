@@ -4,6 +4,10 @@
 
 - *(i18n)* Add Slovenian
 
+### 🐛 Bug Fixes
+
+- *(ui)* Align rows, search bar, checkboxes and header
+
 ### 📚 Documentation
 
 - Add Scoop installation instructions
@@ -17,6 +21,7 @@
 - Group locking, saving and redrawing in one helper
 - *(ui)* Give each view its own global store
 - *(stock)* Designate products by category and name
+- *(stock)* Remove the unreachable stock import and export
 
 ### ⚙️ Miscellaneous Tasks
 
@@ -24,6 +29,8 @@
 - *(deny)* Ignore RUSTSEC-2026-0724 until zbus 6.9 is usable
 - Update the Scoop manifest on release
 - *(screenshots)* Capture three tabs per language
+- *(checks)* Run Clippy on macOS
+- *(flatpak)* Use the desktop and metainfo files from assets
 
 ## [3.4.0] - 2026-12-26
 
