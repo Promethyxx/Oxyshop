@@ -1,13 +1,12 @@
 use crate::callbacks_nextcloud::open_browser;
 use crate::callbacks_profiles;
+use crate::cloud::Cloud;
 use crate::data;
-use crate::oauth::{self, Provider};
+use crate::oauth;
 use crate::profiles;
 use crate::state::{App, lock_app};
-use crate::storage::{
-    DavConfig, backup_local_fn, dropbox_fetch, google_fetch, make_client, onedrive_fetch,
-};
-use crate::{AppWindow, RefreshFn, ToastFn, dropbox, google, onedrive};
+use crate::storage::{backup_local_fn, cloud_fetch, make_client};
+use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -18,73 +17,27 @@ const GIVE_UP_AFTER: Duration = Duration::from_secs(10 * 60);
 /// Only the latest attempt counts: starting or cancelling one retires the others.
 static ATTEMPT: AtomicU64 = AtomicU64::new(0);
 
-#[derive(Clone, Copy, PartialEq)]
-enum Kind {
-    Dropbox,
-    Google,
-    OneDrive,
+fn set_connected(cloud: Cloud, ui: &AppWindow, value: bool) {
+    match cloud {
+        Cloud::Dropbox => ui.set_dbx_connected(value),
+        Cloud::Google => ui.set_gdrive_connected(value),
+        Cloud::OneDrive => ui.set_onedrive_connected(value),
+    }
 }
 
-impl Kind {
-    fn name(self) -> &'static str {
-        match self {
-            Kind::Dropbox => "Dropbox",
-            Kind::Google => "Google Drive",
-            Kind::OneDrive => "OneDrive",
-        }
+fn set_waiting(cloud: Cloud, ui: &AppWindow, value: bool) {
+    match cloud {
+        Cloud::Dropbox => ui.set_dbx_waiting(value),
+        Cloud::Google => ui.set_gdrive_waiting(value),
+        Cloud::OneDrive => ui.set_onedrive_waiting(value),
     }
+}
 
-    fn provider(self) -> Provider {
-        match self {
-            Kind::Dropbox => dropbox::Api::default().provider,
-            Kind::Google => google::Api::default().provider,
-            Kind::OneDrive => onedrive::Api::default().provider,
-        }
-    }
-
-    fn fetch(
-        self,
-        client: &reqwest::blocking::Client,
-        token: &str,
-        file: &str,
-    ) -> Result<Option<data::AppState>, String> {
-        match self {
-            Kind::Dropbox => dropbox_fetch(client, token, file),
-            Kind::Google => google_fetch(client, token, file),
-            Kind::OneDrive => onedrive_fetch(client, token, file),
-        }
-    }
-
-    fn token(self, config: &mut DavConfig) -> &mut String {
-        match self {
-            Kind::Dropbox => &mut config.dropbox_token,
-            Kind::Google => &mut config.google_token,
-            Kind::OneDrive => &mut config.onedrive_token,
-        }
-    }
-
-    fn set_connected(self, ui: &AppWindow, value: bool) {
-        match self {
-            Kind::Dropbox => ui.set_dbx_connected(value),
-            Kind::Google => ui.set_gdrive_connected(value),
-            Kind::OneDrive => ui.set_onedrive_connected(value),
-        }
-    }
-
-    fn set_waiting(self, ui: &AppWindow, value: bool) {
-        match self {
-            Kind::Dropbox => ui.set_dbx_waiting(value),
-            Kind::Google => ui.set_gdrive_waiting(value),
-            Kind::OneDrive => ui.set_onedrive_waiting(value),
-        }
-    }
-
-    fn waiting(self, ui: &AppWindow) -> bool {
-        match self {
-            Kind::Dropbox => ui.get_dbx_waiting(),
-            Kind::Google => ui.get_gdrive_waiting(),
-            Kind::OneDrive => ui.get_onedrive_waiting(),
-        }
+fn waiting(cloud: Cloud, ui: &AppWindow) -> bool {
+    match cloud {
+        Cloud::Dropbox => ui.get_dbx_waiting(),
+        Cloud::Google => ui.get_gdrive_waiting(),
+        Cloud::OneDrive => ui.get_onedrive_waiting(),
     }
 }
 
@@ -99,9 +52,9 @@ struct Connected {
     remote: Option<data::AppState>,
 }
 
-fn wait_for_login(kind: Kind, file: &str, attempt: u64) -> Result<Option<Connected>, String> {
+fn wait_for_login(cloud: Cloud, file: &str, attempt: u64) -> Result<Option<Connected>, String> {
     let client = make_client()?;
-    let provider = kind.provider();
+    let provider = cloud.provider();
     let login = oauth::start(&provider)?;
     if !open_browser(&login.url) {
         return Err("browser".to_string());
@@ -111,12 +64,12 @@ fn wait_for_login(kind: Kind, file: &str, attempt: u64) -> Result<Option<Connect
         return Ok(None);
     };
     let token = login.finish(&provider, &client, &code)?;
-    let remote = kind.fetch(&client, &token, file)?;
+    let remote = cloud_fetch(cloud, &client, &token, file)?;
     Ok(Some(Connected { token, remote }))
 }
 
 fn apply(
-    kind: Kind,
+    cloud: Cloud,
     ui: &AppWindow,
     app: &Arc<Mutex<App>>,
     connected: Connected,
@@ -125,7 +78,7 @@ fn apply(
     let mut st = lock_app(app);
     // With WebDAV already in use, the data on screen is the reference.
     let remote = connected.remote.filter(|_| !st.config.has_webdav());
-    *kind.token(&mut st.config) = connected.token;
+    *cloud.token_mut(&mut st.config) = connected.token;
     crate::warn::save_settings(&st.config);
     let loaded = remote.is_some();
     if let Some(mut remote) = remote {
@@ -137,7 +90,7 @@ fn apply(
     st.session_states.clear();
     st.save();
     drop(st);
-    kind.set_connected(ui, true);
+    set_connected(cloud, ui, true);
     for f in &refresh.all {
         f();
     }
@@ -150,7 +103,7 @@ fn apply(
     callbacks_profiles::resync(ui, app, &refresh.all);
 }
 
-fn setup_kind(kind: Kind, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refresh: &Refresh) {
+fn setup_cloud(cloud: Cloud, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refresh: &Refresh) {
     let connect = {
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
@@ -158,28 +111,28 @@ fn setup_kind(kind: Kind, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refresh: 
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
             let attempt = ATTEMPT.fetch_add(1, Ordering::SeqCst) + 1;
-            if kind.waiting(&ui) {
-                kind.set_waiting(&ui, false);
+            if waiting(cloud, &ui) {
+                set_waiting(cloud, &ui, false);
                 return;
             }
-            kind.set_waiting(&ui, true);
+            set_waiting(cloud, &ui, true);
 
             let app = app.clone();
             let ui_weak = ui.as_weak();
             let refresh = refresh.clone();
             let file = profiles::data_file(&lock_app(&app).config.active_profile);
             std::thread::spawn(move || {
-                let result = wait_for_login(kind, &file, attempt);
+                let result = wait_for_login(cloud, &file, attempt);
                 let _ = slint::invoke_from_event_loop(move || {
                     let Some(ui) = ui_weak.upgrade() else { return };
                     if ATTEMPT.load(Ordering::SeqCst) != attempt {
                         return;
                     }
-                    kind.set_waiting(&ui, false);
+                    set_waiting(cloud, &ui, false);
                     match result {
-                        Ok(Some(connected)) => apply(kind, &ui, &app, connected, &refresh),
+                        Ok(Some(connected)) => apply(cloud, &ui, &app, connected, &refresh),
                         Ok(None) => {}
-                        Err(e) => (refresh.toast)(&format!("⚠️ {} : {e}", kind.name())),
+                        Err(e) => (refresh.toast)(&format!("⚠️ {} : {e}", cloud.name())),
                     }
                 });
             });
@@ -193,33 +146,29 @@ fn setup_kind(kind: Kind, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refresh: 
         move || {
             {
                 let mut st = lock_app(&app);
-                kind.token(&mut st.config).clear();
+                cloud.token_mut(&mut st.config).clear();
                 st.conflicts.clear();
                 crate::warn::save_settings(&st.config);
-                st.dav_ok = st.dav_ok
-                    && (st.config.has_webdav()
-                        || st.config.has_dropbox()
-                        || st.config.has_google()
-                        || st.config.has_onedrive());
+                st.dav_ok = st.dav_ok && (st.config.has_webdav() || st.config.has_cloud());
             }
             let Some(ui) = ui_weak.upgrade() else { return };
-            kind.set_connected(&ui, false);
+            set_connected(cloud, &ui, false);
             for f in &refresh.all {
                 f();
             }
         }
     };
 
-    match kind {
-        Kind::Dropbox => {
+    match cloud {
+        Cloud::Dropbox => {
             ui.on_dbx_connect(connect);
             ui.on_dbx_disconnect(disconnect);
         }
-        Kind::Google => {
+        Cloud::Google => {
             ui.on_gdrive_connect(connect);
             ui.on_gdrive_disconnect(disconnect);
         }
-        Kind::OneDrive => {
+        Cloud::OneDrive => {
             ui.on_onedrive_connect(connect);
             ui.on_onedrive_disconnect(disconnect);
         }
@@ -245,31 +194,25 @@ pub fn setup(
         toast: toast.clone(),
     };
 
-    let (dropbox, google, onedrive, generic) = {
+    let (connected, generic) = {
         let st = lock_app(app_state);
         (
-            st.config.has_dropbox(),
-            st.config.has_google(),
-            st.config.has_onedrive(),
+            Cloud::ALL.map(|cloud| st.config.connected(cloud)),
             st.config.has_webdav() && !st.config.url.contains("/remote.php/dav"),
         )
     };
-    ui.set_dbx_connected(dropbox);
-    ui.set_gdrive_connected(google);
-    ui.set_onedrive_connected(onedrive);
-    ui.set_cloud_provider(if dropbox {
-        1
-    } else if google {
-        2
-    } else if onedrive {
-        3
-    } else if generic {
-        4
-    } else {
-        0
-    });
+    for (cloud, connected) in Cloud::ALL.into_iter().zip(connected) {
+        set_connected(cloud, ui, connected);
+    }
+    // Entry 0 of the list is Nextcloud, then the clouds, then WebDAV
+    let provider = match connected.iter().position(|c| *c) {
+        Some(index) => index as i32 + 1,
+        None if generic => 4,
+        None => 0,
+    };
+    ui.set_cloud_provider(provider);
 
-    setup_kind(Kind::Dropbox, ui, app_state, &refresh);
-    setup_kind(Kind::Google, ui, app_state, &refresh);
-    setup_kind(Kind::OneDrive, ui, app_state, &refresh);
+    for cloud in Cloud::ALL {
+        setup_cloud(cloud, ui, app_state, &refresh);
+    }
 }

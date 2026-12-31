@@ -15,6 +15,7 @@ mod callbacks_wishlist;
 #[cfg(target_os = "android")]
 mod camera;
 mod categories;
+mod cloud;
 mod data;
 #[cfg(target_os = "android")]
 mod dates;

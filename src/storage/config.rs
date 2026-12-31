@@ -1,5 +1,6 @@
 use super::local::{sibling, ts_filename, write_private};
 use super::paths::{backup_dir, base_dir, config_path, old_config_path};
+use crate::cloud::Cloud;
 use crate::profiles::{self, Profile};
 use crate::secrets::Vault;
 use std::path::Path;
@@ -182,16 +183,12 @@ impl DavConfig {
             .any(|a| Url::parse(a.url.trim()).is_ok_and(|url| plain_http(&url)))
     }
 
-    pub fn has_dropbox(&self) -> bool {
-        !self.dropbox_token.is_empty()
+    pub fn connected(&self, cloud: Cloud) -> bool {
+        !cloud.token(self).is_empty()
     }
 
-    pub fn has_google(&self) -> bool {
-        !self.google_token.is_empty()
-    }
-
-    pub fn has_onedrive(&self) -> bool {
-        !self.onedrive_token.is_empty()
+    pub fn has_cloud(&self) -> bool {
+        Cloud::ALL.into_iter().any(|cloud| self.connected(cloud))
     }
 
     pub fn has_webdav(&self) -> bool {
@@ -199,7 +196,7 @@ impl DavConfig {
     }
 
     pub fn sync_configured(&self) -> bool {
-        self.has_webdav() || self.has_dropbox() || self.has_google() || self.has_onedrive()
+        self.has_webdav() || self.has_cloud()
     }
 
     pub fn live_profiles(&self) -> impl Iterator<Item = &Profile> {
@@ -307,9 +304,10 @@ pub fn load_config() -> DavConfig {
     let old = old.as_deref();
     let mut moved = Vec::new();
     let mut clear_text = open_secret(vault, "webdav", old, &mut cfg.pass, &mut moved);
-    clear_text |= open_secret(vault, "dropbox", old, &mut cfg.dropbox_token, &mut moved);
-    clear_text |= open_secret(vault, "google", old, &mut cfg.google_token, &mut moved);
-    clear_text |= open_secret(vault, "onedrive", old, &mut cfg.onedrive_token, &mut moved);
+    for cloud in Cloud::ALL {
+        let token = cloud.token_mut(&mut cfg);
+        clear_text |= open_secret(vault, cloud.key(), old, token, &mut moved);
+    }
 
     if !cfg.url2.is_empty() {
         open_secret(vault, &extra_name(0), old, &mut cfg.pass2, &mut moved);
@@ -350,13 +348,14 @@ pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
         std::fs::create_dir_all(parent)?;
     }
     let mut stored = cfg.clone();
-    // OneDrive replaces its token as it is used: the latest one is the one to keep
-    stored.onedrive_token = crate::oauth::latest(&stored.onedrive_token);
     let vault = Vault::system();
     vault.seal(&account_name("webdav"), &mut stored.pass);
-    vault.seal(&account_name("dropbox"), &mut stored.dropbox_token);
-    vault.seal(&account_name("google"), &mut stored.google_token);
-    vault.seal(&account_name("onedrive"), &mut stored.onedrive_token);
+    for cloud in Cloud::ALL {
+        let token = cloud.token_mut(&mut stored);
+        // A service may replace its token as it is used: the latest one is the one to keep
+        *token = crate::oauth::latest(token);
+        vault.seal(&account_name(cloud.key()), token);
+    }
     for (i, account) in stored.extra.iter_mut().enumerate() {
         vault.seal(&extra_account(i), &mut account.pass);
     }

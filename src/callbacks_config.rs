@@ -2,6 +2,7 @@
 //! data from the Config screen, language, application close).
 
 use crate::DavRow;
+use crate::cloud::Cloud;
 use crate::language;
 use crate::sheets::{self, SheetFormat};
 use crate::state::{App, lock_app};
@@ -158,25 +159,21 @@ pub fn setup(
                 let mut st = lock_app(&app);
                 st.conflicts.clear();
                 let language = std::mem::take(&mut st.config.language);
-                let dropbox_token = std::mem::take(&mut st.config.dropbox_token);
-                let google_token = std::mem::take(&mut st.config.google_token);
-                let onedrive_token = std::mem::take(&mut st.config.onedrive_token);
+                let tokens =
+                    Cloud::ALL.map(|cloud| std::mem::take(cloud.token_mut(&mut st.config)));
                 let profiles = std::mem::take(&mut st.config.profiles);
                 let active_profile = std::mem::take(&mut st.config.active_profile);
                 st.config = DavConfig {
                     language,
-                    dropbox_token,
-                    google_token,
-                    onedrive_token,
                     profiles,
                     active_profile,
                     ..DavConfig::default()
                 };
+                for (cloud, token) in Cloud::ALL.into_iter().zip(tokens) {
+                    *cloud.token_mut(&mut st.config) = token;
+                }
                 crate::warn::save_settings(&st.config);
-                st.dav_ok = st.dav_ok
-                    && (st.config.has_dropbox()
-                        || st.config.has_google()
-                        || st.config.has_onedrive());
+                st.dav_ok = st.dav_ok && st.config.has_cloud();
                 #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::settings_changed(&st);
             }

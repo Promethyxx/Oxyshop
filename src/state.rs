@@ -2,6 +2,7 @@
 //! data to Slint models (make_categories, make_course_cats, ...).
 
 use crate::categories::display_name;
+use crate::cloud::Cloud;
 use crate::data::{self, AppState};
 use crate::expiry;
 use crate::merge;
@@ -50,14 +51,13 @@ impl App {
     }
 
     pub fn sync_label(&self) -> SharedString {
-        if self.dav_ok && !self.config.has_webdav() && self.config.has_dropbox() {
-            "☁️ Dropbox".into()
-        } else if self.dav_ok && !self.config.has_webdav() && self.config.has_google() {
-            "☁️ Google Drive".into()
-        } else if self.dav_ok && !self.config.has_webdav() {
-            "☁️ OneDrive".into()
-        } else if self.dav_ok {
-            "☁️ WebDAV".into()
+        if self.dav_ok {
+            let name = Cloud::ALL
+                .into_iter()
+                .filter(|_| !self.config.has_webdav())
+                .find(|cloud| self.config.connected(*cloud))
+                .map_or("WebDAV", Cloud::name);
+            format!("☁️ {name}").into()
         } else if self.connecting {
             "☁️ …".into()
         } else if self.config.sync_configured() {

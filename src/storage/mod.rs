@@ -23,7 +23,6 @@ pub use local::{
 #[cfg(test)]
 pub use sync::sync_save;
 pub use sync::{
-    SyncConflict, backup_on_exit, dav_test, dropbox_fetch, google_fetch, make_client,
-    onedrive_fetch, prepare_folder, settle_reference, sync_load, sync_profiles, sync_read,
-    take_failed_backup,
+    SyncConflict, backup_on_exit, cloud_fetch, dav_test, make_client, prepare_folder,
+    settle_reference, sync_load, sync_profiles, sync_read, take_failed_backup,
 };

@@ -3,9 +3,10 @@ use super::local::{
     backup_local_fn, is_backup_of, load_local, save_local, sibling, ts_filename, write_atomic,
 };
 use super::paths::data_path;
+use crate::cloud::Cloud;
 use crate::data::AppState;
+use crate::merge;
 use crate::profiles::{self, Profile};
-use crate::{dropbox, google, merge, onedrive};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
@@ -198,9 +199,7 @@ fn marker_body(ts: u64) -> String {
 
 enum Source {
     Dav(DavAccount),
-    Dropbox(String),
-    Google(String),
-    OneDrive(String),
+    Cloud(Cloud, String),
 }
 
 impl Source {
@@ -229,16 +228,7 @@ impl Source {
                     .map(Some)
                     .map_err(|e| format!("{url} — {e}"))
             }
-            Source::Dropbox(token) => {
-                dropbox::download(&dropbox::Api::default(), client, token, name)
-                    .map_err(|e| format!("Dropbox — {e}"))
-            }
-            Source::Google(token) => google::download(&google::Api::default(), client, token, name)
-                .map_err(|e| format!("Google Drive — {e}")),
-            Source::OneDrive(token) => {
-                onedrive::download(&onedrive::Api::default(), client, token, name)
-                    .map_err(|e| format!("OneDrive — {e}"))
-            }
+            Source::Cloud(cloud, token) => cloud.download(client, token, name),
         }
     }
 
@@ -265,73 +255,32 @@ impl Source {
                     Err(format!("{url} — HTTP {}", resp.status()))
                 }
             }
-            Source::Dropbox(token) => {
-                dropbox::upload(&dropbox::Api::default(), client, token, name, body)
-                    .map_err(|e| format!("Dropbox — {e}"))
-            }
-            Source::Google(token) => {
-                google::upload(&google::Api::default(), client, token, name, body)
-                    .map_err(|e| format!("Google Drive — {e}"))
-            }
-            Source::OneDrive(token) => {
-                onedrive::upload(&onedrive::Api::default(), client, token, name, body)
-                    .map_err(|e| format!("OneDrive — {e}"))
-            }
+            Source::Cloud(cloud, token) => cloud.upload(client, token, name, body),
         }
     }
 }
 
 fn sources(cfg: &DavConfig) -> Vec<Source> {
     let mut sources: Vec<Source> = cfg.accounts().into_iter().map(Source::Dav).collect();
-    if cfg.has_dropbox() {
-        sources.push(Source::Dropbox(cfg.dropbox_token.clone()));
-    }
-    if cfg.has_google() {
-        sources.push(Source::Google(cfg.google_token.clone()));
-    }
-    if cfg.has_onedrive() {
-        sources.push(Source::OneDrive(cfg.onedrive_token.clone()));
-    }
+    sources.extend(
+        Cloud::ALL
+            .into_iter()
+            .filter(|cloud| cfg.connected(*cloud))
+            .map(|cloud| Source::Cloud(cloud, cloud.token(cfg).to_string())),
+    );
     sources
 }
 
-pub fn dropbox_fetch(
+pub fn cloud_fetch(
+    cloud: Cloud,
     client: &reqwest::blocking::Client,
     token: &str,
     name: &str,
 ) -> Result<Option<AppState>, String> {
-    dropbox::download(&dropbox::Api::default(), client, token, name)
-        .and_then(|text| {
-            text.map(|t| serde_json::from_str(&t).map_err(|e| e.to_string()))
-                .transpose()
-        })
-        .map_err(|e| format!("Dropbox — {e}"))
-}
-
-pub fn google_fetch(
-    client: &reqwest::blocking::Client,
-    token: &str,
-    name: &str,
-) -> Result<Option<AppState>, String> {
-    google::download(&google::Api::default(), client, token, name)
-        .and_then(|text| {
-            text.map(|t| serde_json::from_str(&t).map_err(|e| e.to_string()))
-                .transpose()
-        })
-        .map_err(|e| format!("Google Drive — {e}"))
-}
-
-pub fn onedrive_fetch(
-    client: &reqwest::blocking::Client,
-    token: &str,
-    name: &str,
-) -> Result<Option<AppState>, String> {
-    onedrive::download(&onedrive::Api::default(), client, token, name)
-        .and_then(|text| {
-            text.map(|t| serde_json::from_str(&t).map_err(|e| e.to_string()))
-                .transpose()
-        })
-        .map_err(|e| format!("OneDrive — {e}"))
+    cloud
+        .download(client, token, name)?
+        .map(|text| serde_json::from_str(&text).map_err(|e| format!("{} — {e}", cloud.name())))
+        .transpose()
 }
 
 impl Source {
@@ -339,9 +288,9 @@ impl Source {
     fn id(&self) -> String {
         match self {
             Source::Dav(account) => format!("dav {} {}", account.user, account.folder_url()),
-            Source::Dropbox(token) => format!("dropbox {:016x}", fingerprint(token)),
-            Source::Google(token) => format!("google {:016x}", fingerprint(token)),
-            Source::OneDrive(token) => format!("onedrive {:016x}", fingerprint(token)),
+            Source::Cloud(cloud, token) => {
+                format!("{} {:016x}", cloud.key(), fingerprint(token))
+            }
         }
     }
 }
