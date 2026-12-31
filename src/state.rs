@@ -6,6 +6,7 @@ use crate::cloud::Cloud;
 use crate::data::{self, AppState};
 use crate::expiry;
 use crate::merge;
+use crate::stock::Product;
 use crate::storage::{
     DavConfig, SyncConflict, backup_local_fn, load_local, save_local, settle_reference, sync_read,
 };
@@ -24,7 +25,7 @@ pub struct App {
     pub config: DavConfig,
     pub dav_ok: bool,
     pub uploads: Uploader,
-    pub ctx_target: i32,
+    pub ctx_target: Option<Product>,
     pub meal_target: i32,
     pub category_edit: String,
     pub expiry_edit_key: String,
@@ -102,20 +103,9 @@ impl App {
         self.save();
     }
 
-    /// Changes the data under the user, keeping the open dialogs on the same entries.
+    /// Changes the data under the user, keeping the open meal dialog on the same entry.
     fn replace_state(&mut self, state: AppState) {
         let previous = std::mem::replace(&mut self.state, state);
-        let stock = usize::try_from(self.ctx_target)
-            .ok()
-            .and_then(|i| previous.stock.get(i));
-        self.ctx_target = stock
-            .and_then(|old| {
-                self.state
-                    .stock
-                    .iter()
-                    .position(|s| s.cat == old.cat && s.name == old.name)
-            })
-            .map_or(-1, |i| i as i32);
         let meal = usize::try_from(self.meal_target)
             .ok()
             .and_then(|i| previous.meals.get(i));
@@ -541,4 +531,31 @@ pub fn make_meals(meals: &[data::MealEntry]) -> ModelRc<MealSlot> {
         })
         .collect();
     ModelRc::new(VecModel::from(slots))
+}
+
+impl App {
+    /// The position of the product the stock dialogs are about.
+    pub fn ctx_index(&self) -> Option<usize> {
+        self.state.stock_locate(self.ctx_target.as_ref()?)
+    }
+}
+
+impl From<&StockItem> for Product {
+    fn from(item: &StockItem) -> Self {
+        Self {
+            cat: item.cat.to_string(),
+            name: item.name.to_string(),
+            hint: usize::try_from(item.global_index).unwrap_or_default(),
+        }
+    }
+}
+
+impl From<&CourseItem> for Product {
+    fn from(item: &CourseItem) -> Self {
+        Self {
+            cat: item.cat.to_string(),
+            name: item.name.to_string(),
+            hint: usize::try_from(item.global_index).unwrap_or_default(),
+        }
+    }
 }

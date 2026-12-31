@@ -72,7 +72,7 @@ fn activate(st: &mut App, slug: &str, incoming: AppState) {
     st.session_states.insert(outgoing, previous);
     st.state.migrate();
     st.config.active_profile = slug.to_string();
-    st.ctx_target = -1;
+    st.ctx_target = None;
     st.meal_target = -1;
     st.category_edit.clear();
     st.expiry_edit_key.clear();

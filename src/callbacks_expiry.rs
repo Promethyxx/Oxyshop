@@ -1,6 +1,7 @@
 use crate::data::Tolerance;
 use crate::expiry;
 use crate::state::{App, commit, lock_app, make_lots};
+use crate::stock::Product;
 use crate::storage::backup_local_fn;
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
@@ -166,10 +167,11 @@ pub fn setup(
     ui.global::<crate::StockStore>().on_stock_open({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
-        move |gi| {
+        move |opened| {
             let Some(ui) = ui_weak.upgrade() else { return };
             let mut st = lock_app(&app);
-            let Some(item) = st.state.stock.get(gi as usize).cloned() else {
+            let index = st.state.stock_locate(&Product::from(&opened));
+            let Some(item) = index.and_then(|i| st.state.stock.get(i)).cloned() else {
                 return;
             };
             st.expiry_edit_key = crate::data::AppState::checked_key(&item.cat, &item.name);

@@ -40,7 +40,7 @@ fn window(dir: std::path::PathBuf) -> Result<Screen, slint::PlatformError> {
         config,
         dav_ok: false,
         uploads: crate::upload::Uploader::default(),
-        ctx_target: -1,
+        ctx_target: None,
         meal_target: -1,
         category_edit: String::new(),
         expiry_edit_key: String::new(),
@@ -57,6 +57,27 @@ fn window(dir: std::path::PathBuf) -> Result<Screen, slint::PlatformError> {
 }
 
 impl Screen {
+    fn row(&self, index: usize) -> crate::StockItem {
+        let st = lock_app(&self.app);
+        let item = st.state.stock.get(index);
+        crate::StockItem {
+            name: item.map(|i| i.name.as_str()).unwrap_or_default().into(),
+            cat: item.map(|i| i.cat.as_str()).unwrap_or_default().into(),
+            global_index: index as i32,
+            ..Default::default()
+        }
+    }
+
+    fn tick(&self, index: usize) -> crate::CourseItem {
+        let row = self.row(index);
+        crate::CourseItem {
+            name: row.name,
+            cat: row.cat,
+            global_index: row.global_index,
+            ..Default::default()
+        }
+    }
+
     fn add_item(&self, name: &str, qty: &str, target: &str) {
         self.ui
             .global::<crate::StockStore>()
@@ -90,22 +111,26 @@ fn a_product_is_added_counted_edited_and_deleted() -> Outcome {
     s.add_item("Milk", "2", "6");
     assert_eq!(s.stock(), s.item("Milk", 2, 6));
 
-    s.ui.global::<crate::StockStore>().invoke_stock_inc(0);
-    s.ui.global::<crate::StockStore>().invoke_stock_dec(0);
-    s.ui.global::<crate::StockStore>().invoke_stock_dec(0);
+    s.ui.global::<crate::StockStore>()
+        .invoke_stock_inc(s.row(0));
+    s.ui.global::<crate::StockStore>()
+        .invoke_stock_dec(s.row(0));
+    s.ui.global::<crate::StockStore>()
+        .invoke_stock_dec(s.row(0));
     assert_eq!(s.stock(), s.item("Milk", 1, 6));
 
     s.ui.global::<crate::StockStore>()
-        .invoke_stock_qty_clicked(0);
+        .invoke_stock_qty_clicked(s.row(0));
     s.ui.set_qty_modal_value_str("4".into());
     s.ui.invoke_qty_modal_confirm();
     s.ui.global::<crate::StockStore>()
-        .invoke_stock_obj_clicked(0);
+        .invoke_stock_obj_clicked(s.row(0));
     s.ui.set_obj_modal_value_str("8".into());
     s.ui.invoke_obj_modal_confirm();
     assert_eq!(s.stock(), s.item("Milk", 4, 8));
 
-    s.ui.global::<crate::StockStore>().invoke_stock_ctx_edit(0);
+    s.ui.global::<crate::StockStore>()
+        .invoke_stock_ctx_edit(s.row(0));
     s.ui.invoke_ctx_obj();
     s.ui.invoke_ctx_edit();
     s.ui.set_item_modal_name("Oat milk".into());
@@ -130,10 +155,10 @@ fn ticking_the_shopping_list_fills_the_stock() -> Outcome {
     s.ui.global::<crate::CoursesStore>()
         .invoke_course_search_changed("ri".into());
     s.ui.global::<crate::CoursesStore>()
-        .invoke_course_toggle(0, true);
+        .invoke_course_toggle(s.tick(0), true);
     assert_eq!(s.stock(), s.item("Rice", 5, 5));
     s.ui.global::<crate::CoursesStore>()
-        .invoke_course_toggle(9, true);
+        .invoke_course_toggle(s.tick(9), true);
     s.ui.global::<crate::CoursesStore>().invoke_courses_reset();
     assert!(lock_app(&s.app).state.checked.is_empty());
     s.ui.invoke_data_reset();
@@ -207,7 +232,8 @@ fn expiry_dates_are_added_changed_and_taken_out() -> Outcome {
             .flat_map(|e| e.lots.iter().map(|l| (l.qty, l.date.clone())))
             .collect::<Vec<_>>()
     };
-    s.ui.global::<crate::StockStore>().invoke_stock_open(0);
+    s.ui.global::<crate::StockStore>()
+        .invoke_stock_open(s.row(0));
     s.ui.set_lot_modal_qty_str("0".into());
     s.ui.set_lot_modal_date_str("31.12.2030".into());
     s.ui.invoke_lot_modal_confirm();
@@ -219,7 +245,8 @@ fn expiry_dates_are_added_changed_and_taken_out() -> Outcome {
     s.ui.invoke_lot_modal_confirm();
     assert!(lots().contains(&(2, Some("2030-12-31".into()))));
 
-    s.ui.global::<crate::StockStore>().invoke_stock_open(0);
+    s.ui.global::<crate::StockStore>()
+        .invoke_stock_open(s.row(0));
     s.ui.invoke_dates_edit(0);
     s.ui.set_lot_modal_qty_str("3".into());
     s.ui.invoke_lot_modal_confirm();
@@ -229,7 +256,8 @@ fn expiry_dates_are_added_changed_and_taken_out() -> Outcome {
     s.ui.invoke_lot_modal_retire();
     assert_eq!(s.stock(), s.item("Yogurt", 1, 6));
 
-    s.ui.global::<crate::StockStore>().invoke_stock_open(0);
+    s.ui.global::<crate::StockStore>()
+        .invoke_stock_open(s.row(0));
     s.ui.invoke_dates_add();
     s.ui.invoke_lot_modal_quick(0);
     s.ui.invoke_lot_modal_confirm();
@@ -244,7 +272,8 @@ fn expiry_dates_are_added_changed_and_taken_out() -> Outcome {
 fn expired_products_leave_the_stock_when_asked_to() -> Outcome {
     let s = screen()?;
     s.add_item("Cream", "1", "2");
-    s.ui.global::<crate::StockStore>().invoke_stock_open(0);
+    s.ui.global::<crate::StockStore>()
+        .invoke_stock_open(s.row(0));
     s.ui.set_lot_modal_qty_str("1".into());
     s.ui.set_lot_modal_date_str("01.01.2020".into());
     s.ui.invoke_lot_modal_confirm();
@@ -959,7 +988,7 @@ fn a_product_ticked_by_mistake_can_be_unticked() -> Outcome {
     screen
         .ui
         .global::<crate::CoursesStore>()
-        .invoke_course_toggle(0, true);
+        .invoke_course_toggle(screen.tick(0), true);
     assert_eq!(screen.stock(), screen.item("Rice", 5, 5));
     assert_eq!(
         screen.ui.global::<crate::CoursesStore>().get_course_done(),
@@ -968,7 +997,7 @@ fn a_product_ticked_by_mistake_can_be_unticked() -> Outcome {
     screen
         .ui
         .global::<crate::CoursesStore>()
-        .invoke_course_toggle(0, false);
+        .invoke_course_toggle(screen.tick(0), false);
     assert_eq!(screen.stock(), screen.item("Rice", 1, 5));
     assert_eq!(
         screen.ui.global::<crate::CoursesStore>().get_course_done(),

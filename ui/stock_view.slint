@@ -25,12 +25,12 @@ component StockRow inherits Rectangle {
     in property <StockItem> item;
     property <bool> long-pressed;
 
-    callback open(int);
-    callback inc(int);
-    callback dec(int);
-    callback obj-clicked(int);
-    callback qty-clicked(int);
-    callback ctx-edit(int);
+    callback open(StockItem);
+    callback inc(StockItem);
+    callback dec(StockItem);
+    callback obj-clicked(StockItem);
+    callback qty-clicked(StockItem);
+    callback ctx-edit(StockItem);
 
     height: 52px;
     border-radius: 10px;
@@ -41,11 +41,11 @@ component StockRow inherits Rectangle {
     // Long-press via TouchArea z=0 + Timer
     lp-timer := Timer {
         interval: 500ms; running: false;
-        triggered => { self.running = false; root.long-pressed = true; root.ctx-edit(item.global-index); }
+        triggered => { self.running = false; root.long-pressed = true; root.ctx-edit(item); }
     }
     TouchArea {
         z: 0;
-        clicked => { if !root.long-pressed { root.open(item.global-index); } }
+        clicked => { if !root.long-pressed { root.open(item); } }
         pointer-event(pe) => {
             if pe.kind == PointerEventKind.down { root.long-pressed = false; lp-timer.running = true; }
             if pe.kind == PointerEventKind.up || pe.kind == PointerEventKind.cancel { lp-timer.running = false; }
@@ -72,7 +72,7 @@ component StockRow inherits Rectangle {
         // Controls
         controls := HorizontalLayout {
             spacing: 5px; horizontal-stretch: 0; alignment: center;
-            PmBtn { label: "−"; clicked => { root.dec(item.global-index); } }
+            PmBtn { label: "−"; clicked => { root.dec(item); } }
             Rectangle {
                 width: qty-txt.preferred-width + 10px;
                 height: 26px; border-radius: 4px;
@@ -83,9 +83,9 @@ component StockRow inherits Rectangle {
                     color: item.qty < item.obj ? Palette.danger : item.obj > 0 ? Palette.green : Palette.text;
                     horizontal-alignment: center; vertical-alignment: center;
                 }
-                qty-ta := TouchArea { clicked => { root.qty-clicked(item.global-index); } }
+                qty-ta := TouchArea { clicked => { root.qty-clicked(item); } }
             }
-            PmBtn { label: "+"; clicked => { root.inc(item.global-index); } }
+            PmBtn { label: "+"; clicked => { root.inc(item); } }
             Rectangle {
                 width: obj-txt.preferred-width + 10px;
                 height: 26px; border-radius: 4px;
@@ -96,7 +96,7 @@ component StockRow inherits Rectangle {
                     color: Palette.text2;
                     horizontal-alignment: center; vertical-alignment: center;
                 }
-                obj-ta := TouchArea { clicked => { root.obj-clicked(item.global-index); } }
+                obj-ta := TouchArea { clicked => { root.obj-clicked(item); } }
             }
         }
     }
@@ -136,15 +136,15 @@ export global StockStore {
     in-out property <string> stock-search;
     in property <[StockItem]> stock-dated;
     in-out property <int> stock-sort: 0;
-    callback stock-open(int);
+    callback stock-open(StockItem);
     callback stock-search-changed(string);
     callback stock-add(string, string);
     callback stock-print;
-    callback stock-inc(int);
-    callback stock-dec(int);
-    callback stock-obj-clicked(int);
-    callback stock-qty-clicked(int);
-    callback stock-ctx-edit(int);
+    callback stock-inc(StockItem);
+    callback stock-dec(StockItem);
+    callback stock-obj-clicked(StockItem);
+    callback stock-qty-clicked(StockItem);
+    callback stock-ctx-edit(StockItem);
 }
 
 export component StockView inherits Rectangle {

@@ -2,11 +2,30 @@
 
 use crate::data::{AppState, StockItem};
 
+/// A product as a view or a dialog remembers it. Its position is only a hint, since the
+/// list can change in the meantime.
+#[derive(Debug, Clone)]
+pub struct Product {
+    pub cat: String,
+    pub name: String,
+    pub hint: usize,
+}
+
 /// The category already has a product of this name.
 #[derive(Debug, PartialEq)]
 pub struct Duplicate;
 
 impl AppState {
+    /// Where the product is now, preferring its former position between two of the same name.
+    pub fn stock_locate(&self, product: &Product) -> Option<usize> {
+        let same = |s: &StockItem| s.cat == product.cat && s.name == product.name;
+        if self.stock.get(product.hint).is_some_and(same) {
+            Some(product.hint)
+        } else {
+            self.stock.iter().position(same)
+        }
+    }
+
     /// Whether another product of the category already has this name, ignoring case.
     pub fn stock_taken(&self, cat: &str, name: &str, except: Option<usize>) -> bool {
         let wanted = name.to_lowercase();
@@ -152,6 +171,23 @@ mod tests {
         assert_eq!(s.expiry.len(), 1);
         s.stock_delete(0);
         assert!(s.expiry.is_empty());
+    }
+
+    #[test]
+    fn a_product_is_found_again_after_the_list_moved() {
+        let mut s = AppState::default();
+        s.stock.push(milk(1));
+        let product = Product {
+            cat: "Fridge".into(),
+            name: "Milk".into(),
+            hint: 0,
+        };
+        let mut other = milk(1);
+        other.name = "Eggs".into();
+        s.stock.insert(0, other);
+        assert_eq!(s.stock_locate(&product), Some(1));
+        s.stock.remove(1);
+        assert_eq!(s.stock_locate(&product), None);
     }
 
     #[test]

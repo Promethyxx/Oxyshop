@@ -3,6 +3,7 @@
 
 use crate::data::{self, ACCENT_COLORS, Tolerance, accent_idx};
 use crate::state::{App, bought_key, commit, lock_app};
+use crate::stock::Product;
 #[cfg(target_os = "android")]
 use crate::storage::export_json;
 #[cfg(not(target_os = "android"))]
@@ -49,7 +50,7 @@ fn setup_stock(
                 return;
             }
             let mut st = lock_app(&app);
-            st.ctx_target = -1;
+            st.ctx_target = None;
             if !cat.is_empty() {
                 drop(st);
                 let added = commit(&app, &[&rs, &rc], |st| {
@@ -90,9 +91,11 @@ fn setup_stock(
         let app = app_state.clone();
         let rs = rs.clone();
         let rc = rc.clone();
-        move |gi| {
+        move |item| {
+            let product = Product::from(&item);
             commit(&app, &[&rs, &rc], |st| {
-                st.state.stock_add_one(gi as usize);
+                let index = st.state.stock_locate(&product)?;
+                st.state.stock_add_one(index);
                 Some(())
             });
         }
@@ -102,9 +105,11 @@ fn setup_stock(
         let app = app_state.clone();
         let rs = rs.clone();
         let rc = rc.clone();
-        move |gi| {
+        move |item| {
+            let product = Product::from(&item);
             commit(&app, &[&rs, &rc], |st| {
-                st.state.stock_use_one(gi as usize);
+                let index = st.state.stock_locate(&product)?;
+                st.state.stock_use_one(index);
                 Some(())
             });
         }
@@ -195,10 +200,9 @@ fn setup_stock(
     ui.global::<crate::StockStore>().on_stock_ctx_edit({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
-        move |gi| {
-            lock_app(&app).ctx_target = gi;
+        move |item| {
+            lock_app(&app).ctx_target = Some(Product::from(&item));
             let Some(ui) = ui_weak.upgrade() else { return };
-            ui.set_ctx_target(gi);
             ui.set_ctx_active(true);
         }
     });
@@ -217,8 +221,7 @@ fn setup_stock(
         let ui_weak = ui.as_weak();
         move || {
             let st = lock_app(&app);
-            let gi = st.ctx_target as usize;
-            if let Some(item) = st.state.stock.get(gi) {
+            if let Some(item) = st.ctx_index().and_then(|i| st.state.stock.get(i)) {
                 let Some(ui) = ui_weak.upgrade() else { return };
                 ui.set_item_modal_is_edit(true);
                 ui.set_item_modal_name(item.name.clone().into());
@@ -242,8 +245,7 @@ fn setup_stock(
         let ui_weak = ui.as_weak();
         move || {
             let st = lock_app(&app);
-            let gi = st.ctx_target as usize;
-            if let Some(item) = st.state.stock.get(gi) {
+            if let Some(item) = st.ctx_index().and_then(|i| st.state.stock.get(i)) {
                 let Some(ui) = ui_weak.upgrade() else { return };
                 ui.set_obj_modal_item_name(item.name.clone().into());
                 ui.set_obj_modal_value_str(item.obj.to_string().into());
@@ -259,8 +261,8 @@ fn setup_stock(
         let toast = toast.clone();
         move || {
             let removed = commit(&app, &[&rs, &rc], |st| {
-                let gi = st.ctx_target as usize;
-                st.state.stock_delete(gi)
+                let index = st.ctx_index()?;
+                st.state.stock_delete(index)
             });
             if let Some(removed) = removed {
                 toast(&format!("🗑️ {}", t!("deleted", name = removed.name)));
@@ -271,14 +273,19 @@ fn setup_stock(
     ui.global::<crate::StockStore>().on_stock_obj_clicked({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
-        move |gi| {
+        move |clicked| {
             let mut st = lock_app(&app);
-            if let Some(item) = st.state.stock.get(gi as usize) {
+            let product = Product::from(&clicked);
+            if let Some(item) = st
+                .state
+                .stock_locate(&product)
+                .and_then(|i| st.state.stock.get(i))
+            {
                 let Some(ui) = ui_weak.upgrade() else { return };
                 ui.set_obj_modal_item_name(item.name.clone().into());
                 ui.set_obj_modal_value_str(item.obj.to_string().into());
                 ui.set_obj_modal_active(true);
-                st.ctx_target = gi;
+                st.ctx_target = Some(product);
             }
         }
     });
@@ -327,8 +334,7 @@ fn setup_modals(
             );
 
             let saved = commit(&app, &[&rs, &rc], |st| {
-                let gi = st.ctx_target as usize;
-                let edited = (is_edit && gi < st.state.stock.len()).then_some(gi);
+                let edited = st.ctx_index().filter(|_| is_edit);
                 let item = data::StockItem {
                     name: name.clone(),
                     cat,
@@ -336,7 +342,15 @@ fn setup_modals(
                     obj,
                     tolerance,
                 };
+                let target = edited.map(|hint| Product {
+                    cat: item.cat.clone(),
+                    name: item.name.clone(),
+                    hint,
+                });
                 st.state.stock_put(edited, item).ok()?;
+                if target.is_some() {
+                    st.ctx_target = target;
+                }
                 Some(edited.is_some())
             });
             let Some(edited) = saved else {
@@ -375,8 +389,8 @@ fn setup_modals(
             let Some(ui) = ui_weak.upgrade() else { return };
             let val: i32 = ui.get_obj_modal_value_str().parse().unwrap_or(0).max(0);
             let done = commit(&app, &[&rs, &rc], |st| {
-                let gi = st.ctx_target as usize;
-                st.state.stock_set_target(gi, val).then_some(())
+                let index = st.ctx_index()?;
+                st.state.stock_set_target(index, val).then_some(())
             });
             if done.is_some() {
                 toast(&format!("✓ {}", t!("target_updated")));
@@ -390,14 +404,19 @@ fn setup_modals(
     ui.global::<crate::StockStore>().on_stock_qty_clicked({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
-        move |gi| {
+        move |clicked| {
             let mut st = lock_app(&app);
-            if let Some(item) = st.state.stock.get(gi as usize) {
+            let product = Product::from(&clicked);
+            if let Some(item) = st
+                .state
+                .stock_locate(&product)
+                .and_then(|i| st.state.stock.get(i))
+            {
                 let Some(ui) = ui_weak.upgrade() else { return };
                 ui.set_qty_modal_item_name(item.name.clone().into());
                 ui.set_qty_modal_value_str(item.qty.to_string().into());
                 ui.set_qty_modal_active(true);
-                st.ctx_target = gi;
+                st.ctx_target = Some(product);
             }
         }
     });
@@ -421,8 +440,8 @@ fn setup_modals(
             let Some(ui) = ui_weak.upgrade() else { return };
             let val: i32 = ui.get_qty_modal_value_str().parse().unwrap_or(0).max(0);
             let done = commit(&app, &[&rs, &rc], |st| {
-                let gi = st.ctx_target as usize;
-                st.state.stock_set_quantity(gi, val).then_some(())
+                let index = st.ctx_index()?;
+                st.state.stock_set_quantity(index, val).then_some(())
             });
             if done.is_some() {
                 toast(&format!("✓ {}", t!("quantity_updated")));
@@ -450,9 +469,10 @@ fn setup_courses(
         let rs = rs.clone();
         let rc = rc.clone();
         let toast = toast.clone();
-        move |gi, new_checked| {
+        move |ticked, new_checked| {
+            let product = Product::from(&ticked);
             commit(&app, &[&rs, &rc], |st| {
-                let gi = gi as usize;
+                let gi = st.state.stock_locate(&product)?;
                 let item = st.state.stock.get(gi)?;
                 let (name, cat) = (item.name.clone(), item.cat.clone());
                 let key = bought_key(&st.config.active_profile, &cat, &name);

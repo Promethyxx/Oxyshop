@@ -58,8 +58,6 @@ export component AppWindow inherits Window {
 
     callback stock-export;
     callback stock-import;
-    callback stock-ctx-delete(int);
-    callback stock-ctx-obj(int);
 
     // ── Categories ─────────────────────────────────────────────────────────
     in property <[CatRow]>   cat-rows;
@@ -183,7 +181,6 @@ export component AppWindow inherits Window {
 
     // ── Ctx menu ───────────────────────────────────────────────────────────
     in-out property <bool> ctx-active;
-    in property <int>      ctx-target;
     callback ctx-edit;
     callback ctx-obj;
     callback ctx-delete;
@@ -407,7 +404,6 @@ export component AppWindow inherits Window {
     CtxMenu {
         x: 0; y: 0; width: root.width; height: root.height;
         active       <=> root.ctx-active;
-        target-index:    root.ctx-target;
         edit-item => { root.ctx-edit(); }
         obj-item  => { root.ctx-obj(); }
         del-item  => { root.ctx-delete(); }

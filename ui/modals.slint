@@ -230,7 +230,6 @@ export component ObjModal inherits Rectangle {
 // ── Context menu ──────────────────────────────────────────────────────────────
 export component CtxMenu inherits Rectangle {
     in-out property <bool> active: false;
-    in property  <int>     target-index: -1;
     callback edit-item;
     callback obj-item;
     callback del-item;

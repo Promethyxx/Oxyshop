@@ -133,7 +133,7 @@ pub fn run() {
         config: config.clone(),
         dav_ok: false,
         uploads: upload::Uploader::default(),
-        ctx_target: -1,
+        ctx_target: None,
         meal_target: -1,
         category_edit: String::new(),
         expiry_edit_key: String::new(),

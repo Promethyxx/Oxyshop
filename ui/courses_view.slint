@@ -85,7 +85,7 @@ export global CoursesStore {
     in property <bool> courses-empty;
     in-out property <string> course-search;
     callback course-search-changed(string);
-    callback course-toggle(int, bool);
+    callback course-toggle(CourseItem, bool);
     callback courses-reset;
     in property <[OffStockItem]> course-offstock;
     in-out property <string> offstock-input;
@@ -166,7 +166,7 @@ export component CoursesView inherits Rectangle {
                         name: item.name;
                         detail: "× " + item.need;
                         checked: item.checked;
-                        toggled => { CoursesStore.course-toggle(item.global-index, !item.checked); }
+                        toggled => { CoursesStore.course-toggle(item, !item.checked); }
                     }
                 }
 
