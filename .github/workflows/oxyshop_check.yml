@@ -54,6 +54,17 @@ jobs:
         components: clippy
     - run: cargo clippy --all-targets --locked -- -D warnings
 
+  macos:
+    runs-on: macos-26
+    name: Clippy macOS
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+    - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+      with:
+        toolchain: stable
+        components: clippy
+    - run: cargo clippy --all-targets --locked -- -D warnings
+
   android:
     runs-on: ubuntu-latest
     name: Clippy Android
@@ -91,7 +102,7 @@ jobs:
     - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
 
   cleanup:
-    needs: [lint-test, windows, android, deny]
+    needs: [lint-test, windows, macos, android, deny]
     if: ${{ !failure() && !cancelled() && github.workflow == 'Oxyshop checks' }}
     runs-on: ubuntu-latest
     name: Delete previous runs
