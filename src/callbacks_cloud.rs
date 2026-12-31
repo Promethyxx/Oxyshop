@@ -19,25 +19,31 @@ static ATTEMPT: AtomicU64 = AtomicU64::new(0);
 
 fn set_connected(cloud: Cloud, ui: &AppWindow, value: bool) {
     match cloud {
-        Cloud::Dropbox => ui.set_dbx_connected(value),
-        Cloud::Google => ui.set_gdrive_connected(value),
-        Cloud::OneDrive => ui.set_onedrive_connected(value),
+        Cloud::Dropbox => ui.global::<crate::ConfigStore>().set_dbx_connected(value),
+        Cloud::Google => ui
+            .global::<crate::ConfigStore>()
+            .set_gdrive_connected(value),
+        Cloud::OneDrive => ui
+            .global::<crate::ConfigStore>()
+            .set_onedrive_connected(value),
     }
 }
 
 fn set_waiting(cloud: Cloud, ui: &AppWindow, value: bool) {
     match cloud {
-        Cloud::Dropbox => ui.set_dbx_waiting(value),
-        Cloud::Google => ui.set_gdrive_waiting(value),
-        Cloud::OneDrive => ui.set_onedrive_waiting(value),
+        Cloud::Dropbox => ui.global::<crate::ConfigStore>().set_dbx_waiting(value),
+        Cloud::Google => ui.global::<crate::ConfigStore>().set_gdrive_waiting(value),
+        Cloud::OneDrive => ui
+            .global::<crate::ConfigStore>()
+            .set_onedrive_waiting(value),
     }
 }
 
 fn waiting(cloud: Cloud, ui: &AppWindow) -> bool {
     match cloud {
-        Cloud::Dropbox => ui.get_dbx_waiting(),
-        Cloud::Google => ui.get_gdrive_waiting(),
-        Cloud::OneDrive => ui.get_onedrive_waiting(),
+        Cloud::Dropbox => ui.global::<crate::ConfigStore>().get_dbx_waiting(),
+        Cloud::Google => ui.global::<crate::ConfigStore>().get_gdrive_waiting(),
+        Cloud::OneDrive => ui.global::<crate::ConfigStore>().get_onedrive_waiting(),
     }
 }
 
@@ -161,16 +167,20 @@ fn setup_cloud(cloud: Cloud, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refres
 
     match cloud {
         Cloud::Dropbox => {
-            ui.on_dbx_connect(connect);
-            ui.on_dbx_disconnect(disconnect);
+            ui.global::<crate::ConfigStore>().on_dbx_connect(connect);
+            ui.global::<crate::ConfigStore>()
+                .on_dbx_disconnect(disconnect);
         }
         Cloud::Google => {
-            ui.on_gdrive_connect(connect);
-            ui.on_gdrive_disconnect(disconnect);
+            ui.global::<crate::ConfigStore>().on_gdrive_connect(connect);
+            ui.global::<crate::ConfigStore>()
+                .on_gdrive_disconnect(disconnect);
         }
         Cloud::OneDrive => {
-            ui.on_onedrive_connect(connect);
-            ui.on_onedrive_disconnect(disconnect);
+            ui.global::<crate::ConfigStore>()
+                .on_onedrive_connect(connect);
+            ui.global::<crate::ConfigStore>()
+                .on_onedrive_disconnect(disconnect);
         }
     }
 }
@@ -178,9 +188,10 @@ fn setup_cloud(cloud: Cloud, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refres
 /// A login started for one profile must not end up in another one.
 pub fn cancel(ui: &AppWindow) {
     ATTEMPT.fetch_add(1, Ordering::SeqCst);
-    ui.set_dbx_waiting(false);
-    ui.set_gdrive_waiting(false);
-    ui.set_onedrive_waiting(false);
+    ui.global::<crate::ConfigStore>().set_dbx_waiting(false);
+    ui.global::<crate::ConfigStore>().set_gdrive_waiting(false);
+    ui.global::<crate::ConfigStore>()
+        .set_onedrive_waiting(false);
 }
 
 pub fn setup(
@@ -210,7 +221,8 @@ pub fn setup(
         None if generic => 4,
         None => 0,
     };
-    ui.set_cloud_provider(provider);
+    ui.global::<crate::ConfigStore>()
+        .set_cloud_provider(provider);
 
     for cloud in Cloud::ALL {
         setup_cloud(cloud, ui, app_state, &refresh);

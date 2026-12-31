@@ -50,18 +50,21 @@ component HeaderCell inherits Rectangle {
     TouchArea { clicked => { root.clicked(); } }
 }
 
+export global WishlistStore {
+    in property <[WishRow]>  wishes;
+    in-out property <string> wish-input;
+    in-out property <int>    wish-group;
+    in-out property <int>    wish-sort-col;
+    in-out property <bool>   wish-sort-desc;
+    callback wish-view-changed;
+    callback wish-add;
+    callback wish-open(string);
+}
+
 export component WishlistView inherits Rectangle {
     background: Palette.bg;
 
-    in property <[WishRow]> wishes;
-    in-out property <string> input;
-    in-out property <int> group;
-    in-out property <int> sort-col;
-    in-out property <bool> sort-desc;
 
-    callback add;
-    callback open(string);
-    callback view-changed;
 
     property <float> zoom: Palette.fs / 13px;
     property <length> price-w: 70px * zoom;
@@ -75,15 +78,15 @@ export component WishlistView inherits Rectangle {
     property <length> table-w: name-w + fixed-w;
 
     function sort-by(col: int) {
-        if root.group != 0 { return; }
-        root.sort-desc = root.sort-col == col && !root.sort-desc;
-        root.sort-col = col;
-        root.view-changed();
+        if WishlistStore.wish-group != 0 { return; }
+        WishlistStore.wish-sort-desc = WishlistStore.wish-sort-col == col && !WishlistStore.wish-sort-desc;
+        WishlistStore.wish-sort-col = col;
+        WishlistStore.wish-view-changed();
     }
 
     function show(grouping: int) {
-        root.group = grouping;
-        root.view-changed();
+        WishlistStore.wish-group = grouping;
+        WishlistStore.wish-view-changed();
     }
 
     VerticalLayout {
@@ -97,9 +100,9 @@ export component WishlistView inherits Rectangle {
 
         HorizontalLayout {
             spacing: 6px;
-            ActionBtn { label: I18n.all; small: true; primary: root.group == 0; horizontal-stretch: 1; clicked => { root.show(0); } }
-            ActionBtn { label: I18n.by-style; small: true; primary: root.group == 1; horizontal-stretch: 1; clicked => { root.show(1); } }
-            ActionBtn { label: I18n.by-urgency; small: true; primary: root.group == 2; horizontal-stretch: 1; clicked => { root.show(2); } }
+            ActionBtn { label: I18n.all; small: true; primary: WishlistStore.wish-group == 0; horizontal-stretch: 1; clicked => { root.show(0); } }
+            ActionBtn { label: I18n.by-style; small: true; primary: WishlistStore.wish-group == 1; horizontal-stretch: 1; clicked => { root.show(1); } }
+            ActionBtn { label: I18n.by-urgency; small: true; primary: WishlistStore.wish-group == 2; horizontal-stretch: 1; clicked => { root.show(2); } }
         }
 
         // Header: scrolls sideways with the table, stays put vertically
@@ -109,13 +112,13 @@ export component WishlistView inherits Rectangle {
             HorizontalLayout {
                 x: table.content-x;
                 width: root.table-w;
-                HeaderCell { width: root.name-w; label: I18n.what; active: root.group == 0 && root.sort-col == 0; desc: root.sort-desc; clicked => { root.sort-by(0); } }
-                HeaderCell { width: root.price-w; label: I18n.price; numeric: true; active: root.group == 0 && root.sort-col == 1; desc: root.sort-desc; clicked => { root.sort-by(1); } }
-                HeaderCell { width: root.qty-w; label: I18n.qty; numeric: true; active: root.group == 0 && root.sort-col == 2; desc: root.sort-desc; clicked => { root.sort-by(2); } }
-                HeaderCell { width: root.total-w; label: I18n.total; numeric: true; active: root.group == 0 && root.sort-col == 3; desc: root.sort-desc; clicked => { root.sort-by(3); } }
-                HeaderCell { width: root.shop-w; label: I18n.shop; active: root.group == 0 && root.sort-col == 4; desc: root.sort-desc; clicked => { root.sort-by(4); } }
-                HeaderCell { width: root.style-w; label: I18n.style; active: root.group == 0 && root.sort-col == 5; desc: root.sort-desc; clicked => { root.sort-by(5); } }
-                HeaderCell { width: root.urgency-w; label: I18n.urgency; numeric: true; active: root.group == 0 && root.sort-col == 6; desc: root.sort-desc; clicked => { root.sort-by(6); } }
+                HeaderCell { width: root.name-w; label: I18n.what; active: WishlistStore.wish-group == 0 && WishlistStore.wish-sort-col == 0; desc: WishlistStore.wish-sort-desc; clicked => { root.sort-by(0); } }
+                HeaderCell { width: root.price-w; label: I18n.price; numeric: true; active: WishlistStore.wish-group == 0 && WishlistStore.wish-sort-col == 1; desc: WishlistStore.wish-sort-desc; clicked => { root.sort-by(1); } }
+                HeaderCell { width: root.qty-w; label: I18n.qty; numeric: true; active: WishlistStore.wish-group == 0 && WishlistStore.wish-sort-col == 2; desc: WishlistStore.wish-sort-desc; clicked => { root.sort-by(2); } }
+                HeaderCell { width: root.total-w; label: I18n.total; numeric: true; active: WishlistStore.wish-group == 0 && WishlistStore.wish-sort-col == 3; desc: WishlistStore.wish-sort-desc; clicked => { root.sort-by(3); } }
+                HeaderCell { width: root.shop-w; label: I18n.shop; active: WishlistStore.wish-group == 0 && WishlistStore.wish-sort-col == 4; desc: WishlistStore.wish-sort-desc; clicked => { root.sort-by(4); } }
+                HeaderCell { width: root.style-w; label: I18n.style; active: WishlistStore.wish-group == 0 && WishlistStore.wish-sort-col == 5; desc: WishlistStore.wish-sort-desc; clicked => { root.sort-by(5); } }
+                HeaderCell { width: root.urgency-w; label: I18n.urgency; numeric: true; active: WishlistStore.wish-group == 0 && WishlistStore.wish-sort-col == 6; desc: WishlistStore.wish-sort-desc; clicked => { root.sort-by(6); } }
             }
         }
 
@@ -128,12 +131,12 @@ export component WishlistView inherits Rectangle {
                 width: root.table-w;
                 alignment: start;
 
-                if root.wishes.length == 0 : Text {
+                if WishlistStore.wishes.length == 0 : Text {
                     text: I18n.nothing-yet;
                     font-size: Palette.fs; color: Palette.text3;
                 }
 
-                for row in root.wishes : Rectangle {
+                for row in WishlistStore.wishes : Rectangle {
                     height: row.is-section ? 32px : 38px;
                     background: !row.is-section && ta.pressed ? Palette.card-border : transparent;
 
@@ -162,7 +165,7 @@ export component WishlistView inherits Rectangle {
 
                     ta := TouchArea {
                         enabled: !row.is-section;
-                        clicked => { root.open(row.name); }
+                        clicked => { WishlistStore.wish-open(row.name); }
                     }
                 }
             }
@@ -177,10 +180,10 @@ export component WishlistView inherits Rectangle {
                 background: Palette.card; clip: true;
                 ti := TextInput {
                     x: 10px; width: parent.width - 20px; height: parent.height;
-                    text <=> root.input;
+                    text <=> WishlistStore.wish-input;
                     font-size: Palette.fs + 0.5px; color: Palette.text;
                     vertical-alignment: center;
-                    accepted => { root.add(); }
+                    accepted => { WishlistStore.wish-add(); }
                 }
                 if ti.text == "" && !ti.has-focus : Text {
                     x: 10px; height: parent.height;
@@ -193,7 +196,7 @@ export component WishlistView inherits Rectangle {
             ActionBtn {
                 label: I18n.add-button; primary: true; small: true;
                 width: 90px; height: 38px;
-                clicked => { root.add(); }
+                clicked => { WishlistStore.wish-add(); }
             }
         }
     }

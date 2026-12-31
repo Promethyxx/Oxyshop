@@ -77,24 +77,27 @@ component CheckRow inherits Rectangle {
     }
 }
 
+export global CoursesStore {
+    in property <int> course-total;
+    in property <int> course-done;
+    in property <int> course-remaining;
+    in property <[CourseCat]> course-cats;
+    in property <bool> courses-empty;
+    in-out property <string> course-search;
+    callback course-search-changed(string);
+    callback course-toggle(int, bool);
+    callback courses-reset;
+    in property <[OffStockItem]> course-offstock;
+    in-out property <string> offstock-input;
+    callback offstock-add(string);
+    callback offstock-toggle(string, bool);
+    callback offstock-clear;
+}
+
 export component CoursesView inherits Rectangle {
     background: Palette.bg;
 
-    in property <int> stat-total;
-    in property <int> stat-done;
-    in property <int> stat-remaining;
-    in property <[CourseCat]> categories;
-    in property <bool> is-empty;
-    in property <[OffStockItem]> offstock;
-    in-out property <string> offstock-input;
-    in-out property <string> search-text;
 
-    callback search-changed(string);
-    callback toggle-course(int, bool); // global-index, new-checked-state
-    callback reset-clicked;
-    callback add-offstock(string);
-    callback toggle-offstock(string, bool);
-    callback clear-offstock;
     callback theme-toggle;
     callback font-smaller;
     callback font-larger;
@@ -114,9 +117,9 @@ export component CoursesView inherits Rectangle {
         // Stats
         HorizontalLayout {
             spacing: 8px; height: 64px;
-            StatCard { num: root.stat-total;     lbl: I18n.to-buy;  horizontal-stretch: 1; }
-            StatCard { num: root.stat-done;       lbl: I18n.done;         num-color: Palette.green; horizontal-stretch: 1; }
-            StatCard { num: root.stat-remaining;  lbl: I18n.left;      num-color: Palette.gold;  horizontal-stretch: 1; }
+            StatCard { num: CoursesStore.course-total;     lbl: I18n.to-buy;  horizontal-stretch: 1; }
+            StatCard { num: CoursesStore.course-done;       lbl: I18n.done;         num-color: Palette.green; horizontal-stretch: 1; }
+            StatCard { num: CoursesStore.course-remaining;  lbl: I18n.left;      num-color: Palette.gold;  horizontal-stretch: 1; }
         }
 
         Rectangle { height: 12px; }
@@ -124,15 +127,15 @@ export component CoursesView inherits Rectangle {
         // Search
         SearchBar {
             height: 38px;
-            text <=> root.search-text;
+            text <=> CoursesStore.course-search;
             placeholder: I18n.search;
-            edited(t) => { root.search-changed(t); }
+            edited(t) => { CoursesStore.course-search-changed(t); }
         }
 
         Rectangle { height: 12px; }
 
         // Content
-        if root.is-empty : Rectangle {
+        if CoursesStore.courses-empty : Rectangle {
             vertical-stretch: 1;
             VerticalLayout {
                 alignment: center; spacing: 8px;
@@ -141,14 +144,14 @@ export component CoursesView inherits Rectangle {
             }
         }
 
-        if !root.is-empty : Flickable {
+        if !CoursesStore.courses-empty : Flickable {
             vertical-stretch: 1;
             content-height: course-col.preferred-height;
 
             course-col := VerticalLayout {
                 spacing: 12px;
 
-                for grp in root.categories : VerticalLayout {
+                for grp in CoursesStore.course-cats : VerticalLayout {
                     spacing: 4px;
 
                     // Cat label
@@ -163,11 +166,11 @@ export component CoursesView inherits Rectangle {
                         name: item.name;
                         detail: "× " + item.need;
                         checked: item.checked;
-                        toggled => { root.toggle-course(item.global-index, !item.checked); }
+                        toggled => { CoursesStore.course-toggle(item.global-index, !item.checked); }
                     }
                 }
 
-                if root.offstock.length > 0 : VerticalLayout {
+                if CoursesStore.course-offstock.length > 0 : VerticalLayout {
                     spacing: 4px;
 
                     Text {
@@ -177,10 +180,10 @@ export component CoursesView inherits Rectangle {
                         letter-spacing: 0.8px;
                     }
 
-                    for item in root.offstock : CheckRow {
+                    for item in CoursesStore.course-offstock : CheckRow {
                         name: item.name;
                         checked: item.done;
-                        toggled => { root.toggle-offstock(item.name, !item.done); }
+                        toggled => { CoursesStore.offstock-toggle(item.name, !item.done); }
                     }
                 }
             }
@@ -188,12 +191,12 @@ export component CoursesView inherits Rectangle {
 
         Rectangle { height: 12px; }
 
-        if root.stat-done > 0 : VerticalLayout {
+        if CoursesStore.course-done > 0 : VerticalLayout {
             padding-bottom: 8px;
             ActionBtn {
                 label: I18n.clear-checked; small: true;
                 height: 34px;
-                clicked => { root.clear-offstock(); }
+                clicked => { CoursesStore.offstock-clear(); }
             }
         }
 
@@ -209,11 +212,11 @@ export component CoursesView inherits Rectangle {
                 clip: true;
                 offstock-field := TextInput {
                     x: 10px; width: parent.width - 20px; height: parent.height;
-                    text <=> root.offstock-input;
+                    text <=> CoursesStore.offstock-input;
                     font-size: Palette.fs + 0.5px;
                     color: Palette.text;
                     vertical-alignment: center;
-                    accepted => { root.add-offstock(self.text); }
+                    accepted => { CoursesStore.offstock-add(self.text); }
                 }
                 if offstock-field.text == "" && !offstock-field.has-focus : Text {
                     x: 10px; height: parent.height;
@@ -229,7 +232,7 @@ export component CoursesView inherits Rectangle {
             ActionBtn {
                 label: I18n.add-button; primary: true;
                 width: 90px; height: 38px;
-                clicked => { root.add-offstock(root.offstock-input); }
+                clicked => { CoursesStore.offstock-add(CoursesStore.offstock-input); }
             }
         }
     }

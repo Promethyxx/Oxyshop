@@ -104,9 +104,12 @@ fn apply(ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected, refresh: &
     st.dav_ok = true;
     st.session_states.clear();
     st.save();
-    ui.set_cfg_url(st.config.url.clone().into());
-    ui.set_cfg_user(st.config.user.clone().into());
-    ui.set_cfg_pass(st.config.pass.clone().into());
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_url(st.config.url.clone().into());
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_user(st.config.user.clone().into());
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_pass(st.config.pass.clone().into());
     drop(st);
     for f in &refresh.all {
         f();
@@ -123,7 +126,7 @@ fn apply(ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected, refresh: &
 /// A login started for one profile must not end up in another one.
 pub fn cancel(ui: &AppWindow) {
     ATTEMPT.fetch_add(1, Ordering::SeqCst);
-    ui.set_nc_waiting(false);
+    ui.global::<crate::ConfigStore>().set_nc_waiting(false);
 }
 
 pub fn setup(
@@ -140,8 +143,10 @@ pub fn setup(
     let url = lock_app(app_state).config.url.clone();
     let (server, folder) = nextcloud::split_dav_url(&url)
         .unwrap_or_else(|| (String::new(), DEFAULT_FOLDER.to_string()));
-    ui.set_nc_server(server.into());
-    ui.set_nc_folder(folder.into());
+    ui.global::<crate::ConfigStore>()
+        .set_nc_server(server.into());
+    ui.global::<crate::ConfigStore>()
+        .set_nc_folder(folder.into());
 
     let paths = ui.global::<RemotePath>();
     paths.on_of_url(|url| shown_path(&url).into());
@@ -150,18 +155,21 @@ pub fn setup(
             .map_or_else(SharedString::new, |url| shown_path(&url).into())
     });
 
-    ui.on_nc_connect({
+    ui.global::<crate::ConfigStore>().on_nc_connect({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
             let attempt = ATTEMPT.fetch_add(1, Ordering::SeqCst) + 1;
-            if ui.get_nc_waiting() {
-                ui.set_nc_waiting(false);
+            if ui.global::<crate::ConfigStore>().get_nc_waiting() {
+                ui.global::<crate::ConfigStore>().set_nc_waiting(false);
                 return;
             }
-            let Some(server) = nextcloud::normalize_server(&ui.get_nc_server()) else {
+            let Some(server) =
+                nextcloud::normalize_server(&ui.global::<crate::ConfigStore>().get_nc_server())
+            else {
                 let message = if ui
+                    .global::<crate::ConfigStore>()
                     .get_nc_server()
                     .trim()
                     .to_ascii_lowercase()
@@ -174,15 +182,22 @@ pub fn setup(
                 (refresh.toast)(&format!("⚠️ {message}"));
                 return;
             };
-            let folder = ui.get_nc_folder().trim().trim_matches('/').to_string();
+            let folder = ui
+                .global::<crate::ConfigStore>()
+                .get_nc_folder()
+                .trim()
+                .trim_matches('/')
+                .to_string();
             let folder = if folder.is_empty() {
                 DEFAULT_FOLDER.to_string()
             } else {
                 folder
             };
-            ui.set_nc_server(server.clone().into());
-            ui.set_nc_folder(folder.clone().into());
-            ui.set_nc_waiting(true);
+            ui.global::<crate::ConfigStore>()
+                .set_nc_server(server.clone().into());
+            ui.global::<crate::ConfigStore>()
+                .set_nc_folder(folder.clone().into());
+            ui.global::<crate::ConfigStore>().set_nc_waiting(true);
 
             let app = app.clone();
             let ui_weak = ui.as_weak();
@@ -195,7 +210,7 @@ pub fn setup(
                     if ATTEMPT.load(Ordering::SeqCst) != attempt {
                         return;
                     }
-                    ui.set_nc_waiting(false);
+                    ui.global::<crate::ConfigStore>().set_nc_waiting(false);
                     match result {
                         Ok(Some(connected)) => apply(&ui, &app, connected, &refresh),
                         Ok(None) => {}

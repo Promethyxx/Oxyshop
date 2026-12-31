@@ -40,7 +40,7 @@ pub fn setup(
 ) {
     // ── Theme / language ─────────────────────────────────────────────────
 
-    ui.on_set_language({
+    ui.global::<crate::ConfigStore>().on_set_language({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rs = rs.clone();
@@ -56,7 +56,7 @@ pub fn setup(
                 #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::write_snapshot(&st);
             }
-            ui.set_language_index(index);
+            ui.global::<crate::ConfigStore>().set_language_index(index);
             rs();
             rc();
             rsync();
@@ -65,7 +65,7 @@ pub fn setup(
 
     // ── Config WebDAV 1 ──────────────────────────────────────────────────
 
-    ui.on_cfg_save({
+    ui.global::<crate::ConfigStore>().on_cfg_save({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rsync = rsync.clone();
@@ -74,9 +74,9 @@ pub fn setup(
             let Some(ui) = ui_weak.upgrade() else { return };
             {
                 let mut st = lock_app(&app);
-                st.config.url = ui.get_cfg_url().to_string();
-                st.config.user = ui.get_cfg_user().to_string();
-                st.config.pass = ui.get_cfg_pass().to_string();
+                st.config.url = ui.global::<crate::ConfigStore>().get_cfg_url().to_string();
+                st.config.user = ui.global::<crate::ConfigStore>().get_cfg_user().to_string();
+                st.config.pass = ui.global::<crate::ConfigStore>().get_cfg_pass().to_string();
                 crate::warn::save_settings(&st.config);
             }
             toast(&saved_message(&lock_app(&app).config));
@@ -84,7 +84,7 @@ pub fn setup(
         }
     });
 
-    ui.on_cfg_test({
+    ui.global::<crate::ConfigStore>().on_cfg_test({
         let app = app_state.clone();
         let toast = toast.clone();
         let rsync = rsync.clone();
@@ -93,9 +93,9 @@ pub fn setup(
             let Some(ui) = ui_weak.upgrade() else { return };
             {
                 let mut st = lock_app(&app);
-                st.config.url = ui.get_cfg_url().to_string();
-                st.config.user = ui.get_cfg_user().to_string();
-                st.config.pass = ui.get_cfg_pass().to_string();
+                st.config.url = ui.global::<crate::ConfigStore>().get_cfg_url().to_string();
+                st.config.user = ui.global::<crate::ConfigStore>().get_cfg_user().to_string();
+                st.config.pass = ui.global::<crate::ConfigStore>().get_cfg_pass().to_string();
                 crate::warn::save_settings(&st.config);
             }
             let account = lock_app(&app).config.primary();
@@ -145,7 +145,7 @@ pub fn setup(
         }
     });
 
-    ui.on_cfg_clear({
+    ui.global::<crate::ConfigStore>().on_cfg_clear({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rsync = rsync.clone();
@@ -178,12 +178,15 @@ pub fn setup(
                 crate::notify::settings_changed(&st);
             }
             let Some(ui) = ui_weak.upgrade() else { return };
-            ui.set_cfg_url("".into());
-            ui.set_cfg_user("".into());
-            ui.set_cfg_pass("".into());
-            ui.set_cfg_notify_enabled(true);
-            ui.set_cfg_notify_days(DavConfig::default().notify_days);
-            ui.set_cfg_notify_hour(DavConfig::default().notify_hour);
+            ui.global::<crate::ConfigStore>().set_cfg_url("".into());
+            ui.global::<crate::ConfigStore>().set_cfg_user("".into());
+            ui.global::<crate::ConfigStore>().set_cfg_pass("".into());
+            ui.global::<crate::ConfigStore>()
+                .set_cfg_notify_enabled(true);
+            ui.global::<crate::ConfigStore>()
+                .set_cfg_notify_days(DavConfig::default().notify_days);
+            ui.global::<crate::ConfigStore>()
+                .set_cfg_notify_hour(DavConfig::default().notify_hour);
             toast(&format!("🗑️ {}", t!("config_cleared")));
             rsync();
         }
@@ -191,7 +194,7 @@ pub fn setup(
 
     // ── Extra WebDAV accounts ────────────────────────────────────────────
 
-    ui.on_extra_add({
+    ui.global::<crate::ConfigStore>().on_extra_add({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move || {
@@ -200,11 +203,12 @@ pub fn setup(
             if st.config.extra.len() < MAX_EXTRA {
                 st.config.extra.push(DavAccount::default());
             }
-            ui.set_extras(extra_model(&st.config));
+            ui.global::<crate::ConfigStore>()
+                .set_extras(extra_model(&st.config));
         }
     });
 
-    ui.on_extra_edit({
+    ui.global::<crate::ConfigStore>().on_extra_edit({
         let app = app_state.clone();
         move |index, field, text| {
             let mut st = lock_app(&app);
@@ -219,7 +223,7 @@ pub fn setup(
         }
     });
 
-    ui.on_extra_save({
+    ui.global::<crate::ConfigStore>().on_extra_save({
         let app = app_state.clone();
         let rsync = rsync.clone();
         let toast = toast.clone();
@@ -233,7 +237,7 @@ pub fn setup(
         }
     });
 
-    ui.on_extra_test({
+    ui.global::<crate::ConfigStore>().on_extra_test({
         let app = app_state.clone();
         let toast = toast.clone();
         move |index| {
@@ -253,7 +257,7 @@ pub fn setup(
         }
     });
 
-    ui.on_extra_remove({
+    ui.global::<crate::ConfigStore>().on_extra_remove({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rsync = rsync.clone();
@@ -266,7 +270,8 @@ pub fn setup(
                     st.config.extra.remove(index as usize);
                 }
                 crate::warn::save_settings(&st.config);
-                ui.set_extras(extra_model(&st.config));
+                ui.global::<crate::ConfigStore>()
+                    .set_extras(extra_model(&st.config));
             }
             toast(&format!("🗑️ {}", t!("config_cleared")));
             rsync();
@@ -275,7 +280,7 @@ pub fn setup(
 
     // ── Export / Import from the Config screen ──────────────────────────
 
-    ui.on_cfg_export({
+    ui.global::<crate::ConfigStore>().on_cfg_export({
         let app = app_state.clone();
         let toast = toast.clone();
         move |format| {
@@ -374,7 +379,7 @@ pub fn setup(
 
     // ── Backup ────────────────────────────────────────────────────────────
 
-    ui.on_cfg_set_backup_local({
+    ui.global::<crate::ConfigStore>().on_cfg_set_backup_local({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move |val| {
@@ -384,12 +389,12 @@ pub fn setup(
                 crate::warn::save_settings(&st.config);
             }
             if let Some(ui) = ui_weak.upgrade() {
-                ui.set_cfg_backup_local(val);
+                ui.global::<crate::ConfigStore>().set_cfg_backup_local(val);
             }
         }
     });
 
-    ui.on_cfg_set_backup_webdav({
+    ui.global::<crate::ConfigStore>().on_cfg_set_backup_webdav({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move |val| {
@@ -399,12 +404,12 @@ pub fn setup(
                 crate::warn::save_settings(&st.config);
             }
             if let Some(ui) = ui_weak.upgrade() {
-                ui.set_cfg_backup_webdav(val);
+                ui.global::<crate::ConfigStore>().set_cfg_backup_webdav(val);
             }
         }
     });
 
-    ui.on_cfg_set_data_dir({
+    ui.global::<crate::ConfigStore>().on_cfg_set_data_dir({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let toast = toast.clone();
@@ -416,13 +421,15 @@ pub fn setup(
                 (st.config.data_dir_display(), st.config.backup_dir_display())
             };
             let Some(ui) = ui_weak.upgrade() else { return };
-            ui.set_cfg_data_dir_display(display.into());
-            ui.set_cfg_backup_dir_display(backup_display.into());
+            ui.global::<crate::ConfigStore>()
+                .set_cfg_data_dir_display(display.into());
+            ui.global::<crate::ConfigStore>()
+                .set_cfg_backup_dir_display(backup_display.into());
             toast(&format!("📁 {}", t!("folder_saved")));
         }
     });
 
-    ui.on_cfg_set_tab({
+    ui.global::<crate::ConfigStore>().on_cfg_set_tab({
         let app = app_state.clone();
         move |idx, val| {
             let mut st = lock_app(&app);
@@ -436,7 +443,7 @@ pub fn setup(
         }
     });
 
-    ui.on_cfg_set_notify({
+    ui.global::<crate::ConfigStore>().on_cfg_set_notify({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move |val| {
@@ -448,12 +455,13 @@ pub fn setup(
                 crate::notify::settings_changed(&st);
             }
             if let Some(ui) = ui_weak.upgrade() {
-                ui.set_cfg_notify_enabled(val);
+                ui.global::<crate::ConfigStore>()
+                    .set_cfg_notify_enabled(val);
             }
         }
     });
 
-    ui.on_cfg_step_notify({
+    ui.global::<crate::ConfigStore>().on_cfg_step_notify({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move |field, delta| {
@@ -470,13 +478,13 @@ pub fn setup(
                 (st.config.notify_days, st.config.notify_hour)
             };
             if let Some(ui) = ui_weak.upgrade() {
-                ui.set_cfg_notify_days(days);
-                ui.set_cfg_notify_hour(hour);
+                ui.global::<crate::ConfigStore>().set_cfg_notify_days(days);
+                ui.global::<crate::ConfigStore>().set_cfg_notify_hour(hour);
             }
         }
     });
 
-    ui.on_cfg_test_notify({
+    ui.global::<crate::ConfigStore>().on_cfg_test_notify({
         let app = app_state.clone();
         move || {
             let _st = lock_app(&app);

@@ -10,6 +10,7 @@ use crate::data::AppState;
 use crate::expiry;
 use crate::state::{App, lock_app};
 use crate::{AppWindow, ToastFn};
+use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
 
 const PAGE_WIDTH: f32 = 595.0;
@@ -174,7 +175,7 @@ fn paginate(sheet: &Sheet, mut height: impl FnMut(&Line) -> f32) -> Vec<Vec<(f32
 pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, toast: &ToastFn) {
     let app = app_state.clone();
     let toast = toast.clone();
-    ui.on_stock_print(move || {
+    ui.global::<crate::StockStore>().on_stock_print(move || {
         let sheet = {
             let st = lock_app(&app);
             sheet(&st.state, st.config.date_year_first)

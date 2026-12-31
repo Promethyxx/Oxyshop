@@ -137,7 +137,8 @@ pub fn start(window: &AppWindow, refreshes: Vec<RefreshFn>) -> Timer {
 
         if ticks == 0 {
             language::apply(&w, code);
-            w.set_language_index(language::index(code));
+            w.global::<crate::ConfigStore>()
+                .set_language_index(language::index(code));
             for refresh in &refreshes {
                 refresh();
             }

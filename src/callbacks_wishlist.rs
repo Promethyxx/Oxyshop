@@ -34,14 +34,17 @@ pub fn setup(
     rc: &RefreshFn,
     toast: &ToastFn,
 ) {
-    ui.on_wish_add({
+    ui.global::<crate::WishlistStore>().on_wish_add({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rs = rs.clone();
         let toast = toast.clone();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let name = ui.get_wish_input().to_string();
+            let name = ui
+                .global::<crate::WishlistStore>()
+                .get_wish_input()
+                .to_string();
             if name.trim().is_empty() {
                 return;
             }
@@ -50,16 +53,17 @@ pub fn setup(
                 toast(&format!("⚠️ {}", t!("already_listed")));
                 return;
             }
-            ui.set_wish_input("".into());
+            ui.global::<crate::WishlistStore>()
+                .set_wish_input("".into());
         }
     });
 
-    ui.on_wish_view_changed({
+    ui.global::<crate::WishlistStore>().on_wish_view_changed({
         let rs = rs.clone();
         move || rs()
     });
 
-    ui.on_wish_open({
+    ui.global::<crate::WishlistStore>().on_wish_open({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move |name| {

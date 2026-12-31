@@ -42,73 +42,9 @@ component DavField inherits Rectangle {
     }
 }
 
-export component ConfigView inherits Rectangle {
-    background: Palette.bg;
-
-    in property <[ProfileRow]> profiles;
-    callback profile-add(string);
-    callback profile-use(string);
-    callback profile-rename(string, string);
-    callback ask-profile-delete(string, string);
-    callback ask-reset;
-
-    in-out property <string> dav-url;
-    in-out property <string> dav-user;
-    in-out property <string> dav-pass;
-    in property <[DavRow]> extras;
-    callback extra-add;
-    callback extra-edit(int, int, string);
-    callback extra-save;
-    callback extra-test(int);
-    callback extra-remove(int);
-    // Backup
-    in-out property <bool>   backup-local:        true;
-    in-out property <bool>   backup-webdav:       true;
-    in-out property <bool>   tab-menu:            true;
-    in-out property <bool>   tab-stock:           true;
-    in-out property <bool>   tab-courses:         true;
-    in-out property <bool>   tab-wishlist:        true;
-    in-out property <string> data-dir-edit:       "";
-    in property <string>     data-dir-display:    "";
-    in property <string>     backup-dir-display:  "";
-
-    in property <[string]> language-names;
-    in property <int>      language-index;
-    callback set-language(int);
-
-    in property <string>   keystore-warning;
-
-    callback save-config;
-    callback test-dav;
-    callback clear-config;
-    callback export-data(int);
-    callback import-data(int);
-    callback theme-toggle;
-    callback font-smaller;
-    callback font-larger;
-    callback set-backup-local(bool);
-    callback set-backup-webdav(bool);
-    callback set-data-dir(string);
-    callback set-tab(int, bool);
-
-    in property <[CatRow]> categories;
-    callback category-add;
-    callback category-edit(string);
-
-    in property <bool>       notify-available: false;
-    in-out property <bool>   notify-enabled:   false;
-    in property <int>        notify-days:      7;
-    in property <int>        notify-hour:      9;
-    callback set-notify(bool);
-    callback step-notify(int, int);
-    callback test-notify;
-
-    in-out property <string> nc-server;
-    in-out property <string> nc-folder;
-    in property <bool>       nc-waiting;
-    callback nc-connect;
-
-    in-out property <int>    provider;
+export global ConfigStore {
+    in property <string> keystore-warning;
+    in-out property <int>    cloud-provider;
     in property <bool>       dbx-connected;
     in property <bool>       dbx-waiting;
     callback dbx-connect;
@@ -121,14 +57,82 @@ export component ConfigView inherits Rectangle {
     in property <bool>       onedrive-waiting;
     callback onedrive-connect;
     callback onedrive-disconnect;
+    in property <[string]> language-names;
+    in-out property <int>  language-index;
+    in property <[ProfileRow]> profiles;
+    callback profile-add(string);
+    callback profile-use(string);
+    callback profile-rename(string, string);
+    in-out property <string> cfg-url;
+    in-out property <string> cfg-user;
+    in-out property <string> cfg-pass;
+    in-out property <[DavRow]> extras;
+    callback extra-add;
+    callback extra-edit(int, int, string);
+    callback extra-save;
+    callback extra-test(int);
+    callback extra-remove(int);
+    in-out property <bool>   cfg-backup-local:       true;
+    in-out property <bool>   cfg-backup-webdav:      true;
+    in-out property <bool>   cfg-tab-menu:           true;
+    in-out property <bool>   cfg-tab-stock:          true;
+    in-out property <bool>   cfg-tab-courses:        true;
+    in-out property <bool>   cfg-tab-wishlist:       true;
+    in-out property <string> cfg-data-dir-edit:      "";
+    in property <string>     cfg-data-dir-display:   "";
+    in property <string>     cfg-backup-dir-display: "";
+    callback cfg-save;
+    callback cfg-test;
+    callback cfg-clear;
+    callback cfg-export(int);
+    callback cfg-set-backup-local(bool);
+    callback cfg-set-backup-webdav(bool);
+    callback cfg-set-data-dir(string);
+    callback cfg-set-tab(int, bool);
+    in property <bool>       notify-available:       false;
+    in-out property <bool>   cfg-notify-enabled:     false;
+    in property <int>        cfg-notify-days:        7;
+    in property <int>        cfg-notify-hour:        9;
+    callback cfg-set-notify(bool);
+    callback cfg-step-notify(int, int);
+    callback cfg-test-notify;
+    in-out property <string> nc-server;
+    in-out property <string> nc-folder;
+    in-out property <bool>   nc-waiting;
+    callback nc-connect;
+    in-out property <bool>   cfg-auto-remove:        false;
+    callback cfg-set-auto-remove(bool);
+    in-out property <bool>   cfg-date-year-first:    false;
+    callback cfg-set-date-year-first(bool);
+    in-out property <string> cfg-tolerance-str:      "0";
+    in-out property <int>    cfg-tolerance-unit:     0;
+    callback cfg-save-tolerance;
+    callback set-language(int);
+    callback profiles-relabel;
+}
 
-    in-out property <bool>   auto-remove:      false;
-    callback set-auto-remove(bool);
-    in-out property <bool>   date-year-first:  false;
-    callback set-date-year-first(bool);
-    in-out property <string> tolerance-str:    "0";
-    in-out property <int>    tolerance-unit:   0;
-    callback save-tolerance;
+export component ConfigView inherits Rectangle {
+    background: Palette.bg;
+
+    callback ask-profile-delete(string, string);
+    callback ask-reset;
+
+    // Backup
+
+
+
+    callback import-data(int);
+    callback theme-toggle;
+    callback font-smaller;
+    callback font-larger;
+
+    in property <[CatRow]> categories;
+    callback category-add;
+    callback category-edit(string);
+
+
+
+
 
     VerticalLayout {
         padding: 20px; spacing: 0px;
@@ -153,65 +157,65 @@ export component ConfigView inherits Rectangle {
                 spacing: 10px;
 
                 ProfileCard {
-                    profiles: root.profiles;
-                    add(name) => { root.profile-add(name); }
-                    use(slug) => { root.profile-use(slug); }
-                    rename(slug, name) => { root.profile-rename(slug, name); }
+                    profiles: ConfigStore.profiles;
+                    add(name) => { ConfigStore.profile-add(name); }
+                    use(slug) => { ConfigStore.profile-use(slug); }
+                    rename(slug, name) => { ConfigStore.profile-rename(slug, name); }
                     ask-delete(slug, name) => { root.ask-profile-delete(slug, name); }
                 }
 
                 LanguageCard {
-                    names: root.language-names;
-                    current: root.language-index;
-                    chosen(i) => { root.set-language(i); }
+                    names: ConfigStore.language-names;
+                    current: ConfigStore.language-index;
+                    chosen(i) => { ConfigStore.set-language(i); ConfigStore.profiles-relabel(); }
                 }
 
-                if root.keystore-warning != "" : Text {
-                    text: root.keystore-warning;
+                if ConfigStore.keystore-warning != "" : Text {
+                    text: ConfigStore.keystore-warning;
                     font-size: Palette.fs-md; color: Palette.danger; wrap: word-wrap;
                 }
 
                 ProviderPicker {
                     names: ["Nextcloud", "Dropbox", "Google Drive", "OneDrive", "WebDAV"];
-                    current <=> root.provider;
+                    current <=> ConfigStore.cloud-provider;
                 }
 
-                if root.provider == 0 : NextcloudCard {
-                    waiting: root.nc-waiting;
-                    server <=> root.nc-server;
-                    folder <=> root.nc-folder;
-                    connect => { root.nc-connect(); }
+                if ConfigStore.cloud-provider == 0 : NextcloudCard {
+                    waiting: ConfigStore.nc-waiting;
+                    server <=> ConfigStore.nc-server;
+                    folder <=> ConfigStore.nc-folder;
+                    connect => { ConfigStore.nc-connect(); }
                 }
 
-                if root.provider == 1 : CloudCard {
+                if ConfigStore.cloud-provider == 1 : CloudCard {
                     title: "DROPBOX";
                     folder: "Dropbox/Apps/Oxyshop";
-                    connected: root.dbx-connected;
-                    waiting: root.dbx-waiting;
-                    connect => { root.dbx-connect(); }
-                    disconnect => { root.dbx-disconnect(); }
+                    connected: ConfigStore.dbx-connected;
+                    waiting: ConfigStore.dbx-waiting;
+                    connect => { ConfigStore.dbx-connect(); }
+                    disconnect => { ConfigStore.dbx-disconnect(); }
                 }
 
-                if root.provider == 2 : CloudCard {
+                if ConfigStore.cloud-provider == 2 : CloudCard {
                     title: "GOOGLE DRIVE";
                     folder: "Google Drive (app data)";
-                    connected: root.gdrive-connected;
-                    waiting: root.gdrive-waiting;
-                    connect => { root.gdrive-connect(); }
-                    disconnect => { root.gdrive-disconnect(); }
+                    connected: ConfigStore.gdrive-connected;
+                    waiting: ConfigStore.gdrive-waiting;
+                    connect => { ConfigStore.gdrive-connect(); }
+                    disconnect => { ConfigStore.gdrive-disconnect(); }
                 }
 
-                if root.provider == 3 : CloudCard {
+                if ConfigStore.cloud-provider == 3 : CloudCard {
                     title: "ONEDRIVE";
                     folder: "OneDrive/Apps";
-                    connected: root.onedrive-connected;
-                    waiting: root.onedrive-waiting;
-                    connect => { root.onedrive-connect(); }
-                    disconnect => { root.onedrive-disconnect(); }
+                    connected: ConfigStore.onedrive-connected;
+                    waiting: ConfigStore.onedrive-waiting;
+                    connect => { ConfigStore.onedrive-connect(); }
+                    disconnect => { ConfigStore.onedrive-disconnect(); }
                 }
 
                 // ── WebDAV primaire ───────────────────────────────────────────
-                if root.provider == 4 : Rectangle {
+                if ConfigStore.cloud-provider == 4 : Rectangle {
                     max-width: 10000px;
                     border-radius: 12px;
                     border-width: 1px;
@@ -240,7 +244,7 @@ export component ConfigView inherits Rectangle {
                                     x: 8px; y: 0px;
                                     width: parent.width - 16px;
                                     height: parent.height;
-                                    text <=> root.dav-url;
+                                    text <=> ConfigStore.cfg-url;
                                     font-size: Palette.fs - 0.5px; color: Palette.text;
                                     horizontal-alignment: left; vertical-alignment: center;
                                 }
@@ -252,8 +256,8 @@ export component ConfigView inherits Rectangle {
                             }
                         }
 
-                        if root.dav-url != "" : Text {
-                            text: "→ " + RemotePath.of-url(root.dav-url);
+                        if ConfigStore.cfg-url != "" : Text {
+                            text: "→ " + RemotePath.of-url(ConfigStore.cfg-url);
                             font-size: Palette.fs-xs + 0.5px; color: Palette.text3; wrap: word-wrap;
                         }
 
@@ -270,7 +274,7 @@ export component ConfigView inherits Rectangle {
                                     x: 8px; y: 0px;
                                     width: parent.width - 16px;
                                     height: parent.height;
-                                    text <=> root.dav-user;
+                                    text <=> ConfigStore.cfg-user;
                                     font-size: Palette.fs - 0.5px; color: Palette.text;
                                     horizontal-alignment: left; vertical-alignment: center;
                                 }
@@ -295,7 +299,7 @@ export component ConfigView inherits Rectangle {
                                     x: 8px; y: 0px;
                                     width: parent.width - 16px;
                                     height: parent.height;
-                                    text <=> root.dav-pass;
+                                    text <=> ConfigStore.cfg-pass;
                                     input-type: password;
                                     font-size: Palette.fs - 0.5px; color: Palette.text;
                                     horizontal-alignment: left; vertical-alignment: center;
@@ -311,21 +315,21 @@ export component ConfigView inherits Rectangle {
                         // Buttons
                         HorizontalLayout {
                             spacing: 8px;
-                            ActionBtn { label: I18n.save;   primary: true;  small: true; width: 80px;  clicked => { root.save-config(); } }
-                            ActionBtn { label: I18n.test;   primary: false; small: true; width: 80px;  clicked => { root.test-dav(); } }
-                            ActionBtn { label: I18n.clear; primary: false; small: true; width: 80px;  clicked => { root.clear-config(); } }
+                            ActionBtn { label: I18n.save;   primary: true;  small: true; width: 80px;  clicked => { ConfigStore.cfg-save(); } }
+                            ActionBtn { label: I18n.test;   primary: false; small: true; width: 80px;  clicked => { ConfigStore.cfg-test(); } }
+                            ActionBtn { label: I18n.clear; primary: false; small: true; width: 80px;  clicked => { ConfigStore.cfg-clear(); } }
                         }
                     }
                 }
 
-                for row[i] in root.extras : Rectangle {
+                for row[i] in ConfigStore.extras : Rectangle {
                     max-width: 10000px;
                     border-radius: 12px;
                     border-width: 1px;
                     border-color: Palette.card-border;
                     background: Palette.card;
-                    visible: root.provider == 4;
-                    height: root.provider == 4 ? self.preferred-height : 0px;
+                    visible: ConfigStore.cloud-provider == 4;
+                    height: ConfigStore.cloud-provider == 4 ? self.preferred-height : 0px;
 
                     VerticalLayout {
                         padding: 14px; spacing: 8px;
@@ -339,7 +343,7 @@ export component ConfigView inherits Rectangle {
                         DavField {
                             value: row.url;
                             placeholder: "https://cloud.example.com/remote.php/dav/files/user/Oxy/";
-                            edited(t) => { root.extra-edit(i, 0, t); }
+                            edited(t) => { ConfigStore.extra-edit(i, 0, t); }
                         }
                         if row.url != "" : Text {
                             text: "→ " + RemotePath.of-url(row.url);
@@ -349,27 +353,27 @@ export component ConfigView inherits Rectangle {
                         DavField {
                             value: row.user;
                             placeholder: "you@example.com";
-                            edited(t) => { root.extra-edit(i, 1, t); }
+                            edited(t) => { ConfigStore.extra-edit(i, 1, t); }
                         }
                         Text { text: I18n.password-or-app-password; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
                         DavField {
                             value: row.pass;
                             placeholder: "••••••••";
                             secret: true;
-                            edited(t) => { root.extra-edit(i, 2, t); }
+                            edited(t) => { ConfigStore.extra-edit(i, 2, t); }
                         }
                         HorizontalLayout {
                             spacing: 8px;
-                            ActionBtn { label: I18n.save; primary: true;  small: true; width: 80px; clicked => { root.extra-save(); } }
-                            ActionBtn { label: I18n.test; primary: false; small: true; width: 80px; clicked => { root.extra-test(i); } }
-                            ActionBtn { label: I18n.clear; primary: false; small: true; width: 80px; clicked => { root.extra-remove(i); } }
+                            ActionBtn { label: I18n.save; primary: true;  small: true; width: 80px; clicked => { ConfigStore.extra-save(); } }
+                            ActionBtn { label: I18n.test; primary: false; small: true; width: 80px; clicked => { ConfigStore.extra-test(i); } }
+                            ActionBtn { label: I18n.clear; primary: false; small: true; width: 80px; clicked => { ConfigStore.extra-remove(i); } }
                         }
                     }
                 }
 
-                if root.provider == 4 : HorizontalLayout {
+                if ConfigStore.cloud-provider == 4 : HorizontalLayout {
                     alignment: start;
-                    ActionBtn { label: "＋ WebDAV"; primary: false; small: true; width: 130px; clicked => { root.extra-add(); } }
+                    ActionBtn { label: "＋ WebDAV"; primary: false; small: true; width: 130px; clicked => { ConfigStore.extra-add(); } }
                 }
 
                 CategoryCard {
@@ -405,12 +409,12 @@ export component ConfigView inherits Rectangle {
                             }
                             Rectangle {
                                 width: 50px; height: 26px; border-radius: 13px;
-                                background: backup-local ? Palette.gold : Palette.card-border;
+                                background: ConfigStore.cfg-backup-local ? Palette.gold : Palette.card-border;
                                 animate background { duration: 150ms; }
-                                TouchArea { clicked => { root.backup-local = !root.backup-local; root.set-backup-local(root.backup-local); } }
+                                TouchArea { clicked => { ConfigStore.cfg-backup-local = !ConfigStore.cfg-backup-local; ConfigStore.cfg-set-backup-local(ConfigStore.cfg-backup-local); } }
                                 Rectangle {
                                     width: 20px; height: 20px; border-radius: 10px; background: white;
-                                    x: backup-local ? parent.width - self.width - 3px : 3px;
+                                    x: ConfigStore.cfg-backup-local ? parent.width - self.width - 3px : 3px;
                                     y: (parent.height - self.height) / 2;
                                     animate x { duration: 150ms; }
                                 }
@@ -427,12 +431,12 @@ export component ConfigView inherits Rectangle {
                             }
                             Rectangle {
                                 width: 50px; height: 26px; border-radius: 13px;
-                                background: backup-webdav ? Palette.gold : Palette.card-border;
+                                background: ConfigStore.cfg-backup-webdav ? Palette.gold : Palette.card-border;
                                 animate background { duration: 150ms; }
-                                TouchArea { clicked => { root.backup-webdav = !root.backup-webdav; root.set-backup-webdav(root.backup-webdav); } }
+                                TouchArea { clicked => { ConfigStore.cfg-backup-webdav = !ConfigStore.cfg-backup-webdav; ConfigStore.cfg-set-backup-webdav(ConfigStore.cfg-backup-webdav); } }
                                 Rectangle {
                                     width: 20px; height: 20px; border-radius: 10px; background: white;
-                                    x: backup-webdav ? parent.width - self.width - 3px : 3px;
+                                    x: ConfigStore.cfg-backup-webdav ? parent.width - self.width - 3px : 3px;
                                     y: (parent.height - self.height) / 2;
                                     animate x { duration: 150ms; }
                                 }
@@ -456,24 +460,24 @@ export component ConfigView inherits Rectangle {
                                     dir-ti := TextInput {
                                         x: 8px; y: 0px;
                                         width: parent.width - 16px; height: parent.height;
-                                        text <=> root.data-dir-edit;
+                                        text <=> ConfigStore.cfg-data-dir-edit;
                                         font-size: Palette.fs - 2px; color: Palette.text;
                                         horizontal-alignment: left; vertical-alignment: center;
                                     }
                                     if dir-ti.text == "" && !dir-ti.has-focus : Text {
                                         x: 8px; y: (parent.height - self.preferred-height) / 2;
-                                        text: data-dir-display;
+                                        text: ConfigStore.cfg-data-dir-display;
                                         font-size: Palette.fs - 2px; color: Palette.text3;
                                     }
                                 }
                                 ActionBtn {
                                     label: I18n.save;
                                     primary: true; small: true; width: 70px;
-                                    clicked => { root.set-data-dir(dir-ti.text); }
+                                    clicked => { ConfigStore.cfg-set-data-dir(dir-ti.text); }
                                 }
                             }
                             Text {
-                                text: (I18n.backups-prefix) + backup-dir-display;
+                                text: (I18n.backups-prefix) + ConfigStore.cfg-backup-dir-display;
                                 font-size: Palette.fs-xs; color: Palette.text3; wrap: word-wrap;
                             }
                         }
@@ -506,12 +510,12 @@ export component ConfigView inherits Rectangle {
                             }
                             Rectangle {
                                 width: 50px; height: 26px; border-radius: 13px;
-                                background: auto-remove ? Palette.gold : Palette.card-border;
+                                background: ConfigStore.cfg-auto-remove ? Palette.gold : Palette.card-border;
                                 animate background { duration: 150ms; }
-                                TouchArea { clicked => { root.auto-remove = !root.auto-remove; root.set-auto-remove(root.auto-remove); } }
+                                TouchArea { clicked => { ConfigStore.cfg-auto-remove = !ConfigStore.cfg-auto-remove; ConfigStore.cfg-set-auto-remove(ConfigStore.cfg-auto-remove); } }
                                 Rectangle {
                                     width: 20px; height: 20px; border-radius: 10px; background: white;
-                                    x: auto-remove ? parent.width - self.width - 3px : 3px;
+                                    x: ConfigStore.cfg-auto-remove ? parent.width - self.width - 3px : 3px;
                                     y: (parent.height - self.height) / 2;
                                     animate x { duration: 150ms; }
                                 }
@@ -527,9 +531,9 @@ export component ConfigView inherits Rectangle {
                                 wrap: word-wrap;
                             }
                             ActionBtn {
-                                label: root.date-year-first ? "28.12.31" : "31.12.28";
+                                label: ConfigStore.cfg-date-year-first ? "28.12.31" : "31.12.28";
                                 primary: false; small: true; width: 100px;
-                                clicked => { root.date-year-first = !root.date-year-first; root.set-date-year-first(root.date-year-first); }
+                                clicked => { ConfigStore.cfg-date-year-first = !ConfigStore.cfg-date-year-first; ConfigStore.cfg-set-date-year-first(ConfigStore.cfg-date-year-first); }
                             }
                         }
 
@@ -538,17 +542,17 @@ export component ConfigView inherits Rectangle {
                             font-size: Palette.fs-md - 0.5px; color: Palette.text2; wrap: word-wrap;
                         }
                         ToleranceInput {
-                            value <=> root.tolerance-str;
-                            unit  <=> root.tolerance-unit;
+                            value <=> ConfigStore.cfg-tolerance-str;
+                            unit  <=> ConfigStore.cfg-tolerance-unit;
                         }
                         HorizontalLayout {
                             alignment: start;
-                            ActionBtn { label: I18n.save; primary: true; small: true; width: 80px; clicked => { root.save-tolerance(); } }
+                            ActionBtn { label: I18n.save; primary: true; small: true; width: 80px; clicked => { ConfigStore.cfg-save-tolerance(); } }
                         }
                     }
                 }
 
-                if root.notify-available : Rectangle {
+                if ConfigStore.notify-available : Rectangle {
                     max-width: 10000px;
                     border-radius: 12px;
                     border-width: 1px;
@@ -573,12 +577,12 @@ export component ConfigView inherits Rectangle {
                             }
                             Rectangle {
                                 width: 50px; height: 26px; border-radius: 13px;
-                                background: notify-enabled ? Palette.gold : Palette.card-border;
+                                background: ConfigStore.cfg-notify-enabled ? Palette.gold : Palette.card-border;
                                 animate background { duration: 150ms; }
-                                TouchArea { clicked => { root.notify-enabled = !root.notify-enabled; root.set-notify(root.notify-enabled); } }
+                                TouchArea { clicked => { ConfigStore.cfg-notify-enabled = !ConfigStore.cfg-notify-enabled; ConfigStore.cfg-set-notify(ConfigStore.cfg-notify-enabled); } }
                                 Rectangle {
                                     width: 20px; height: 20px; border-radius: 10px; background: white;
-                                    x: notify-enabled ? parent.width - self.width - 3px : 3px;
+                                    x: ConfigStore.cfg-notify-enabled ? parent.width - self.width - 3px : 3px;
                                     y: (parent.height - self.height) / 2;
                                     animate x { duration: 150ms; }
                                 }
@@ -592,14 +596,14 @@ export component ConfigView inherits Rectangle {
                                 font-size: Palette.fs - 0.5px; color: Palette.text;
                                 vertical-alignment: center; horizontal-stretch: 1;
                             }
-                            ActionBtn { label: "−"; primary: false; small: true; width: 40px; clicked => { root.step-notify(0, -1); } }
+                            ActionBtn { label: "−"; primary: false; small: true; width: 40px; clicked => { ConfigStore.cfg-step-notify(0, -1); } }
                             Text {
                                 width: 48px;
-                                text: root.notify-days;
+                                text: ConfigStore.cfg-notify-days;
                                 font-size: Palette.fs; color: Palette.text;
                                 horizontal-alignment: center; vertical-alignment: center;
                             }
-                            ActionBtn { label: "+"; primary: false; small: true; width: 40px; clicked => { root.step-notify(0, 1); } }
+                            ActionBtn { label: "+"; primary: false; small: true; width: 40px; clicked => { ConfigStore.cfg-step-notify(0, 1); } }
                         }
 
                         HorizontalLayout {
@@ -609,19 +613,19 @@ export component ConfigView inherits Rectangle {
                                 font-size: Palette.fs - 0.5px; color: Palette.text;
                                 vertical-alignment: center; horizontal-stretch: 1;
                             }
-                            ActionBtn { label: "−"; primary: false; small: true; width: 40px; clicked => { root.step-notify(1, -1); } }
+                            ActionBtn { label: "−"; primary: false; small: true; width: 40px; clicked => { ConfigStore.cfg-step-notify(1, -1); } }
                             Text {
                                 width: 48px;
-                                text: root.notify-hour + "h";
+                                text: ConfigStore.cfg-notify-hour + "h";
                                 font-size: Palette.fs; color: Palette.text;
                                 horizontal-alignment: center; vertical-alignment: center;
                             }
-                            ActionBtn { label: "+"; primary: false; small: true; width: 40px; clicked => { root.step-notify(1, 1); } }
+                            ActionBtn { label: "+"; primary: false; small: true; width: 40px; clicked => { ConfigStore.cfg-step-notify(1, 1); } }
                         }
 
                         HorizontalLayout {
                             alignment: start;
-                            ActionBtn { label: I18n.test; primary: false; small: true; width: 80px; clicked => { root.test-notify(); } }
+                            ActionBtn { label: I18n.test; primary: false; small: true; width: 80px; clicked => { ConfigStore.cfg-test-notify(); } }
                         }
                     }
                 }
@@ -652,12 +656,12 @@ export component ConfigView inherits Rectangle {
                             }
                             Rectangle {
                                 width: 50px; height: 26px; border-radius: 13px;
-                                background: tab-menu ? Palette.gold : Palette.card-border;
+                                background: ConfigStore.cfg-tab-menu ? Palette.gold : Palette.card-border;
                                 animate background { duration: 150ms; }
-                                TouchArea { clicked => { root.tab-menu = !root.tab-menu; root.set-tab(0, root.tab-menu); } }
+                                TouchArea { clicked => { ConfigStore.cfg-tab-menu = !ConfigStore.cfg-tab-menu; ConfigStore.cfg-set-tab(0, ConfigStore.cfg-tab-menu); } }
                                 Rectangle {
                                     width: 20px; height: 20px; border-radius: 10px; background: white;
-                                    x: tab-menu ? parent.width - self.width - 3px : 3px;
+                                    x: ConfigStore.cfg-tab-menu ? parent.width - self.width - 3px : 3px;
                                     y: (parent.height - self.height) / 2;
                                     animate x { duration: 150ms; }
                                 }
@@ -673,12 +677,12 @@ export component ConfigView inherits Rectangle {
                             }
                             Rectangle {
                                 width: 50px; height: 26px; border-radius: 13px;
-                                background: tab-stock ? Palette.gold : Palette.card-border;
+                                background: ConfigStore.cfg-tab-stock ? Palette.gold : Palette.card-border;
                                 animate background { duration: 150ms; }
-                                TouchArea { clicked => { root.tab-stock = !root.tab-stock; root.set-tab(1, root.tab-stock); } }
+                                TouchArea { clicked => { ConfigStore.cfg-tab-stock = !ConfigStore.cfg-tab-stock; ConfigStore.cfg-set-tab(1, ConfigStore.cfg-tab-stock); } }
                                 Rectangle {
                                     width: 20px; height: 20px; border-radius: 10px; background: white;
-                                    x: tab-stock ? parent.width - self.width - 3px : 3px;
+                                    x: ConfigStore.cfg-tab-stock ? parent.width - self.width - 3px : 3px;
                                     y: (parent.height - self.height) / 2;
                                     animate x { duration: 150ms; }
                                 }
@@ -694,12 +698,12 @@ export component ConfigView inherits Rectangle {
                             }
                             Rectangle {
                                 width: 50px; height: 26px; border-radius: 13px;
-                                background: tab-courses ? Palette.gold : Palette.card-border;
+                                background: ConfigStore.cfg-tab-courses ? Palette.gold : Palette.card-border;
                                 animate background { duration: 150ms; }
-                                TouchArea { clicked => { root.tab-courses = !root.tab-courses; root.set-tab(3, root.tab-courses); } }
+                                TouchArea { clicked => { ConfigStore.cfg-tab-courses = !ConfigStore.cfg-tab-courses; ConfigStore.cfg-set-tab(3, ConfigStore.cfg-tab-courses); } }
                                 Rectangle {
                                     width: 20px; height: 20px; border-radius: 10px; background: white;
-                                    x: tab-courses ? parent.width - self.width - 3px : 3px;
+                                    x: ConfigStore.cfg-tab-courses ? parent.width - self.width - 3px : 3px;
                                     y: (parent.height - self.height) / 2;
                                     animate x { duration: 150ms; }
                                 }
@@ -715,12 +719,12 @@ export component ConfigView inherits Rectangle {
                             }
                             Rectangle {
                                 width: 50px; height: 26px; border-radius: 13px;
-                                background: tab-wishlist ? Palette.gold : Palette.card-border;
+                                background: ConfigStore.cfg-tab-wishlist ? Palette.gold : Palette.card-border;
                                 animate background { duration: 150ms; }
-                                TouchArea { clicked => { root.tab-wishlist = !root.tab-wishlist; root.set-tab(4, root.tab-wishlist); } }
+                                TouchArea { clicked => { ConfigStore.cfg-tab-wishlist = !ConfigStore.cfg-tab-wishlist; ConfigStore.cfg-set-tab(4, ConfigStore.cfg-tab-wishlist); } }
                                 Rectangle {
                                     width: 20px; height: 20px; border-radius: 10px; background: white;
-                                    x: tab-wishlist ? parent.width - self.width - 3px : 3px;
+                                    x: ConfigStore.cfg-tab-wishlist ? parent.width - self.width - 3px : 3px;
                                     y: (parent.height - self.height) / 2;
                                     animate x { duration: 150ms; }
                                 }
@@ -748,9 +752,9 @@ export component ConfigView inherits Rectangle {
 
                         HorizontalLayout {
                             spacing: 8px;
-                            ActionBtn { label: I18n.export-button + " JSON"; small: true; horizontal-stretch: 2; clicked => { root.export-data(0); } }
-                            ActionBtn { label: "CSV"; small: true; horizontal-stretch: 1; clicked => { root.export-data(1); } }
-                            ActionBtn { label: "XLSX"; small: true; horizontal-stretch: 1; clicked => { root.export-data(2); } }
+                            ActionBtn { label: I18n.export-button + " JSON"; small: true; horizontal-stretch: 2; clicked => { ConfigStore.cfg-export(0); } }
+                            ActionBtn { label: "CSV"; small: true; horizontal-stretch: 1; clicked => { ConfigStore.cfg-export(1); } }
+                            ActionBtn { label: "XLSX"; small: true; horizontal-stretch: 1; clicked => { ConfigStore.cfg-export(2); } }
                         }
                         HorizontalLayout {
                             spacing: 8px;

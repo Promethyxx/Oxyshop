@@ -10,12 +10,15 @@ export struct MealSlot {
     index: int,
 }
 
-export component MenuView inherits Rectangle {
-    background: Palette.bg;
-
+export global MenuStore {
     in property <[MealSlot]> meals;
     callback meal-add;
     callback meal-edit-open(int);
+}
+
+export component MenuView inherits Rectangle {
+    background: Palette.bg;
+
 
     pure function tr-label(l: string) -> string {
         if (l == "Petit-déjeuner" || l == "Petit-dejeuner") { return I18n.meal-breakfast; }
@@ -43,7 +46,7 @@ export component MenuView inherits Rectangle {
             ActionBtn {
                 label: "+"; primary: true; small: true;
                 width: 36px;
-                clicked => { root.meal-add(); }
+                clicked => { MenuStore.meal-add(); }
             }
         }
 
@@ -56,7 +59,7 @@ export component MenuView inherits Rectangle {
             meals-col := VerticalLayout {
                 spacing: 10px;
 
-                for meal in root.meals : Rectangle {
+                for meal in MenuStore.meals : Rectangle {
                     border-radius: 12px;
                     border-width: 1px;
                     border-color: Palette.card-border;
@@ -65,7 +68,7 @@ export component MenuView inherits Rectangle {
                     // Long-press → edit
                     lp-timer := Timer {
                         interval: 500ms; running: false;
-                        triggered => { self.running = false; root.meal-edit-open(meal.index); }
+                        triggered => { self.running = false; MenuStore.meal-edit-open(meal.index); }
                     }
                     TouchArea {
                         pointer-event(pe) => {

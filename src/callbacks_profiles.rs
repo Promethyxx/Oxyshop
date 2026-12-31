@@ -51,7 +51,8 @@ pub fn show(ui: &AppWindow, config: &DavConfig) {
         .map(|r| r.name.clone())
         .unwrap_or_default();
     ui.set_active_profile_name(active);
-    ui.set_profiles(ModelRc::new(VecModel::from(rows)));
+    ui.global::<crate::ConfigStore>()
+        .set_profiles(ModelRc::new(VecModel::from(rows)));
 }
 
 fn refresh_all(refreshers: &[RefreshFn]) {
@@ -222,7 +223,7 @@ pub fn setup(
     let refreshers: Vec<RefreshFn> = refreshers.iter().map(|f| (*f).clone()).collect();
     show(ui, &lock_app(app_state).config);
 
-    ui.on_profile_add({
+    ui.global::<crate::ConfigStore>().on_profile_add({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let refreshers = refreshers.clone();
@@ -266,7 +267,7 @@ pub fn setup(
         }
     });
 
-    ui.on_profile_use({
+    ui.global::<crate::ConfigStore>().on_profile_use({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let refreshers = refreshers.clone();
@@ -276,7 +277,7 @@ pub fn setup(
         }
     });
 
-    ui.on_profile_rename({
+    ui.global::<crate::ConfigStore>().on_profile_rename({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let refreshers = refreshers.clone();
@@ -361,7 +362,7 @@ pub fn setup(
         }
     });
 
-    ui.on_profiles_relabel({
+    ui.global::<crate::ConfigStore>().on_profiles_relabel({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move || {

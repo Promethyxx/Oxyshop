@@ -32,12 +32,12 @@ fn setup_stock(
     rc: &RefreshFn,
     toast: &ToastFn,
 ) {
-    ui.on_stock_search_changed({
+    ui.global::<crate::StockStore>().on_stock_search_changed({
         let rs = rs.clone();
         move |_| rs()
     });
 
-    ui.on_stock_add({
+    ui.global::<crate::StockStore>().on_stock_add({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rs = rs.clone();
@@ -86,7 +86,7 @@ fn setup_stock(
         }
     });
 
-    ui.on_stock_inc({
+    ui.global::<crate::StockStore>().on_stock_inc({
         let app = app_state.clone();
         let rs = rs.clone();
         let rc = rc.clone();
@@ -98,7 +98,7 @@ fn setup_stock(
         }
     });
 
-    ui.on_stock_dec({
+    ui.global::<crate::StockStore>().on_stock_dec({
         let app = app_state.clone();
         let rs = rs.clone();
         let rc = rc.clone();
@@ -192,7 +192,7 @@ fn setup_stock(
         }
     });
 
-    ui.on_stock_ctx_edit({
+    ui.global::<crate::StockStore>().on_stock_ctx_edit({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move |gi| {
@@ -268,7 +268,7 @@ fn setup_stock(
         }
     });
 
-    ui.on_stock_obj_clicked({
+    ui.global::<crate::StockStore>().on_stock_obj_clicked({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move |gi| {
@@ -387,7 +387,7 @@ fn setup_modals(
 
     // ── Qty modal ─────────────────────────────────────────────────────────
 
-    ui.on_stock_qty_clicked({
+    ui.global::<crate::StockStore>().on_stock_qty_clicked({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move |gi| {
@@ -439,12 +439,13 @@ fn setup_courses(
     rc: &RefreshFn,
     toast: &ToastFn,
 ) {
-    ui.on_course_search_changed({
-        let rc = rc.clone();
-        move |_| rc()
-    });
+    ui.global::<crate::CoursesStore>()
+        .on_course_search_changed({
+            let rc = rc.clone();
+            move |_| rc()
+        });
 
-    ui.on_course_toggle({
+    ui.global::<crate::CoursesStore>().on_course_toggle({
         let app = app_state.clone();
         let rs = rs.clone();
         let rc = rc.clone();
@@ -468,7 +469,7 @@ fn setup_courses(
         }
     });
 
-    ui.on_offstock_add({
+    ui.global::<crate::CoursesStore>().on_offstock_add({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rc = rc.clone();
@@ -485,11 +486,12 @@ fn setup_courses(
                 toast(&format!("⚠️ {}", t!("already_listed")));
                 return;
             }
-            ui.set_offstock_input("".into());
+            ui.global::<crate::CoursesStore>()
+                .set_offstock_input("".into());
         }
     });
 
-    ui.on_offstock_toggle({
+    ui.global::<crate::CoursesStore>().on_offstock_toggle({
         let app = app_state.clone();
         let rc = rc.clone();
         move |name, done| {
@@ -500,7 +502,7 @@ fn setup_courses(
         }
     });
 
-    ui.on_offstock_clear({
+    ui.global::<crate::CoursesStore>().on_offstock_clear({
         let app = app_state.clone();
         let rc = rc.clone();
         move || {
@@ -512,7 +514,7 @@ fn setup_courses(
         }
     });
 
-    ui.on_courses_reset({
+    ui.global::<crate::CoursesStore>().on_courses_reset({
         let app = app_state.clone();
         let rc = rc.clone();
         let toast = toast.clone();
@@ -528,7 +530,7 @@ fn setup_courses(
 }
 
 fn setup_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rm: &RefreshFn, toast: &ToastFn) {
-    ui.on_meal_add({
+    ui.global::<crate::MenuStore>().on_meal_add({
         let ui_weak = ui.as_weak();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
@@ -541,7 +543,7 @@ fn setup_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rm: &RefreshFn, toas
         }
     });
 
-    ui.on_meal_edit_open({
+    ui.global::<crate::MenuStore>().on_meal_edit_open({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move |idx| {

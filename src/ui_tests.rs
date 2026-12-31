@@ -58,7 +58,9 @@ fn window(dir: std::path::PathBuf) -> Result<Screen, slint::PlatformError> {
 
 impl Screen {
     fn add_item(&self, name: &str, qty: &str, target: &str) {
-        self.ui.invoke_stock_add("".into(), name.into());
+        self.ui
+            .global::<crate::StockStore>()
+            .invoke_stock_add("".into(), name.into());
         self.ui.set_item_modal_name(name.into());
         self.ui.set_item_modal_qty_str(qty.into());
         self.ui.set_item_modal_obj_str(target.into());
@@ -88,20 +90,22 @@ fn a_product_is_added_counted_edited_and_deleted() -> Outcome {
     s.add_item("Milk", "2", "6");
     assert_eq!(s.stock(), s.item("Milk", 2, 6));
 
-    s.ui.invoke_stock_inc(0);
-    s.ui.invoke_stock_dec(0);
-    s.ui.invoke_stock_dec(0);
+    s.ui.global::<crate::StockStore>().invoke_stock_inc(0);
+    s.ui.global::<crate::StockStore>().invoke_stock_dec(0);
+    s.ui.global::<crate::StockStore>().invoke_stock_dec(0);
     assert_eq!(s.stock(), s.item("Milk", 1, 6));
 
-    s.ui.invoke_stock_qty_clicked(0);
+    s.ui.global::<crate::StockStore>()
+        .invoke_stock_qty_clicked(0);
     s.ui.set_qty_modal_value_str("4".into());
     s.ui.invoke_qty_modal_confirm();
-    s.ui.invoke_stock_obj_clicked(0);
+    s.ui.global::<crate::StockStore>()
+        .invoke_stock_obj_clicked(0);
     s.ui.set_obj_modal_value_str("8".into());
     s.ui.invoke_obj_modal_confirm();
     assert_eq!(s.stock(), s.item("Milk", 4, 8));
 
-    s.ui.invoke_stock_ctx_edit(0);
+    s.ui.global::<crate::StockStore>().invoke_stock_ctx_edit(0);
     s.ui.invoke_ctx_obj();
     s.ui.invoke_ctx_edit();
     s.ui.set_item_modal_name("Oat milk".into());
@@ -112,7 +116,8 @@ fn a_product_is_added_counted_edited_and_deleted() -> Outcome {
     s.ui.invoke_obj_modal_cancel();
     s.ui.invoke_qty_modal_cancel();
     s.ui.invoke_ctx_close();
-    s.ui.invoke_stock_search_changed("oat".into());
+    s.ui.global::<crate::StockStore>()
+        .invoke_stock_search_changed("oat".into());
     s.ui.invoke_ctx_delete();
     assert!(s.stock().is_empty());
     Ok(())
@@ -122,11 +127,14 @@ fn a_product_is_added_counted_edited_and_deleted() -> Outcome {
 fn ticking_the_shopping_list_fills_the_stock() -> Outcome {
     let s = screen()?;
     s.add_item("Rice", "1", "5");
-    s.ui.invoke_course_search_changed("ri".into());
-    s.ui.invoke_course_toggle(0, true);
+    s.ui.global::<crate::CoursesStore>()
+        .invoke_course_search_changed("ri".into());
+    s.ui.global::<crate::CoursesStore>()
+        .invoke_course_toggle(0, true);
     assert_eq!(s.stock(), s.item("Rice", 5, 5));
-    s.ui.invoke_course_toggle(9, true);
-    s.ui.invoke_courses_reset();
+    s.ui.global::<crate::CoursesStore>()
+        .invoke_course_toggle(9, true);
+    s.ui.global::<crate::CoursesStore>().invoke_courses_reset();
     assert!(lock_app(&s.app).state.checked.is_empty());
     s.ui.invoke_data_reset();
     assert!(s.stock().is_empty());
@@ -137,17 +145,26 @@ fn ticking_the_shopping_list_fills_the_stock() -> Outcome {
 fn an_off_stock_item_is_ticked_then_cleared() -> Outcome {
     let s = screen()?;
     let offstock = || lock_app(&s.app).state.offstock.clone();
-    s.ui.invoke_offstock_add("  ".into());
-    s.ui.invoke_offstock_add("Batteries".into());
-    s.ui.invoke_offstock_add("batteries".into());
+    s.ui.global::<crate::CoursesStore>()
+        .invoke_offstock_add("  ".into());
+    s.ui.global::<crate::CoursesStore>()
+        .invoke_offstock_add("Batteries".into());
+    s.ui.global::<crate::CoursesStore>()
+        .invoke_offstock_add("batteries".into());
     assert_eq!(offstock().len(), 1);
-    s.ui.invoke_offstock_toggle("Batteries".into(), true);
-    assert_eq!(s.ui.get_course_done(), 1);
-    assert_eq!(s.ui.get_course_remaining(), 0);
-    s.ui.invoke_offstock_add("Batteries".into());
+    s.ui.global::<crate::CoursesStore>()
+        .invoke_offstock_toggle("Batteries".into(), true);
+    assert_eq!(s.ui.global::<crate::CoursesStore>().get_course_done(), 1);
+    assert_eq!(
+        s.ui.global::<crate::CoursesStore>().get_course_remaining(),
+        0
+    );
+    s.ui.global::<crate::CoursesStore>()
+        .invoke_offstock_add("Batteries".into());
     assert!(!offstock()[0].done);
-    s.ui.invoke_offstock_toggle("Batteries".into(), true);
-    s.ui.invoke_offstock_clear();
+    s.ui.global::<crate::CoursesStore>()
+        .invoke_offstock_toggle("Batteries".into(), true);
+    s.ui.global::<crate::CoursesStore>().invoke_offstock_clear();
     assert!(offstock().is_empty());
     assert!(s.stock().is_empty());
     Ok(())
@@ -156,12 +173,12 @@ fn an_off_stock_item_is_ticked_then_cleared() -> Outcome {
 #[test]
 fn meals_are_added_edited_and_removed() -> Outcome {
     let s = screen()?;
-    s.ui.invoke_meal_add();
+    s.ui.global::<crate::MenuStore>().invoke_meal_add();
     s.ui.invoke_meal_modal_confirm();
     s.ui.set_meal_modal_label("Lunch".into());
     s.ui.set_meal_modal_content("Soup".into());
     s.ui.invoke_meal_modal_confirm();
-    s.ui.invoke_meal_edit_open(0);
+    s.ui.global::<crate::MenuStore>().invoke_meal_edit_open(0);
     s.ui.set_meal_modal_label("Dinner".into());
     s.ui.invoke_meal_modal_confirm();
     {
@@ -190,7 +207,7 @@ fn expiry_dates_are_added_changed_and_taken_out() -> Outcome {
             .flat_map(|e| e.lots.iter().map(|l| (l.qty, l.date.clone())))
             .collect::<Vec<_>>()
     };
-    s.ui.invoke_stock_open(0);
+    s.ui.global::<crate::StockStore>().invoke_stock_open(0);
     s.ui.set_lot_modal_qty_str("0".into());
     s.ui.set_lot_modal_date_str("31.12.2030".into());
     s.ui.invoke_lot_modal_confirm();
@@ -202,7 +219,7 @@ fn expiry_dates_are_added_changed_and_taken_out() -> Outcome {
     s.ui.invoke_lot_modal_confirm();
     assert!(lots().contains(&(2, Some("2030-12-31".into()))));
 
-    s.ui.invoke_stock_open(0);
+    s.ui.global::<crate::StockStore>().invoke_stock_open(0);
     s.ui.invoke_dates_edit(0);
     s.ui.set_lot_modal_qty_str("3".into());
     s.ui.invoke_lot_modal_confirm();
@@ -212,7 +229,7 @@ fn expiry_dates_are_added_changed_and_taken_out() -> Outcome {
     s.ui.invoke_lot_modal_retire();
     assert_eq!(s.stock(), s.item("Yogurt", 1, 6));
 
-    s.ui.invoke_stock_open(0);
+    s.ui.global::<crate::StockStore>().invoke_stock_open(0);
     s.ui.invoke_dates_add();
     s.ui.invoke_lot_modal_quick(0);
     s.ui.invoke_lot_modal_confirm();
@@ -227,14 +244,17 @@ fn expiry_dates_are_added_changed_and_taken_out() -> Outcome {
 fn expired_products_leave_the_stock_when_asked_to() -> Outcome {
     let s = screen()?;
     s.add_item("Cream", "1", "2");
-    s.ui.invoke_stock_open(0);
+    s.ui.global::<crate::StockStore>().invoke_stock_open(0);
     s.ui.set_lot_modal_qty_str("1".into());
     s.ui.set_lot_modal_date_str("01.01.2020".into());
     s.ui.invoke_lot_modal_confirm();
-    s.ui.invoke_cfg_set_auto_remove(true);
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_cfg_set_auto_remove(true);
     assert_eq!(s.stock(), s.item("Cream", 0, 2));
-    s.ui.set_cfg_tolerance_str("3".into());
-    s.ui.invoke_cfg_save_tolerance();
+    s.ui.global::<crate::ConfigStore>()
+        .set_cfg_tolerance_str("3".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_cfg_save_tolerance();
     assert_eq!(lock_app(&s.app).state.default_tolerance.value, 3);
     Ok(())
 }
@@ -269,14 +289,17 @@ fn categories_are_created_renamed_and_deleted() -> Outcome {
 fn a_wish_is_detailed_then_moved_to_the_stock() -> Outcome {
     let s = screen()?;
     let wishes = || lock_app(&s.app).state.wishlist.clone();
-    s.ui.invoke_wish_add();
-    s.ui.set_wish_input("Kettle".into());
-    s.ui.invoke_wish_add();
-    s.ui.set_wish_input("Kettle".into());
-    s.ui.invoke_wish_add();
+    s.ui.global::<crate::WishlistStore>().invoke_wish_add();
+    s.ui.global::<crate::WishlistStore>()
+        .set_wish_input("Kettle".into());
+    s.ui.global::<crate::WishlistStore>().invoke_wish_add();
+    s.ui.global::<crate::WishlistStore>()
+        .set_wish_input("Kettle".into());
+    s.ui.global::<crate::WishlistStore>().invoke_wish_add();
     assert_eq!(wishes(), ["Kettle"]);
 
-    s.ui.invoke_wish_open("Kettle".into());
+    s.ui.global::<crate::WishlistStore>()
+        .invoke_wish_open("Kettle".into());
     s.ui.set_wish_modal_price("abc".into());
     s.ui.invoke_wish_save();
     s.ui.set_wish_modal_price("39.90".into());
@@ -284,16 +307,20 @@ fn a_wish_is_detailed_then_moved_to_the_stock() -> Outcome {
     s.ui.invoke_wish_save();
     let details = lock_app(&s.app).state.wish_details("Kettle");
     assert_eq!(details.price_cents, Some(3990));
-    s.ui.invoke_wish_view_changed();
+    s.ui.global::<crate::WishlistStore>()
+        .invoke_wish_view_changed();
 
-    s.ui.invoke_wish_open("Kettle".into());
+    s.ui.global::<crate::WishlistStore>()
+        .invoke_wish_open("Kettle".into());
     s.ui.invoke_wish_to_stock("Stock".into());
     assert!(wishes().is_empty());
     assert_eq!(s.stock().len(), 1);
 
-    s.ui.set_wish_input("Lamp".into());
-    s.ui.invoke_wish_add();
-    s.ui.invoke_wish_open("Lamp".into());
+    s.ui.global::<crate::WishlistStore>()
+        .set_wish_input("Lamp".into());
+    s.ui.global::<crate::WishlistStore>().invoke_wish_add();
+    s.ui.global::<crate::WishlistStore>()
+        .invoke_wish_open("Lamp".into());
     s.ui.invoke_wish_cancel();
     s.ui.invoke_wish_remove();
     assert!(wishes().is_empty());
@@ -305,18 +332,25 @@ fn each_profile_keeps_its_own_stock() -> Outcome {
     let s = screen()?;
     s.add_item("Milk", "1", "2");
     let main = lock_app(&s.app).config.active_profile.clone();
-    s.ui.invoke_profile_add(" ".into());
-    s.ui.invoke_profile_add("Cabin".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profile_add(" ".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profile_add("Cabin".into());
     assert!(s.stock().is_empty());
     let cabin = lock_app(&s.app).config.active_profile.clone();
-    s.ui.invoke_profile_add("Cabin".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profile_add("Cabin".into());
     s.add_item("Wood", "3", "3");
 
-    s.ui.invoke_profile_use(main.as_str().into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profile_use(main.as_str().into());
     assert_eq!(s.stock(), s.item("Milk", 1, 2));
-    s.ui.invoke_profile_rename(cabin.as_str().into(), "Chalet".into());
-    s.ui.invoke_profile_rename(cabin.as_str().into(), "".into());
-    s.ui.invoke_profiles_relabel();
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profile_rename(cabin.as_str().into(), "Chalet".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profile_rename(cabin.as_str().into(), "".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profiles_relabel();
     {
         let st = lock_app(&s.app);
         assert!(st.config.live_profiles().any(|p| p.name == "Chalet"));
@@ -330,35 +364,46 @@ fn each_profile_keeps_its_own_stock() -> Outcome {
 #[test]
 fn settings_are_kept() -> Outcome {
     let s = screen()?;
-    s.ui.invoke_set_language(1);
-    s.ui.invoke_cfg_set_backup_local(true);
-    s.ui.invoke_cfg_set_backup_webdav(false);
+    s.ui.global::<crate::ConfigStore>().invoke_set_language(1);
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_cfg_set_backup_local(true);
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_cfg_set_backup_webdav(false);
     for tab in 0..5 {
-        s.ui.invoke_cfg_set_tab(tab, false);
+        s.ui.global::<crate::ConfigStore>()
+            .invoke_cfg_set_tab(tab, false);
     }
-    s.ui.invoke_cfg_set_notify(false);
-    s.ui.invoke_cfg_step_notify(0, 100);
-    s.ui.invoke_cfg_step_notify(1, -10);
-    s.ui.invoke_cfg_test_notify();
-    s.ui.invoke_extra_add();
-    s.ui.invoke_extra_edit(0, 0, "https://example.com".into());
-    s.ui.invoke_extra_edit(0, 1, "u".into());
-    s.ui.invoke_extra_edit(0, 2, "p".into());
-    s.ui.invoke_extra_edit(7, 0, "x".into());
-    s.ui.invoke_extra_save();
-    s.ui.invoke_extra_test(9);
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_cfg_set_notify(false);
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_cfg_step_notify(0, 100);
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_cfg_step_notify(1, -10);
+    s.ui.global::<crate::ConfigStore>().invoke_cfg_test_notify();
+    s.ui.global::<crate::ConfigStore>().invoke_extra_add();
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_extra_edit(0, 0, "https://example.com".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_extra_edit(0, 1, "u".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_extra_edit(0, 2, "p".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_extra_edit(7, 0, "x".into());
+    s.ui.global::<crate::ConfigStore>().invoke_extra_save();
+    s.ui.global::<crate::ConfigStore>().invoke_extra_test(9);
     {
         let st = lock_app(&s.app);
         assert_eq!((st.config.notify_days, st.config.notify_hour), (60, 23));
         assert!(!st.config.backup_webdav && !st.config.tab_stock);
         assert_eq!(st.config.extra.len(), 1);
     }
-    s.ui.invoke_extra_remove(0);
-    s.ui.set_cfg_url("http://example.com".into());
-    s.ui.set_cfg_user("u".into());
-    s.ui.set_cfg_pass("p".into());
-    s.ui.invoke_cfg_save();
-    s.ui.invoke_cfg_clear();
+    s.ui.global::<crate::ConfigStore>().invoke_extra_remove(0);
+    s.ui.global::<crate::ConfigStore>()
+        .set_cfg_url("http://example.com".into());
+    s.ui.global::<crate::ConfigStore>().set_cfg_user("u".into());
+    s.ui.global::<crate::ConfigStore>().set_cfg_pass("p".into());
+    s.ui.global::<crate::ConfigStore>().invoke_cfg_save();
+    s.ui.global::<crate::ConfigStore>().invoke_cfg_clear();
     let st = lock_app(&s.app);
     assert!(st.config.url.is_empty() && st.config.extra.is_empty());
     Ok(())
@@ -428,10 +473,11 @@ fn the_profile_list_is_shared_through_the_server() -> Outcome {
 fn a_saved_server_receives_the_stock() -> Outcome {
     let server = Server::start()?;
     let s = screen()?;
-    s.ui.set_cfg_url(server.url.as_str().into());
-    s.ui.set_cfg_user("u".into());
-    s.ui.set_cfg_pass("p".into());
-    s.ui.invoke_cfg_save();
+    s.ui.global::<crate::ConfigStore>()
+        .set_cfg_url(server.url.as_str().into());
+    s.ui.global::<crate::ConfigStore>().set_cfg_user("u".into());
+    s.ui.global::<crate::ConfigStore>().set_cfg_pass("p".into());
+    s.ui.global::<crate::ConfigStore>().invoke_cfg_save();
     s.add_item("Milk", "1", "2");
     for _ in 0..100 {
         if server.store().files.keys().any(|p| p.ends_with(".json")) {
@@ -477,10 +523,16 @@ fn toast_starts(ui: &AppWindow, start: &'static str) -> Outcome {
 
 impl Screen {
     fn connect(&self, server: &Server) {
-        self.ui.set_cfg_url(server.url.as_str().into());
-        self.ui.set_cfg_user("u".into());
-        self.ui.set_cfg_pass("p".into());
-        self.ui.invoke_cfg_save();
+        self.ui
+            .global::<crate::ConfigStore>()
+            .set_cfg_url(server.url.as_str().into());
+        self.ui
+            .global::<crate::ConfigStore>()
+            .set_cfg_user("u".into());
+        self.ui
+            .global::<crate::ConfigStore>()
+            .set_cfg_pass("p".into());
+        self.ui.global::<crate::ConfigStore>().invoke_cfg_save();
     }
 
     fn resync(&self) {
@@ -524,27 +576,51 @@ fn two_devices_share_their_profiles_through_a_server() -> Outcome {
     let first = window(base.join("first"))?;
     let second = window(base.join("second"))?;
 
-    first.ui.set_cfg_url(server.url.as_str().into());
-    first.ui.set_cfg_user("u".into());
-    first.ui.set_cfg_pass("p".into());
-    first.ui.invoke_cfg_test();
+    first
+        .ui
+        .global::<crate::ConfigStore>()
+        .set_cfg_url(server.url.as_str().into());
+    first
+        .ui
+        .global::<crate::ConfigStore>()
+        .set_cfg_user("u".into());
+    first
+        .ui
+        .global::<crate::ConfigStore>()
+        .set_cfg_pass("p".into());
+    first.ui.global::<crate::ConfigStore>().invoke_cfg_test();
     toast_starts(&first.ui, "✅")?;
     server.store().refuse = Some(500);
-    first.ui.invoke_cfg_test();
+    first.ui.global::<crate::ConfigStore>().invoke_cfg_test();
     toast_starts(&first.ui, "⚠️")?;
-    first.ui.invoke_extra_add();
-    first.ui.invoke_extra_edit(0, 0, server.url.as_str().into());
-    first.ui.invoke_extra_edit(0, 1, "u".into());
-    first.ui.invoke_extra_edit(0, 2, "p".into());
-    first.ui.invoke_extra_test(0);
+    first.ui.global::<crate::ConfigStore>().invoke_extra_add();
+    first
+        .ui
+        .global::<crate::ConfigStore>()
+        .invoke_extra_edit(0, 0, server.url.as_str().into());
+    first
+        .ui
+        .global::<crate::ConfigStore>()
+        .invoke_extra_edit(0, 1, "u".into());
+    first
+        .ui
+        .global::<crate::ConfigStore>()
+        .invoke_extra_edit(0, 2, "p".into());
+    first.ui.global::<crate::ConfigStore>().invoke_extra_test(0);
     toast_starts(&first.ui, "⚠️")?;
     server.store().refuse = None;
-    first.ui.invoke_extra_test(0);
+    first.ui.global::<crate::ConfigStore>().invoke_extra_test(0);
     toast_starts(&first.ui, "✅")?;
-    first.ui.invoke_extra_remove(0);
+    first
+        .ui
+        .global::<crate::ConfigStore>()
+        .invoke_extra_remove(0);
 
     first.add_item("Milk", "1", "2");
-    first.ui.invoke_profile_add("Cabin".into());
+    first
+        .ui
+        .global::<crate::ConfigStore>()
+        .invoke_profile_add("Cabin".into());
     first.add_item("Wood", "3", "3");
     until("the cabin on the server", || remote_holds(&server, "Wood"))?;
     first.resync();
@@ -560,13 +636,19 @@ fn two_devices_share_their_profiles_through_a_server() -> Outcome {
             .any(|p| p.name == "Cabin")
     })?;
     let cabin = second.slug_of("Cabin").ok_or("no cabin")?;
-    second.ui.invoke_profile_use(cabin.as_str().into());
+    second
+        .ui
+        .global::<crate::ConfigStore>()
+        .invoke_profile_use(cabin.as_str().into());
     let app = second.app.clone();
     wait_for("the cabin stock", move || {
         lock_app(&app).state.stock.iter().any(|i| i.name == "Wood")
     })?;
 
-    second.ui.invoke_profile_add("Boat".into());
+    second
+        .ui
+        .global::<crate::ConfigStore>()
+        .invoke_profile_add("Boat".into());
     let boat = second.slug_of("Boat").ok_or("no boat")?;
     until("the boat on the server", || remote_holds(&server, "Boat"))?;
     first.resync();
@@ -578,13 +660,22 @@ fn two_devices_share_their_profiles_through_a_server() -> Outcome {
             .any(|p| p.name == "Boat")
     })?;
     server.store().refuse = Some(500);
-    first.ui.invoke_profile_use(boat.as_str().into());
+    first
+        .ui
+        .global::<crate::ConfigStore>()
+        .invoke_profile_use(boat.as_str().into());
     toast_starts(&first.ui, "⚠️")?;
     first.resync();
     server.store().refuse = None;
 
-    second.ui.invoke_profile_use(cabin.as_str().into());
-    first.ui.invoke_profile_use(MAIN.into());
+    second
+        .ui
+        .global::<crate::ConfigStore>()
+        .invoke_profile_use(cabin.as_str().into());
+    first
+        .ui
+        .global::<crate::ConfigStore>()
+        .invoke_profile_use(MAIN.into());
     // Profile changes are dated to the second, and a tie goes to the server.
     std::thread::sleep(std::time::Duration::from_millis(1100));
     first.ui.invoke_profile_delete(cabin.as_str().into());
@@ -612,9 +703,12 @@ fn closing_the_window_leaves_a_backup() -> Outcome {
     let s = screen()?;
     s.connect(&server);
     s.add_item("Milk", "1", "2");
-    s.ui.invoke_cfg_set_backup_webdav(true);
-    s.ui.invoke_cfg_set_backup_local(true);
-    s.ui.invoke_cfg_set_data_dir(folder().to_string_lossy().as_ref().into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_cfg_set_backup_webdav(true);
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_cfg_set_backup_local(true);
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_cfg_set_data_dir(folder().to_string_lossy().as_ref().into());
     s.ui.window()
         .dispatch_event_with_result(slint::platform::WindowEvent::CloseRequested)?;
     until("the backup", || {
@@ -625,21 +719,28 @@ fn closing_the_window_leaves_a_backup() -> Outcome {
 #[test]
 fn names_already_used_and_the_active_profile_are_refused() -> Outcome {
     let s = screen()?;
-    s.ui.invoke_profile_add("Cabin".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profile_add("Cabin".into());
     let cabin = s.slug_of("Cabin").ok_or("no cabin")?;
-    s.ui.invoke_profile_use(MAIN.into());
-    s.ui.invoke_profile_add("Boat".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profile_use(MAIN.into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profile_add("Boat".into());
     let boat = s.slug_of("Boat").ok_or("no boat")?;
-    s.ui.invoke_profile_rename(boat.as_str().into(), "Cabin".into());
-    s.ui.invoke_profile_rename(boat.as_str().into(), "Boat".into());
-    s.ui.invoke_profile_rename("nothing".into(), "Other".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profile_rename(boat.as_str().into(), "Cabin".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profile_rename(boat.as_str().into(), "Boat".into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profile_rename("nothing".into(), "Other".into());
     s.ui.invoke_profile_delete(boat.as_str().into());
     s.ui.invoke_profile_delete("nothing".into());
-    s.ui.invoke_profile_use(boat.as_str().into());
+    s.ui.global::<crate::ConfigStore>()
+        .invoke_profile_use(boat.as_str().into());
     assert_eq!(s.slug_of("Boat"), Some(boat));
     assert_eq!(s.slug_of("Cabin"), Some(cabin));
-    s.ui.invoke_cfg_test();
-    s.ui.invoke_extra_test(0);
+    s.ui.global::<crate::ConfigStore>().invoke_cfg_test();
+    s.ui.global::<crate::ConfigStore>().invoke_extra_test(0);
     assert!(s.ui.get_toast_msg().starts_with("⚠️"));
     Ok(())
 }
@@ -855,12 +956,24 @@ fn a_product_is_listed_once_per_category() -> Outcome {
 fn a_product_ticked_by_mistake_can_be_unticked() -> Outcome {
     let screen = screen()?;
     screen.add_item("Rice", "1", "5");
-    screen.ui.invoke_course_toggle(0, true);
+    screen
+        .ui
+        .global::<crate::CoursesStore>()
+        .invoke_course_toggle(0, true);
     assert_eq!(screen.stock(), screen.item("Rice", 5, 5));
-    assert_eq!(screen.ui.get_course_done(), 1);
-    screen.ui.invoke_course_toggle(0, false);
+    assert_eq!(
+        screen.ui.global::<crate::CoursesStore>().get_course_done(),
+        1
+    );
+    screen
+        .ui
+        .global::<crate::CoursesStore>()
+        .invoke_course_toggle(0, false);
     assert_eq!(screen.stock(), screen.item("Rice", 1, 5));
-    assert_eq!(screen.ui.get_course_done(), 0);
+    assert_eq!(
+        screen.ui.global::<crate::CoursesStore>().get_course_done(),
+        0
+    );
     Ok(())
 }
 

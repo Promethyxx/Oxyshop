@@ -173,8 +173,10 @@ pub fn run() {
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
 
     language::apply(&ui, &config.language);
-    ui.set_language_names(language::names());
-    ui.set_language_index(language::index(&config.language));
+    ui.global::<crate::ConfigStore>()
+        .set_language_names(language::names());
+    ui.global::<crate::ConfigStore>()
+        .set_language_index(language::index(&config.language));
 
     populate_initial(&ui, &app_state);
 
@@ -194,7 +196,7 @@ pub fn run() {
     scan::setup(&ui);
     #[cfg(any(target_os = "android", target_os = "windows"))]
     {
-        ui.set_notify_available(true);
+        ui.global::<crate::ConfigStore>().set_notify_available(true);
         let app = app_state.clone();
         slint::Timer::single_shot(std::time::Duration::from_millis(800), move || {
             notify::apply(&lock_app(&app));
@@ -336,23 +338,27 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     let st = lock_app(app_state);
     let cats = make_categories(&st.state, "", st.config.date_year_first);
 
-    ui.set_categories(cats);
+    ui.global::<crate::StockStore>().set_categories(cats);
     ui.set_cat_rows(make_cat_rows(&st.state));
     set_wishes(ui, &st.state);
-    ui.set_cfg_tolerance_str(st.state.default_tolerance.value.to_string().into());
-    ui.set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_tolerance_str(st.state.default_tolerance.value.to_string().into());
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
     ui.set_cat_icons(callbacks_categories::icon_model());
     ui.set_cat_colors(callbacks_categories::color_model());
-    ui.set_stat_total(st.state.stock.len() as i32);
-    ui.set_stat_ok(st.state.stock.iter().filter(|i| i.qty >= i.obj).count() as i32);
-    ui.set_stat_low(
+    ui.global::<crate::StockStore>()
+        .set_stat_total(st.state.stock.len() as i32);
+    ui.global::<crate::StockStore>()
+        .set_stat_ok(st.state.stock.iter().filter(|i| i.qty >= i.obj).count() as i32);
+    ui.global::<crate::StockStore>().set_stat_low(
         st.state
             .stock
             .iter()
             .filter(|i| i.qty > 0 && i.qty < i.obj)
             .count() as i32,
     );
-    ui.set_stat_empty(
+    ui.global::<crate::StockStore>().set_stat_empty(
         st.state
             .stock
             .iter()
@@ -362,26 +368,43 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
 
     set_courses(ui, &st, "");
 
-    ui.set_meals(make_meals(&st.state.meals));
+    ui.global::<crate::MenuStore>()
+        .set_meals(make_meals(&st.state.meals));
 
-    ui.set_cfg_url(st.config.url.clone().into());
-    ui.set_cfg_user(st.config.user.clone().into());
-    ui.set_cfg_pass(st.config.pass.clone().into());
-    ui.set_extras(callbacks_config::extra_model(&st.config));
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_url(st.config.url.clone().into());
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_user(st.config.user.clone().into());
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_pass(st.config.pass.clone().into());
+    ui.global::<crate::ConfigStore>()
+        .set_extras(callbacks_config::extra_model(&st.config));
 
-    ui.set_cfg_backup_local(st.config.backup_local);
-    ui.set_cfg_backup_webdav(st.config.backup_webdav);
-    ui.set_cfg_data_dir_display(st.config.data_dir_display().into());
-    ui.set_cfg_backup_dir_display(st.config.backup_dir_display().into());
-    ui.set_cfg_data_dir_edit(st.config.data_dir.clone().into());
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_backup_local(st.config.backup_local);
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_backup_webdav(st.config.backup_webdav);
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_data_dir_display(st.config.data_dir_display().into());
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_backup_dir_display(st.config.backup_dir_display().into());
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_data_dir_edit(st.config.data_dir.clone().into());
 
-    ui.set_cfg_tab_menu(st.config.tab_menu);
-    ui.set_cfg_tab_stock(st.config.tab_stock);
-    ui.set_cfg_tab_courses(st.config.tab_courses);
-    ui.set_cfg_tab_wishlist(st.config.tab_wishlist);
-    ui.set_cfg_notify_enabled(st.config.notify_enabled);
-    ui.set_cfg_notify_days(st.config.notify_days);
-    ui.set_cfg_notify_hour(st.config.notify_hour);
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_tab_menu(st.config.tab_menu);
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_tab_stock(st.config.tab_stock);
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_tab_courses(st.config.tab_courses);
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_tab_wishlist(st.config.tab_wishlist);
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_notify_enabled(st.config.notify_enabled);
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_notify_days(st.config.notify_days);
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_notify_hour(st.config.notify_hour);
     ui.set_current_tab(if st.config.tab_stock {
         Tab::Stock
     } else if st.config.tab_menu {
@@ -396,16 +419,17 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
 
     ui.set_sync_state(st.sync_state_int());
     ui.set_sync_label(st.sync_label());
-    ui.set_keystore_warning(keystore_warning());
+    ui.global::<crate::ConfigStore>()
+        .set_keystore_warning(keystore_warning());
     callbacks_conflicts::show(ui, &st);
 }
 
 fn set_wishes(ui: &AppWindow, state: &AppState) {
-    ui.set_wishes(make_wishes(
+    ui.global::<crate::WishlistStore>().set_wishes(make_wishes(
         state,
-        WishGrouping::from_index(ui.get_wish_group()),
-        WishColumn::from_index(ui.get_wish_sort_col()),
-        ui.get_wish_sort_desc(),
+        WishGrouping::from_index(ui.global::<crate::WishlistStore>().get_wish_group()),
+        WishColumn::from_index(ui.global::<crate::WishlistStore>().get_wish_sort_col()),
+        ui.global::<crate::WishlistStore>().get_wish_sort_desc(),
     ));
 }
 
@@ -415,31 +439,38 @@ fn make_refresh_stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn 
     Arc::new(move || {
         let Some(ui) = ui_weak.upgrade() else { return };
         let st = lock_app(&app);
-        let search = ui.get_stock_search().to_string();
+        let search = ui
+            .global::<crate::StockStore>()
+            .get_stock_search()
+            .to_string();
         let cats = make_categories(&st.state, &search, st.config.date_year_first);
-        ui.set_categories(cats);
+        ui.global::<crate::StockStore>().set_categories(cats);
         ui.set_cat_rows(make_cat_rows(&st.state));
         set_wishes(&ui, &st.state);
-        ui.set_cfg_tolerance_str(st.state.default_tolerance.value.to_string().into());
-        ui.set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
-        ui.set_stat_total(st.state.stock.len() as i32);
-        ui.set_stat_ok(st.state.stock.iter().filter(|i| i.qty >= i.obj).count() as i32);
-        ui.set_stat_low(
+        ui.global::<crate::ConfigStore>()
+            .set_cfg_tolerance_str(st.state.default_tolerance.value.to_string().into());
+        ui.global::<crate::ConfigStore>()
+            .set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
+        ui.global::<crate::StockStore>()
+            .set_stat_total(st.state.stock.len() as i32);
+        ui.global::<crate::StockStore>()
+            .set_stat_ok(st.state.stock.iter().filter(|i| i.qty >= i.obj).count() as i32);
+        ui.global::<crate::StockStore>().set_stat_low(
             st.state
                 .stock
                 .iter()
                 .filter(|i| i.qty > 0 && i.qty < i.obj)
                 .count() as i32,
         );
-        ui.set_stat_empty(
+        ui.global::<crate::StockStore>().set_stat_empty(
             st.state
                 .stock
                 .iter()
                 .filter(|i| i.qty <= 0 && i.obj > 0)
                 .count() as i32,
         );
-        let desc = ui.get_stock_sort() == 2;
-        ui.set_stock_dated(make_dated(
+        let desc = ui.global::<crate::StockStore>().get_stock_sort() == 2;
+        ui.global::<crate::StockStore>().set_stock_dated(make_dated(
             &st.state,
             &search,
             desc,
@@ -454,7 +485,10 @@ fn make_refresh_courses(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshF
     Arc::new(move || {
         let Some(ui) = ui_weak.upgrade() else { return };
         let st = lock_app(&app);
-        let search = ui.get_course_search().to_string();
+        let search = ui
+            .global::<crate::CoursesStore>()
+            .get_course_search()
+            .to_string();
         set_courses(&ui, &st, &search);
     })
 }
@@ -465,12 +499,16 @@ fn set_courses(ui: &AppWindow, app: &App, search: &str) {
         make_course_cats(state, &app.config.active_profile, &app.bought, search);
     let (offstock, off_total, off_done) = make_offstock(state, search);
     let total = stock_total + off_total;
-    ui.set_course_cats(cats);
-    ui.set_course_offstock(offstock);
-    ui.set_course_total(total);
-    ui.set_course_done(stock_done + off_done);
-    ui.set_course_remaining(total - stock_done - off_done);
-    ui.set_courses_empty(total == 0);
+    ui.global::<crate::CoursesStore>().set_course_cats(cats);
+    ui.global::<crate::CoursesStore>()
+        .set_course_offstock(offstock);
+    ui.global::<crate::CoursesStore>().set_course_total(total);
+    ui.global::<crate::CoursesStore>()
+        .set_course_done(stock_done + off_done);
+    ui.global::<crate::CoursesStore>()
+        .set_course_remaining(total - stock_done - off_done);
+    ui.global::<crate::CoursesStore>()
+        .set_courses_empty(total == 0);
 }
 
 fn make_refresh_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
@@ -479,7 +517,8 @@ fn make_refresh_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn 
     Arc::new(move || {
         let Some(ui) = ui_weak.upgrade() else { return };
         let st = lock_app(&app);
-        ui.set_meals(make_meals(&st.state.meals));
+        ui.global::<crate::MenuStore>()
+            .set_meals(make_meals(&st.state.meals));
     })
 }
 
@@ -491,7 +530,8 @@ fn make_refresh_sync(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
         let st = lock_app(&app);
         ui.set_sync_state(st.sync_state_int());
         ui.set_sync_label(st.sync_label());
-        ui.set_keystore_warning(keystore_warning());
+        ui.global::<crate::ConfigStore>()
+            .set_keystore_warning(keystore_warning());
         callbacks_conflicts::show(&ui, &st);
     })
 }

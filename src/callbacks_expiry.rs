@@ -73,7 +73,7 @@ fn setup_auto_removal(
         })
     };
 
-    ui.on_cfg_set_auto_remove({
+    ui.global::<crate::ConfigStore>().on_cfg_set_auto_remove({
         let app = app_state.clone();
         let check = check.clone();
         move |val| {
@@ -85,36 +85,42 @@ fn setup_auto_removal(
         }
     });
 
-    ui.set_cfg_auto_remove(lock_app(app_state).config.auto_remove_expired);
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_auto_remove(lock_app(app_state).config.auto_remove_expired);
 
-    ui.on_cfg_set_date_year_first({
-        let app = app_state.clone();
-        let rs = rs.clone();
-        move |val| {
-            let mut st = lock_app(&app);
-            st.config.date_year_first = val;
-            crate::warn::save_settings(&st.config);
-            drop(st);
-            rs();
-        }
-    });
+    ui.global::<crate::ConfigStore>()
+        .on_cfg_set_date_year_first({
+            let app = app_state.clone();
+            let rs = rs.clone();
+            move |val| {
+                let mut st = lock_app(&app);
+                st.config.date_year_first = val;
+                crate::warn::save_settings(&st.config);
+                drop(st);
+                rs();
+            }
+        });
 
-    ui.set_cfg_date_year_first(lock_app(app_state).config.date_year_first);
+    ui.global::<crate::ConfigStore>()
+        .set_cfg_date_year_first(lock_app(app_state).config.date_year_first);
 
-    ui.on_cfg_save_tolerance({
+    ui.global::<crate::ConfigStore>().on_cfg_save_tolerance({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let toast = toast.clone();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let tolerance =
-                Tolerance::parse(&ui.get_cfg_tolerance_str(), ui.get_cfg_tolerance_unit())
-                    .unwrap_or_default();
+            let tolerance = Tolerance::parse(
+                &ui.global::<crate::ConfigStore>().get_cfg_tolerance_str(),
+                ui.global::<crate::ConfigStore>().get_cfg_tolerance_unit(),
+            )
+            .unwrap_or_default();
             commit(&app, &[], |st| {
                 st.state.default_tolerance = tolerance;
                 Some(())
             });
-            ui.set_cfg_tolerance_str(tolerance.value.to_string().into());
+            ui.global::<crate::ConfigStore>()
+                .set_cfg_tolerance_str(tolerance.value.to_string().into());
             toast(&format!("✓ {}", t!("tolerance_saved")));
         }
     });
@@ -157,7 +163,7 @@ pub fn setup(
 ) {
     setup_auto_removal(ui, app_state, rs, rc, toast);
 
-    ui.on_stock_open({
+    ui.global::<crate::StockStore>().on_stock_open({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move |gi| {
