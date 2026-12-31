@@ -59,44 +59,50 @@ component StockRow inherits Rectangle {
         spacing: 8px;
 
         // Status dot
-        Rectangle {
-            width: 8px; height: 8px; border-radius: 4px;
-            vertical-stretch: 0;
-            background: item.qty >= item.obj ? Palette.green
-                      : item.qty > 0         ? Palette.amber
-                      :                         Palette.danger;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 8px; height: 8px; border-radius: 4px;
+                vertical-stretch: 0;
+                background: item.qty >= item.obj ? Palette.green
+                          : item.qty > 0         ? Palette.amber
+                          :                         Palette.danger;
+            }
         }
 
         Rectangle { horizontal-stretch: 1; }
 
         // Controls
-        controls := HorizontalLayout {
-            spacing: 5px; horizontal-stretch: 0; alignment: center;
-            PmBtn { label: "−"; clicked => { root.dec(item); } }
-            Rectangle {
-                width: qty-txt.preferred-width + 10px;
-                height: 26px; border-radius: 4px;
-                background: qty-ta.pressed ? Palette.card-border : transparent;
-                qty-txt := Text {
-                    text: item.qty;
-                    font-size: Palette.fs-lg; font-weight: 700;
-                    color: item.qty < item.obj ? Palette.danger : item.obj > 0 ? Palette.green : Palette.text;
-                    horizontal-alignment: center; vertical-alignment: center;
+        VerticalLayout {
+            alignment: center;
+            controls := HorizontalLayout {
+                spacing: 5px; horizontal-stretch: 0; alignment: center;
+                PmBtn { label: "−"; clicked => { root.dec(item); } }
+                Rectangle {
+                    width: qty-txt.preferred-width + 10px;
+                    height: 30px; border-radius: 4px;
+                    background: qty-ta.pressed ? Palette.card-border : transparent;
+                    qty-txt := Text {
+                        text: item.qty;
+                        font-size: Palette.fs-lg; font-weight: 700;
+                        color: item.qty < item.obj ? Palette.danger : item.obj > 0 ? Palette.green : Palette.text;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                    qty-ta := TouchArea { clicked => { root.qty-clicked(item); } }
                 }
-                qty-ta := TouchArea { clicked => { root.qty-clicked(item); } }
-            }
-            PmBtn { label: "+"; clicked => { root.inc(item); } }
-            Rectangle {
-                width: obj-txt.preferred-width + 10px;
-                height: 26px; border-radius: 4px;
-                background: obj-ta.pressed ? Palette.card-border : transparent;
-                obj-txt := Text {
-                    text: "/ " + item.obj;
-                    font-size: Palette.fs-lg; font-weight: 700;
-                    color: Palette.text2;
-                    horizontal-alignment: center; vertical-alignment: center;
+                PmBtn { label: "+"; clicked => { root.inc(item); } }
+                Rectangle {
+                    width: obj-txt.preferred-width + 10px;
+                    height: 30px; border-radius: 4px;
+                    background: obj-ta.pressed ? Palette.card-border : transparent;
+                    obj-txt := Text {
+                        text: "/ " + item.obj;
+                        font-size: Palette.fs-lg; font-weight: 700;
+                        color: Palette.text2;
+                        horizontal-alignment: center; vertical-alignment: center;
+                    }
+                    obj-ta := TouchArea { clicked => { root.obj-clicked(item); } }
                 }
-                obj-ta := TouchArea { clicked => { root.obj-clicked(item); } }
             }
         }
     }
@@ -230,7 +236,7 @@ export component StockView inherits Rectangle {
             ActionBtn {
                 label: StockStore.stock-sort == 1 ? "⏳ ↑" : StockStore.stock-sort == 2 ? "⏳ ↓" : "⏳";
                 primary: StockStore.stock-sort != 0; small: true;
-                width: 54px;
+                width: 54px; height: 38px;
                 clicked => { StockStore.stock-sort = Math.mod(StockStore.stock-sort + 1, 3); StockStore.stock-search-changed(StockStore.stock-search); }
             }
         }

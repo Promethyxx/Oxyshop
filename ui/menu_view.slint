@@ -43,10 +43,13 @@ export component MenuView inherits Rectangle {
                 Text { text: I18n.reference-nutrition-plan; font-size: Palette.fs-md - 0.5px; color: Palette.text2; }
             }
             // Add meal button
-            ActionBtn {
-                label: "+"; primary: true; small: true;
-                width: 36px;
-                clicked => { MenuStore.meal-add(); }
+            VerticalLayout {
+                alignment: center;
+                ActionBtn {
+                    label: "+"; primary: true; small: true;
+                    width: 36px;
+                    clicked => { MenuStore.meal-add(); }
+                }
             }
         }
 
@@ -97,12 +100,14 @@ export component MenuView inherits Rectangle {
                                 font-size: Palette.fs-md - 0.5px; font-weight: 600;
                                 color: meal.accent;
                                 letter-spacing: 1px;
+                                vertical-alignment: center;
                             }
                             Text {
                                 text: root.tr-label(meal.label);
                                 font-size: Palette.fs-lg; font-weight: 700;
                                 color: Palette.text;
                                 horizontal-stretch: 1;
+                                vertical-alignment: center;
                             }
                             // edit hint
                             Text {

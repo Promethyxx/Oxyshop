@@ -38,22 +38,25 @@ component CheckRow inherits Rectangle {
 
     HorizontalLayout {
         padding-left: 12px; padding-right: 12px;
-        spacing: 12px; alignment: center;
+        spacing: 12px;
 
         // Checkbox
-        Rectangle {
-            width: 22px; height: 22px;
-            border-radius: 6px;
-            border-width: 2px;
-            border-color: root.checked ? Palette.green : Palette.text3;
-            background: root.checked ? Palette.green : transparent;
-            Text {
-                text: root.checked ? "✓" : "";
-                font-size: Palette.fs-md - 0.5px; color: #1a1a1a;
-                horizontal-alignment: center;
-                vertical-alignment: center;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 22px; height: 22px;
+                border-radius: 6px;
+                border-width: 2px;
+                border-color: root.checked ? Palette.green : Palette.text3;
+                background: root.checked ? Palette.green : transparent;
+                Text {
+                    text: root.checked ? "✓" : "";
+                    font-size: Palette.fs-md - 0.5px; color: #1a1a1a;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                animate background, border-color { duration: 200ms; }
             }
-            animate background, border-color { duration: 200ms; }
         }
 
         // Name + detail

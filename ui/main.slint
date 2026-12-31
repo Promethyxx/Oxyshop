@@ -206,12 +206,24 @@ export component AppWindow inherits Window {
                     color: Palette.text;
                     vertical-alignment: center;
                 }
-                SyncBadge { state: root.sync-state; label: root.sync-label; }
-                if root.conflict-count > 0 : IconBtn { label: "⚠️"; clicked => { root.conflicts-open = true; } }
+                VerticalLayout {
+                    alignment: center;
+                    SyncBadge { state: root.sync-state; label: root.sync-label; }
+                }
+                if root.conflict-count > 0 : VerticalLayout {
+                    alignment: center;
+                    IconBtn { label: "⚠️"; clicked => { root.conflicts-open = true; } }
+                }
                 Rectangle { horizontal-stretch: 1; }
-                IconBtn { label: "A−"; clicked => { Palette.font-scale = max(Palette.font-scale - 2px, -4px); } }
-                IconBtn { label: "A+"; clicked => { Palette.font-scale = min(Palette.font-scale + 2px,  6px); } }
-                IconBtn { label: Palette.dark ? "🌙" : "☀️"; clicked => { Palette.dark = !Palette.dark; } }
+                VerticalLayout {
+                    alignment: center;
+                    HorizontalLayout {
+                        spacing: 6px;
+                        IconBtn { label: "A−"; clicked => { Palette.font-scale = max(Palette.font-scale - 2px, -4px); } }
+                        IconBtn { label: "A+"; clicked => { Palette.font-scale = min(Palette.font-scale + 2px,  6px); } }
+                        IconBtn { label: Palette.dark ? "🌙" : "☀️"; clicked => { Palette.dark = !Palette.dark; } }
+                    }
+                }
             }
         }
 
