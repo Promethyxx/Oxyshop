@@ -1,3 +1,30 @@
+## [3.4.1] - 2026-12-31
+
+### 🚀 Features
+
+- *(i18n)* Add Slovenian
+
+### 📚 Documentation
+
+- Add Scoop installation instructions
+- *(readme)* Update screenshots
+
+### 🚜 Refactor
+
+- *(android)* Port the Java classes to Kotlin
+- Move the application into the library crate
+- *(sync)* Describe the cloud providers in one place
+- Group locking, saving and redrawing in one helper
+- *(ui)* Give each view its own global store
+- *(stock)* Designate products by category and name
+
+### ⚙️ Miscellaneous Tasks
+
+- Pass the Android keystore and password without writing them in the checkout
+- *(deny)* Ignore RUSTSEC-2026-0724 until zbus 6.9 is usable
+- Update the Scoop manifest on release
+- *(screenshots)* Capture three tabs per language
+
 ## [3.4.0] - 2026-12-26
 
 ### 🚀 Features
