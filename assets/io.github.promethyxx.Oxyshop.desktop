@@ -1,6 +1,8 @@
 [Desktop Entry]
+Type=Application
 Name=Oxyshop
 Exec=Oxyshop
 Icon=io.github.promethyxx.Oxyshop
-Type=Application
+StartupWMClass=io.github.promethyxx.Oxyshop
 Categories=Utility;
+Terminal=false

@@ -65,42 +65,8 @@ jobs:
     - name: Build Flatpak
       run: |
         VERSION=$(grep '^version' Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
-        LICENSE=$(grep '^license' Cargo.toml | head -1 | sed 's/.*"\(.*\)".*/\1/')
-        if [ -z "$LICENSE" ]; then echo "license missing in Cargo.toml"; exit 1; fi
 
-        cat > Oxyshop.desktop <<EOF
-        [Desktop Entry]
-        Type=Application
-        Name=Oxyshop
-        Exec=Oxyshop
-        Icon=${APP_ID}
-        StartupWMClass=${APP_ID}
-        Categories=Utility;
-        Terminal=false
-        EOF
-
-        cat > Oxyshop.metainfo.xml <<EOF
-        <?xml version="1.0" encoding="UTF-8"?>
-        <component type="desktop-application">
-          <id>${APP_ID}</id>
-          <name>Oxyshop</name>
-          <summary>Stock, shopping and meal planner</summary>
-          <metadata_license>CC0-1.0</metadata_license>
-          <project_license>${LICENSE}</project_license>
-          <developer_name>Promethyxx</developer_name>
-          <url type="homepage">https://github.com/Promethyxx/Oxyshop</url>
-          <description>
-            <p>Stock, shopping and meal planner with WebDAV sync.</p>
-          </description>
-          <launchable type="desktop-id">${APP_ID}.desktop</launchable>
-          <provides>
-            <binary>Oxyshop</binary>
-          </provides>
-          <releases>
-            <release version="${VERSION}" date="$(date +%F)"/>
-          </releases>
-        </component>
-        EOF
+        sed -e "s/@VERSION@/${VERSION}/" -e "s/@DATE@/$(date +%F)/" "assets/${APP_ID}.metainfo.xml" > Oxyshop.metainfo.xml
 
         cat > Oxyshop_Lin_x64.yaml <<EOF
         app-id: ${APP_ID}
@@ -130,7 +96,7 @@ jobs:
                 path: stage/Oxyshop_Lin_x64
                 dest-filename: Oxyshop
               - type: file
-                path: Oxyshop.desktop
+                path: assets/${APP_ID}.desktop
                 dest-filename: app.desktop
               - type: file
                 path: Oxyshop.metainfo.xml

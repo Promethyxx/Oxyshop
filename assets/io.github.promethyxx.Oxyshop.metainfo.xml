@@ -2,15 +2,22 @@
 <component type="desktop-application">
   <id>io.github.promethyxx.Oxyshop</id>
   <name>Oxyshop</name>
-  <summary>Rust portable GUI inventory management app</summary>
-  <description>
-    <p>Oxyshop is a portable inventory management application built with Rust.</p>
-  </description>
+  <summary>Stock, shopping and meal planner</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>GPL-3.0</project_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.promethyxx">
+    <name>Promethyxx</name>
+  </developer>
   <url type="homepage">https://github.com/Promethyxx/Oxyshop</url>
-  <releases>
-    <release version="0.6.4" date="2026-06-02"/>
-  </releases>
+  <description>
+    <p>Stock, shopping and meal planner, with optional synchronization through WebDAV, Nextcloud, Dropbox, Google Drive or OneDrive.</p>
+  </description>
+  <launchable type="desktop-id">io.github.promethyxx.Oxyshop.desktop</launchable>
+  <provides>
+    <binary>Oxyshop</binary>
+  </provides>
   <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
 </component>
