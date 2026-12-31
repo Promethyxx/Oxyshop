@@ -1,6 +1,6 @@
 use crate::data::Tolerance;
 use crate::expiry;
-use crate::state::{App, lock_app, make_lots};
+use crate::state::{App, commit, lock_app, make_lots};
 use crate::storage::backup_local_fn;
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
@@ -110,10 +110,10 @@ fn setup_auto_removal(
             let tolerance =
                 Tolerance::parse(&ui.get_cfg_tolerance_str(), ui.get_cfg_tolerance_unit())
                     .unwrap_or_default();
-            let mut st = lock_app(&app);
-            st.state.default_tolerance = tolerance;
-            st.save();
-            drop(st);
+            commit(&app, &[], |st| {
+                st.state.default_tolerance = tolerance;
+                Some(())
+            });
             ui.set_cfg_tolerance_str(tolerance.value.to_string().into());
             toast(&format!("✓ {}", t!("tolerance_saved")));
         }
@@ -305,23 +305,16 @@ pub fn setup(
         let toast = toast.clone();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let mut st = lock_app(&app);
-            let key = st.expiry_edit_key.clone();
-            let lot = st.expiry_edit_lot;
             let name = ui.get_lot_modal_title().to_string();
-            let taken = if lot >= 0 {
+            let taken = commit(&app, &[], |st| {
+                let lot = usize::try_from(st.expiry_edit_lot).ok()?;
+                let key = st.expiry_edit_key.clone();
                 st.state
-                    .expiry_retire(&key, lot as usize, i32::MAX)
-                    .unwrap_or(0)
-            } else {
-                0
-            };
-            if taken > 0 {
-                st.save();
-            }
-            drop(st);
+                    .expiry_retire(&key, lot, i32::MAX)
+                    .filter(|taken| *taken > 0)
+            });
             ui.set_lot_modal_active(false);
-            if taken > 0 {
+            if let Some(taken) = taken {
                 toast(&format!("✓ −{} {}", taken, name));
             }
             rs();
@@ -336,16 +329,13 @@ pub fn setup(
         let toast = toast.clone();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let mut st = lock_app(&app);
-            let key = st.expiry_edit_key.clone();
-            let lot = st.expiry_edit_lot;
-            let removed = lot >= 0 && st.state.expiry_delete_lot(&key, lot as usize);
-            if removed {
-                st.save();
-            }
-            drop(st);
+            let removed = commit(&app, &[], |st| {
+                let lot = usize::try_from(st.expiry_edit_lot).ok()?;
+                let key = st.expiry_edit_key.clone();
+                st.state.expiry_delete_lot(&key, lot).then_some(())
+            });
             ui.set_lot_modal_active(false);
-            if removed {
+            if removed.is_some() {
                 toast(&format!("🗑️ {}", t!("date_deleted")));
             }
             rs();

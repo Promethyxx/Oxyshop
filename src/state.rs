@@ -147,6 +147,23 @@ impl App {
     }
 }
 
+/// Applies `change` under the lock. When it returns `Some`, the data is saved and,
+/// once the lock is released, the views are redrawn.
+pub fn commit<T>(
+    app: &Arc<Mutex<App>>,
+    views: &[&crate::RefreshFn],
+    change: impl FnOnce(&mut App) -> Option<T>,
+) -> Option<T> {
+    let mut st = lock_app(app);
+    let done = change(&mut st)?;
+    st.save();
+    drop(st);
+    for redraw in views {
+        redraw();
+    }
+    Some(done)
+}
+
 /// Merges the data of one profile with the servers, on the upload thread.
 /// `Ok(true)` when the active profile received changes.
 pub fn exchange(app: &Mutex<App>, config: &DavConfig) -> Result<bool, String> {

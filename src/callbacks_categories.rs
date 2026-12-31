@@ -1,5 +1,5 @@
 use crate::categories::{CATEGORY_COLORS, CATEGORY_ICONS, display_name};
-use crate::state::{App, hex_color, lock_app, make_cat_rows};
+use crate::state::{App, commit, hex_color, lock_app, make_cat_rows};
 use crate::{AppWindow, CatRow, RefreshFn, ToastFn};
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::sync::{Arc, Mutex};
@@ -101,24 +101,22 @@ pub fn setup(
                 .get(ui.get_cat_modal_color() as usize)
                 .copied()
                 .unwrap_or(CATEGORY_COLORS[0]);
-            let mut st = lock_app(&app);
-            let old = st.category_edit.clone();
-            let done = if ui.get_cat_modal_is_edit() {
-                st.state.category_update(&old, &name, &icon, color)
-            } else {
-                st.state.category_add(&name, &icon, color)
-            };
-            if !done {
-                drop(st);
+            let is_edit = ui.get_cat_modal_is_edit();
+            let done = commit(&app, &[&rs, &rc], |st| {
+                let old = st.category_edit.clone();
+                let done = if is_edit {
+                    st.state.category_update(&old, &name, &icon, color)
+                } else {
+                    st.state.category_add(&name, &icon, color)
+                };
+                done.then_some(())
+            });
+            if done.is_none() {
                 toast(&format!("⚠️ {}", t!("name_exists")));
                 return;
             }
-            st.save();
-            drop(st);
             ui.set_cat_modal_active(false);
             toast(&format!("✓ {name}"));
-            rs();
-            rc();
         }
     });
 
@@ -130,21 +128,17 @@ pub fn setup(
         let toast = toast.clone();
         move |move_to| {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let mut st = lock_app(&app);
-            let name = st.category_edit.clone();
-            let dest = Some(move_to.as_str()).filter(|d| !d.is_empty());
-            if !st.state.category_delete(&name, dest) {
-                return;
-            }
-            st.save();
-            drop(st);
+            let deleted = commit(&app, &[&rs, &rc], |st| {
+                let name = st.category_edit.clone();
+                let dest = Some(move_to.as_str()).filter(|d| !d.is_empty());
+                st.state.category_delete(&name, dest).then_some(name)
+            });
+            let Some(name) = deleted else { return };
             ui.set_cat_modal_active(false);
             toast(&format!(
                 "🗑️ {}",
                 t!("category_deleted", name = display_name(&name))
             ));
-            rs();
-            rc();
         }
     });
 }

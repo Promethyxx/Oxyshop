@@ -1,4 +1,4 @@
-use crate::state::{App, lock_app};
+use crate::state::{App, commit, lock_app};
 use crate::wishlist::{WishError, format_price, parse_details};
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
@@ -45,16 +45,12 @@ pub fn setup(
             if name.trim().is_empty() {
                 return;
             }
-            let mut st = lock_app(&app);
-            if !st.state.wish_add(&name) {
-                drop(st);
+            let added = commit(&app, &[&rs], |st| st.state.wish_add(&name).then_some(()));
+            if added.is_none() {
                 toast(&format!("⚠️ {}", t!("already_listed")));
                 return;
             }
-            st.save();
-            drop(st);
             ui.set_wish_input("".into());
-            rs();
         }
     });
 
@@ -108,18 +104,16 @@ pub fn setup(
         let toast = toast.clone();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let mut st = lock_app(&app);
-            let saved = apply_form(&ui, &mut st);
-            if saved.is_ok() {
-                st.save();
+            let mut failure = None;
+            let saved = commit(&app, &[], |st| {
+                apply_form(&ui, st).map_err(|msg| failure = Some(msg)).ok()
+            });
+            if saved.is_some() {
+                ui.set_wish_modal_active(false);
+                rs();
             }
-            drop(st);
-            match saved {
-                Ok(_) => {
-                    ui.set_wish_modal_active(false);
-                    rs();
-                }
-                Err(msg) => toast(&format!("⚠️ {msg}")),
+            if let Some(msg) = failure {
+                toast(&format!("⚠️ {msg}"));
             }
         }
     });
@@ -132,14 +126,9 @@ pub fn setup(
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
             let name = ui.get_wish_modal_original().to_string();
-            let mut st = lock_app(&app);
-            let done = st.state.wish_remove(&name);
-            if done {
-                st.save();
-            }
-            drop(st);
+            let removed = commit(&app, &[], |st| st.state.wish_remove(&name).then_some(()));
             ui.set_wish_modal_active(false);
-            if done {
+            if removed.is_some() {
                 toast(&format!("✓ {name}"));
                 rs();
             }
@@ -154,18 +143,18 @@ pub fn setup(
         let toast = toast.clone();
         move |cat| {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let mut st = lock_app(&app);
-            let name = match apply_form(&ui, &mut st) {
-                Ok(name) => name,
-                Err(msg) => {
-                    drop(st);
-                    toast(&format!("⚠️ {msg}"));
-                    return;
-                }
-            };
-            let done = st.state.wish_to_stock(&name, &cat);
-            st.save();
-            drop(st);
+            let mut failure = None;
+            let moved = commit(&app, &[], |st| {
+                let name = apply_form(&ui, st)
+                    .map_err(|msg| failure = Some(msg))
+                    .ok()?;
+                let done = st.state.wish_to_stock(&name, &cat);
+                Some((name, done))
+            });
+            if let Some(msg) = failure {
+                toast(&format!("⚠️ {msg}"));
+            }
+            let Some((name, done)) = moved else { return };
             ui.set_wish_modal_active(false);
             rs();
             if done {

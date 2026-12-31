@@ -2,7 +2,7 @@
 //! shopping list and meals.
 
 use crate::data::{self, ACCENT_COLORS, Tolerance, accent_idx};
-use crate::state::{App, bought_key, lock_app};
+use crate::state::{App, bought_key, commit, lock_app};
 #[cfg(target_os = "android")]
 use crate::storage::export_json;
 #[cfg(not(target_os = "android"))]
@@ -51,24 +51,25 @@ fn setup_stock(
             let mut st = lock_app(&app);
             st.ctx_target = -1;
             if !cat.is_empty() {
-                if st.state.stock_taken(&cat, name, None) {
-                    drop(st);
-                    toast(&format!("⚠️ {}", t!("already_listed")));
-                    return;
-                }
-                st.state.stock.push(data::StockItem {
-                    name: name.to_string(),
-                    cat: cat.to_string(),
-                    qty: 0,
-                    obj: 0,
-                    tolerance: None,
-                });
-                st.state.categories_migrate();
-                st.save();
                 drop(st);
-                toast(&format!("✓ {}", t!("added", name = name)));
-                rs();
-                rc();
+                let added = commit(&app, &[&rs, &rc], |st| {
+                    if st.state.stock_taken(&cat, name, None) {
+                        return None;
+                    }
+                    st.state.stock.push(data::StockItem {
+                        name: name.to_string(),
+                        cat: cat.to_string(),
+                        qty: 0,
+                        obj: 0,
+                        tolerance: None,
+                    });
+                    st.state.categories_migrate();
+                    Some(())
+                });
+                toast(&match added {
+                    Some(()) => format!("✓ {}", t!("added", name = name)),
+                    None => format!("⚠️ {}", t!("already_listed")),
+                });
                 return;
             }
             let first = st.state.categories.first().map(|c| c.name.clone());
@@ -90,12 +91,10 @@ fn setup_stock(
         let rs = rs.clone();
         let rc = rc.clone();
         move |gi| {
-            let mut st = lock_app(&app);
-            st.state.stock_add_one(gi as usize);
-            st.save();
-            drop(st);
-            rs();
-            rc();
+            commit(&app, &[&rs, &rc], |st| {
+                st.state.stock_add_one(gi as usize);
+                Some(())
+            });
         }
     });
 
@@ -104,12 +103,10 @@ fn setup_stock(
         let rs = rs.clone();
         let rc = rc.clone();
         move |gi| {
-            let mut st = lock_app(&app);
-            st.state.stock_use_one(gi as usize);
-            st.save();
-            drop(st);
-            rs();
-            rc();
+            commit(&app, &[&rs, &rc], |st| {
+                st.state.stock_use_one(gi as usize);
+                Some(())
+            });
         }
     });
 
@@ -261,14 +258,12 @@ fn setup_stock(
         let rc = rc.clone();
         let toast = toast.clone();
         move || {
-            let mut st = lock_app(&app);
-            let gi = st.ctx_target as usize;
-            if let Some(removed) = st.state.stock_delete(gi) {
-                st.save();
-                drop(st);
+            let removed = commit(&app, &[&rs, &rc], |st| {
+                let gi = st.ctx_target as usize;
+                st.state.stock_delete(gi)
+            });
+            if let Some(removed) = removed {
                 toast(&format!("🗑️ {}", t!("deleted", name = removed.name)));
-                rs();
-                rc();
             }
         }
     });
@@ -331,34 +326,31 @@ fn setup_modals(
                 ui.get_item_modal_tolerance_unit(),
             );
 
-            let mut st = lock_app(&app);
-            let gi = st.ctx_target as usize;
-
-            let edited = (is_edit && gi < st.state.stock.len()).then_some(gi);
-            let item = data::StockItem {
-                name: name.clone(),
-                cat,
-                qty,
-                obj,
-                tolerance,
-            };
-            if st.state.stock_put(edited, item).is_err() {
-                drop(st);
+            let saved = commit(&app, &[&rs, &rc], |st| {
+                let gi = st.ctx_target as usize;
+                let edited = (is_edit && gi < st.state.stock.len()).then_some(gi);
+                let item = data::StockItem {
+                    name: name.clone(),
+                    cat,
+                    qty,
+                    obj,
+                    tolerance,
+                };
+                st.state.stock_put(edited, item).ok()?;
+                Some(edited.is_some())
+            });
+            let Some(edited) = saved else {
                 toast(&format!("⚠️ {}", t!("already_listed")));
                 return;
-            }
-            let done = if edited.is_some() {
+            };
+            let done = if edited {
                 t!("edited", name = name)
             } else {
                 t!("added", name = name)
             };
             toast(&format!("✓ {done}"));
-            st.save();
-            drop(st);
             ui.set_item_modal_active(false);
             ui.set_item_modal_is_edit(false);
-            rs();
-            rc();
         }
     });
 
@@ -382,14 +374,12 @@ fn setup_modals(
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
             let val: i32 = ui.get_obj_modal_value_str().parse().unwrap_or(0).max(0);
-            let mut st = lock_app(&app);
-            let gi = st.ctx_target as usize;
-            if st.state.stock_set_target(gi, val) {
-                st.save();
-                drop(st);
+            let done = commit(&app, &[&rs, &rc], |st| {
+                let gi = st.ctx_target as usize;
+                st.state.stock_set_target(gi, val).then_some(())
+            });
+            if done.is_some() {
                 toast(&format!("✓ {}", t!("target_updated")));
-                rs();
-                rc();
             }
             ui.set_obj_modal_active(false);
         }
@@ -430,14 +420,12 @@ fn setup_modals(
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
             let val: i32 = ui.get_qty_modal_value_str().parse().unwrap_or(0).max(0);
-            let mut st = lock_app(&app);
-            let gi = st.ctx_target as usize;
-            if st.state.stock_set_quantity(gi, val) {
-                st.save();
-                drop(st);
+            let done = commit(&app, &[&rs, &rc], |st| {
+                let gi = st.ctx_target as usize;
+                st.state.stock_set_quantity(gi, val).then_some(())
+            });
+            if done.is_some() {
                 toast(&format!("✓ {}", t!("quantity_updated")));
-                rs();
-                rc();
             }
             ui.set_qty_modal_active(false);
         }
@@ -462,25 +450,21 @@ fn setup_courses(
         let rc = rc.clone();
         let toast = toast.clone();
         move |gi, new_checked| {
-            let mut st = lock_app(&app);
-            let gi = gi as usize;
-            let Some(item) = st.state.stock.get(gi) else {
-                return;
-            };
-            let (name, cat) = (item.name.clone(), item.cat.clone());
-            let key = bought_key(&st.config.active_profile, &cat, &name);
-            if new_checked {
-                if let Some(need) = st.state.shopping_tick(gi) {
-                    st.bought.insert(key, need);
-                    toast(&format!("✓ +{need} {name}"));
+            commit(&app, &[&rs, &rc], |st| {
+                let gi = gi as usize;
+                let item = st.state.stock.get(gi)?;
+                let (name, cat) = (item.name.clone(), item.cat.clone());
+                let key = bought_key(&st.config.active_profile, &cat, &name);
+                if new_checked {
+                    if let Some(need) = st.state.shopping_tick(gi) {
+                        st.bought.insert(key, need);
+                        toast(&format!("✓ +{need} {name}"));
+                    }
+                } else if let Some(added) = st.bought.remove(&key) {
+                    st.state.shopping_untick(gi, added);
                 }
-            } else if let Some(added) = st.bought.remove(&key) {
-                st.state.shopping_untick(gi, added);
-            }
-            st.save();
-            drop(st);
-            rs();
-            rc();
+                Some(())
+            });
         }
     });
 
@@ -494,16 +478,14 @@ fn setup_courses(
             if name.trim().is_empty() {
                 return;
             }
-            let mut st = lock_app(&app);
-            if !st.state.offstock_add(&name) {
-                drop(st);
+            let added = commit(&app, &[&rc], |st| {
+                st.state.offstock_add(&name).then_some(())
+            });
+            if added.is_none() {
                 toast(&format!("⚠️ {}", t!("already_listed")));
                 return;
             }
-            st.save();
-            drop(st);
             ui.set_offstock_input("".into());
-            rc();
         }
     });
 
@@ -511,11 +493,9 @@ fn setup_courses(
         let app = app_state.clone();
         let rc = rc.clone();
         move |name, done| {
-            let mut st = lock_app(&app);
-            if st.state.offstock_toggle(&name, done) {
-                st.save();
-            }
-            drop(st);
+            commit(&app, &[], |st| {
+                st.state.offstock_toggle(&name, done).then_some(())
+            });
             rc();
         }
     });
@@ -524,12 +504,11 @@ fn setup_courses(
         let app = app_state.clone();
         let rc = rc.clone();
         move || {
-            let mut st = lock_app(&app);
-            st.state.offstock_clear_done();
-            st.bought.clear();
-            st.save();
-            drop(st);
-            rc();
+            commit(&app, &[&rc], |st| {
+                st.state.offstock_clear_done();
+                st.bought.clear();
+                Some(())
+            });
         }
     });
 
@@ -538,13 +517,12 @@ fn setup_courses(
         let rc = rc.clone();
         let toast = toast.clone();
         move || {
-            let mut st = lock_app(&app);
-            st.state.checked.clear();
-            st.bought.clear();
-            st.save();
-            drop(st);
+            commit(&app, &[&rc], |st| {
+                st.state.checked.clear();
+                st.bought.clear();
+                Some(())
+            });
             toast(&format!("🔄 {}", t!("reset")));
-            rc();
         }
     });
 }
@@ -618,28 +596,30 @@ fn setup_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rm: &RefreshFn, toas
                 .to_string();
             let is_edit = ui.get_meal_modal_is_edit();
 
-            let mut st = lock_app(&app);
             let entry = data::MealEntry {
                 time,
                 label: label.clone(),
                 accent,
                 content,
             };
-            let msg = if is_edit {
-                let i = st.meal_target as usize;
-                if i < st.state.meals.len() {
-                    st.state.meals[i] = entry;
+            commit(&app, &[&rm], |st| {
+                if is_edit {
+                    let i = st.meal_target as usize;
+                    if i < st.state.meals.len() {
+                        st.state.meals[i] = entry;
+                    }
+                } else {
+                    st.state.meals.push(entry);
                 }
-                format!("✓ {}", t!("edited", name = label))
+                Some(())
+            });
+            let done = if is_edit {
+                t!("edited", name = label)
             } else {
-                st.state.meals.push(entry);
-                format!("✓ {}", t!("added", name = label))
+                t!("added", name = label)
             };
-            st.save();
-            drop(st);
-            toast(&msg);
+            toast(&format!("✓ {done}"));
             ui.set_meal_modal_active(false);
-            rm();
         }
     });
 
@@ -649,19 +629,15 @@ fn setup_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rm: &RefreshFn, toas
         let rm = rm.clone();
         let toast = toast.clone();
         move |idx| {
-            let mut st = lock_app(&app);
-            let i = idx as usize;
-            if i < st.state.meals.len() {
-                let name = st.state.meals[i].label.clone();
-                st.state.meals.remove(i);
-                st.save();
-                drop(st);
-                let Some(ui) = ui_weak.upgrade() else { return };
-                ui.set_meal_modal_active(false);
-                let msg = format!("🗑️ {}", t!("deleted", name = name));
-                toast(&msg);
-                rm();
-            }
+            let removed = commit(&app, &[], |st| {
+                let i = idx as usize;
+                (i < st.state.meals.len()).then(|| st.state.meals.remove(i).label)
+            });
+            let Some(name) = removed else { return };
+            let Some(ui) = ui_weak.upgrade() else { return };
+            ui.set_meal_modal_active(false);
+            toast(&format!("🗑️ {}", t!("deleted", name = name)));
+            rm();
         }
     });
 }
