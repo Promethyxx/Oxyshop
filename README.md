@@ -104,6 +104,13 @@ Usage: [USAGE.md](USAGE.md) · Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.
 1. Download the latest release from [Releases](https://github.com/Promethyxx/Oxyshop/releases)
 
    On Windows, Oxyshop is also on the [Microsoft Store](https://apps.microsoft.com/detail/9PL4QC0MDP6B): `winget install 9PL4QC0MDP6B --source msstore`
+
+   On Windows, Oxyshop can also be installed with [Scoop](https://scoop.sh):
+
+   ```powershell
+   scoop bucket add promethyxx https://github.com/Promethyxx/scoop-bucket
+   scoop install promethyxx/oxyshop
+   ```
 2. Run the executable - no installation needed
 3. Set up your profile, it will be stored in a JSON
 4. You can import or export JSON profile
