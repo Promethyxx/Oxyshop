@@ -80,10 +80,13 @@ Usage: [USAGE.md](USAGE.md) · Build: [BUILD.md](BUILD.md) · Privacy: [PRIVACY.
 ## Screenshots
 
 <p align="center">
-  <img src="assets/screenshots/oxyshop_1.png" alt="Stock, dark theme" width="49%">
+  <img src="assets/screenshots/Oxyshop_en_1.png" alt="Stock, dark theme" width="49%">
 </p>
 <p align="center">
-  <img src="assets/screenshots/oxyshop_2.png" alt="Shopping list, light theme" width="49%">
+  <img src="assets/screenshots/Oxyshop_en_2.png" alt="Shopping list, light theme" width="49%">
+</p>
+<p align="center">
+  <img src="assets/screenshots/Oxyshop_en_3.png" alt="Meals menu, dark theme" width="49%">
 </p>
 
 ## Features
