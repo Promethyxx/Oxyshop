@@ -20,7 +20,7 @@ path = "src/main.rs"
 required-features = ["desktop"]
 
 [lib]
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
 name = "oxyshop_and"
 path = "src/lib.rs"
 
