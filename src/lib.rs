@@ -143,11 +143,11 @@ pub fn run() {
 
     ui.set_app_version(env!("CARGO_PKG_VERSION").into());
 
-    language::apply(&ui, &config.language);
+    language::apply(&ui, &config.prefs.language);
     ui.global::<crate::ConfigStore>()
         .set_language_names(language::names());
     ui.global::<crate::ConfigStore>()
-        .set_language_index(language::index(&config.language));
+        .set_language_index(language::index(&config.prefs.language));
 
     let views = Views::new(&ui, &app_state);
     populate_initial(&ui, &app_state, &views);
@@ -253,18 +253,18 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views) 
     ui.set_cat_icons(app::categories::icon_model());
     ui.set_cat_colors(app::categories::color_model());
     ui.global::<crate::ConfigStore>()
-        .set_cfg_url(st.config.url.clone().into());
+        .set_cfg_url(st.config.servers.url.clone().into());
     ui.global::<crate::ConfigStore>()
-        .set_cfg_user(st.config.user.clone().into());
+        .set_cfg_user(st.config.servers.user.clone().into());
     ui.global::<crate::ConfigStore>()
-        .set_cfg_pass(st.config.pass.clone().into());
+        .set_cfg_pass(st.config.servers.pass.clone().into());
     ui.global::<crate::ConfigStore>()
         .set_extras(app::config::extra_model(&st.config));
 
     ui.global::<crate::ConfigStore>()
-        .set_cfg_backup_local(st.config.backup_local);
+        .set_cfg_backup_local(st.config.prefs.backup_local);
     ui.global::<crate::ConfigStore>()
-        .set_cfg_backup_webdav(st.config.backup_webdav);
+        .set_cfg_backup_webdav(st.config.prefs.backup_webdav);
     ui.global::<crate::ConfigStore>()
         .set_cfg_data_dir_display(st.config.data_dir_display().into());
     ui.global::<crate::ConfigStore>()
@@ -273,26 +273,26 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views) 
         .set_cfg_data_dir_edit(st.config.data_dir.clone().into());
 
     ui.global::<crate::ConfigStore>()
-        .set_cfg_tab_menu(st.config.tab_menu);
+        .set_cfg_tab_menu(st.config.prefs.tab_menu);
     ui.global::<crate::ConfigStore>()
-        .set_cfg_tab_stock(st.config.tab_stock);
+        .set_cfg_tab_stock(st.config.prefs.tab_stock);
     ui.global::<crate::ConfigStore>()
-        .set_cfg_tab_courses(st.config.tab_courses);
+        .set_cfg_tab_courses(st.config.prefs.tab_courses);
     ui.global::<crate::ConfigStore>()
-        .set_cfg_tab_wishlist(st.config.tab_wishlist);
+        .set_cfg_tab_wishlist(st.config.prefs.tab_wishlist);
     ui.global::<crate::ConfigStore>()
-        .set_cfg_notify_enabled(st.config.notify_enabled);
+        .set_cfg_notify_enabled(st.config.prefs.notify_enabled);
     ui.global::<crate::ConfigStore>()
-        .set_cfg_notify_days(st.config.notify_days);
+        .set_cfg_notify_days(st.config.prefs.notify_days);
     ui.global::<crate::ConfigStore>()
-        .set_cfg_notify_hour(st.config.notify_hour);
-    ui.set_current_tab(if st.config.tab_stock {
+        .set_cfg_notify_hour(st.config.prefs.notify_hour);
+    ui.set_current_tab(if st.config.prefs.tab_stock {
         Tab::Stock
-    } else if st.config.tab_menu {
+    } else if st.config.prefs.tab_menu {
         Tab::Menu
-    } else if st.config.tab_courses {
+    } else if st.config.prefs.tab_courses {
         Tab::Courses
-    } else if st.config.tab_wishlist {
+    } else if st.config.prefs.tab_wishlist {
         Tab::Wishlist
     } else {
         Tab::Config

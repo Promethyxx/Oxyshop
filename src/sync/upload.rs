@@ -1,6 +1,6 @@
 //! A single background thread sends the data to the cloud, one upload at a time.
 
-use crate::storage::DavConfig;
+use crate::storage::Config;
 use std::collections::VecDeque;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -9,10 +9,10 @@ use std::time::Duration;
 /// Longest time the closing window waits for the uploads.
 const FLUSH_LIMIT: Duration = Duration::from_secs(20);
 
-type Handler = Box<dyn Fn(DavConfig) + Send>;
+type Handler = Box<dyn Fn(Config) + Send>;
 
 enum Job {
-    Save(Box<DavConfig>),
+    Save(Box<Config>),
     Flush(Sender<()>),
 }
 
@@ -34,11 +34,11 @@ impl Default for Uploader {
 
 impl Uploader {
     /// The handler exchanges the data of a profile with the servers, on the upload thread.
-    pub fn run_with(&self, handler: impl Fn(DavConfig) + Send + 'static) {
+    pub fn run_with(&self, handler: impl Fn(Config) + Send + 'static) {
         *self.handler.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(handler));
     }
 
-    pub fn save(&self, config: DavConfig) {
+    pub fn save(&self, config: Config) {
         if self.jobs.send(Job::Save(Box::new(config))).is_err() {
             eprintln!("sync: upload thread stopped");
         }
@@ -100,11 +100,14 @@ fn worker(queue: &Receiver<Job>, handler: &Mutex<Option<Handler>>) {
 mod tests {
     use super::*;
 
-    fn config(profile: &str, url: &str) -> DavConfig {
-        DavConfig {
+    fn config(profile: &str, url: &str) -> Config {
+        Config {
             active_profile: profile.into(),
-            url: url.into(),
-            ..DavConfig::default()
+            servers: crate::storage::Servers {
+                url: url.into(),
+                ..Default::default()
+            },
+            ..Config::default()
         }
     }
 
@@ -117,7 +120,7 @@ mod tests {
             if cfg.active_profile == "first" {
                 let _ = wait.recv();
             }
-            let _ = seen.send((cfg.active_profile, cfg.url));
+            let _ = seen.send((cfg.active_profile, cfg.servers.url));
         });
         uploader.save(config("first", ""));
         for (profile, url) in [("a", "one"), ("b", "two"), ("a", "three")] {

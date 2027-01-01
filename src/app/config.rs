@@ -9,7 +9,7 @@ use crate::sheets::{self, SheetFormat};
 #[cfg(not(target_os = "android"))]
 use crate::storage::default_export_path;
 use crate::storage::{
-    DavAccount, DavConfig, MAX_EXTRA, backup_local_fn, backup_on_exit, clear_config, dav_test,
+    Config, DavAccount, MAX_EXTRA, Prefs, backup_local_fn, backup_on_exit, clear_config, dav_test,
     export_json_to, import_json,
 };
 use crate::sync::cloud::Cloud;
@@ -17,8 +17,9 @@ use crate::{AppWindow, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
 
-pub fn extra_model(config: &DavConfig) -> slint::ModelRc<DavRow> {
+pub fn extra_model(config: &Config) -> slint::ModelRc<DavRow> {
     let rows: Vec<DavRow> = config
+        .servers
         .extra
         .iter()
         .map(|a| DavRow {
@@ -47,9 +48,9 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
             let Some(ui) = ui_weak.upgrade() else { return };
             {
                 let mut st = lock_app(&app);
-                st.config.language = language::code(index).to_string();
+                st.config.prefs.language = language::code(index).to_string();
                 crate::warn::save_settings(&st.config);
-                language::apply(&ui, &st.config.language);
+                language::apply(&ui, &st.config.prefs.language);
                 #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::write_snapshot(&st);
             }
@@ -71,9 +72,11 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
             let Some(ui) = ui_weak.upgrade() else { return };
             {
                 let mut st = lock_app(&app);
-                st.config.url = ui.global::<crate::ConfigStore>().get_cfg_url().to_string();
-                st.config.user = ui.global::<crate::ConfigStore>().get_cfg_user().to_string();
-                st.config.pass = ui.global::<crate::ConfigStore>().get_cfg_pass().to_string();
+                st.config.servers.url = ui.global::<crate::ConfigStore>().get_cfg_url().to_string();
+                st.config.servers.user =
+                    ui.global::<crate::ConfigStore>().get_cfg_user().to_string();
+                st.config.servers.pass =
+                    ui.global::<crate::ConfigStore>().get_cfg_pass().to_string();
                 crate::warn::save_settings(&st.config);
             }
             toast(&saved_message(&lock_app(&app).config));
@@ -90,9 +93,11 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
             let Some(ui) = ui_weak.upgrade() else { return };
             {
                 let mut st = lock_app(&app);
-                st.config.url = ui.global::<crate::ConfigStore>().get_cfg_url().to_string();
-                st.config.user = ui.global::<crate::ConfigStore>().get_cfg_user().to_string();
-                st.config.pass = ui.global::<crate::ConfigStore>().get_cfg_pass().to_string();
+                st.config.servers.url = ui.global::<crate::ConfigStore>().get_cfg_url().to_string();
+                st.config.servers.user =
+                    ui.global::<crate::ConfigStore>().get_cfg_user().to_string();
+                st.config.servers.pass =
+                    ui.global::<crate::ConfigStore>().get_cfg_pass().to_string();
                 crate::warn::save_settings(&st.config);
             }
             let account = lock_app(&app).config.primary();
@@ -155,16 +160,19 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
             {
                 let mut st = lock_app(&app);
                 st.conflicts.clear();
-                let language = std::mem::take(&mut st.config.language);
+                let language = std::mem::take(&mut st.config.prefs.language);
                 let tokens =
                     Cloud::ALL.map(|cloud| std::mem::take(cloud.token_mut(&mut st.config)));
                 let profiles = std::mem::take(&mut st.config.profiles);
                 let active_profile = std::mem::take(&mut st.config.active_profile);
-                st.config = DavConfig {
-                    language,
+                st.config = Config {
+                    prefs: Prefs {
+                        language,
+                        ..Prefs::default()
+                    },
                     profiles,
                     active_profile,
-                    ..DavConfig::default()
+                    ..Config::default()
                 };
                 for (cloud, token) in Cloud::ALL.into_iter().zip(tokens) {
                     *cloud.token_mut(&mut st.config) = token;
@@ -181,9 +189,9 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
             ui.global::<crate::ConfigStore>()
                 .set_cfg_notify_enabled(true);
             ui.global::<crate::ConfigStore>()
-                .set_cfg_notify_days(DavConfig::default().notify_days);
+                .set_cfg_notify_days(Config::default().prefs.notify_days);
             ui.global::<crate::ConfigStore>()
-                .set_cfg_notify_hour(DavConfig::default().notify_hour);
+                .set_cfg_notify_hour(Config::default().prefs.notify_hour);
             toast(&format!("🗑️ {}", t!("config_cleared")));
             rsync();
         }
@@ -197,8 +205,8 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
             let mut st = lock_app(&app);
-            if st.config.extra.len() < MAX_EXTRA {
-                st.config.extra.push(DavAccount::default());
+            if st.config.servers.extra.len() < MAX_EXTRA {
+                st.config.servers.extra.push(DavAccount::default());
             }
             ui.global::<crate::ConfigStore>()
                 .set_extras(extra_model(&st.config));
@@ -209,7 +217,7 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         let app = app_state.clone();
         move |index, field, text| {
             let mut st = lock_app(&app);
-            let Some(account) = st.config.extra.get_mut(index as usize) else {
+            let Some(account) = st.config.servers.extra.get_mut(index as usize) else {
                 return;
             };
             match field {
@@ -238,7 +246,12 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         let app = app_state.clone();
         let toast = toast.clone();
         move |index| {
-            let account = lock_app(&app).config.extra.get(index as usize).cloned();
+            let account = lock_app(&app)
+                .config
+                .servers
+                .extra
+                .get(index as usize)
+                .cloned();
             let Some(account) = account.filter(DavAccount::is_complete) else {
                 toast(&format!("⚠️ {}", t!("fill_fields")));
                 return;
@@ -263,8 +276,8 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
             let Some(ui) = ui_weak.upgrade() else { return };
             {
                 let mut st = lock_app(&app);
-                if (index as usize) < st.config.extra.len() {
-                    st.config.extra.remove(index as usize);
+                if (index as usize) < st.config.servers.extra.len() {
+                    st.config.servers.extra.remove(index as usize);
                 }
                 crate::warn::save_settings(&st.config);
                 ui.global::<crate::ConfigStore>()
@@ -382,7 +395,7 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         move |val| {
             {
                 let mut st = lock_app(&app);
-                st.config.backup_local = val;
+                st.config.prefs.backup_local = val;
                 crate::warn::save_settings(&st.config);
             }
             if let Some(ui) = ui_weak.upgrade() {
@@ -397,7 +410,7 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         move |val| {
             {
                 let mut st = lock_app(&app);
-                st.config.backup_webdav = val;
+                st.config.prefs.backup_webdav = val;
                 crate::warn::save_settings(&st.config);
             }
             if let Some(ui) = ui_weak.upgrade() {
@@ -431,10 +444,10 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         move |idx, val| {
             let mut st = lock_app(&app);
             match idx {
-                0 => st.config.tab_menu = val,
-                1 => st.config.tab_stock = val,
-                4 => st.config.tab_wishlist = val,
-                _ => st.config.tab_courses = val,
+                0 => st.config.prefs.tab_menu = val,
+                1 => st.config.prefs.tab_stock = val,
+                4 => st.config.prefs.tab_wishlist = val,
+                _ => st.config.prefs.tab_courses = val,
             }
             crate::warn::save_settings(&st.config);
         }
@@ -446,7 +459,7 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         move |val| {
             {
                 let mut st = lock_app(&app);
-                st.config.notify_enabled = val;
+                st.config.prefs.notify_enabled = val;
                 crate::warn::save_settings(&st.config);
                 #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::settings_changed(&st);
@@ -465,14 +478,16 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
             let (days, hour) = {
                 let mut st = lock_app(&app);
                 if field == 0 {
-                    st.config.notify_days = (st.config.notify_days + delta).clamp(0, 60);
+                    st.config.prefs.notify_days =
+                        (st.config.prefs.notify_days + delta).clamp(0, 60);
                 } else {
-                    st.config.notify_hour = (st.config.notify_hour + delta).rem_euclid(24);
+                    st.config.prefs.notify_hour =
+                        (st.config.prefs.notify_hour + delta).rem_euclid(24);
                 }
                 crate::warn::save_settings(&st.config);
                 #[cfg(any(target_os = "android", target_os = "windows"))]
                 crate::notify::settings_changed(&st);
-                (st.config.notify_days, st.config.notify_hour)
+                (st.config.prefs.notify_days, st.config.prefs.notify_hour)
             };
             if let Some(ui) = ui_weak.upgrade() {
                 ui.global::<crate::ConfigStore>().set_cfg_notify_days(days);
@@ -527,7 +542,7 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
     });
 }
 
-fn saved_message(config: &DavConfig) -> String {
+fn saved_message(config: &Config) -> String {
     if config.has_plain_http() {
         format!("⚠️ {}", t!("plain_http"))
     } else {

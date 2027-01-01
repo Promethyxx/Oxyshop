@@ -59,7 +59,7 @@ fn stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
             .global::<crate::StockStore>()
             .get_stock_search()
             .to_string();
-        let cats = make_categories(&st.state, &search, st.config.date_year_first);
+        let cats = make_categories(&st.state, &search, st.config.prefs.date_year_first);
         ui.global::<crate::StockStore>().set_categories(cats);
         ui.set_cat_rows(make_cat_rows(&st.state));
         set_wishes(&ui, &st.state);
@@ -90,7 +90,7 @@ fn stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
             &st.state,
             &search,
             desc,
-            st.config.date_year_first,
+            st.config.prefs.date_year_first,
         ));
     })
 }

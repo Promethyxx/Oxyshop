@@ -1,7 +1,7 @@
 //! Tells the user about failures from places that have no access to the window.
 
 use crate::AppWindow;
-use crate::storage::{DavConfig, save_config};
+use crate::storage::{Config, save_config};
 use slint::ComponentHandle;
 use std::sync::OnceLock;
 
@@ -27,7 +27,7 @@ pub fn user(message: String) {
     });
 }
 
-pub fn save_settings(config: &DavConfig) {
+pub fn save_settings(config: &Config) {
     if let Err(e) = save_config(config) {
         eprintln!("config: {e}");
         user(format!("⚠️ {}", t!("save_failed", error = e.to_string())));

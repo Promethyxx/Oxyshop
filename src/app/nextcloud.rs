@@ -91,9 +91,9 @@ fn wait_for_login(
 
 fn apply(ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected, refresh: &Refresh) {
     let mut st = lock_app(app);
-    st.config.url = connected.url;
-    st.config.user = connected.creds.login_name;
-    st.config.pass = connected.creds.app_password;
+    st.config.servers.url = connected.url;
+    st.config.servers.user = connected.creds.login_name;
+    st.config.servers.pass = connected.creds.app_password;
     crate::warn::save_settings(&st.config);
     let loaded = connected.remote.is_some();
     if let Some(mut remote) = connected.remote {
@@ -105,11 +105,11 @@ fn apply(ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected, refresh: &
     st.session_states.clear();
     st.save();
     ui.global::<crate::ConfigStore>()
-        .set_cfg_url(st.config.url.clone().into());
+        .set_cfg_url(st.config.servers.url.clone().into());
     ui.global::<crate::ConfigStore>()
-        .set_cfg_user(st.config.user.clone().into());
+        .set_cfg_user(st.config.servers.user.clone().into());
     ui.global::<crate::ConfigStore>()
-        .set_cfg_pass(st.config.pass.clone().into());
+        .set_cfg_pass(st.config.servers.pass.clone().into());
     drop(st);
     for f in &refresh.all {
         f();
@@ -135,7 +135,7 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         toast: toast.clone(),
     };
 
-    let url = lock_app(app_state).config.url.clone();
+    let url = lock_app(app_state).config.servers.url.clone();
     let (server, folder) = nextcloud::split_dav_url(&url)
         .unwrap_or_else(|| (String::new(), DEFAULT_FOLDER.to_string()));
     ui.global::<crate::ConfigStore>()

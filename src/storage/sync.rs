@@ -1,4 +1,4 @@
-use super::config::{DavAccount, DavConfig, validate_dav_url};
+use super::config::{Config, DavAccount, validate_dav_url};
 use super::local::{
     backup_local_fn, is_backup_of, load_local, save_local, sibling, ts_filename, write_atomic,
 };
@@ -113,10 +113,10 @@ fn purge_dav_backups(
 
 /// Full backup on exit (local + WebDAV), returns once it is sent.
 /// A failure is noted, to be told at the next start.
-pub fn backup_on_exit(cfg: &DavConfig, state: &AppState) {
+pub fn backup_on_exit(cfg: &Config, state: &AppState) {
     backup_local_fn(cfg, state);
     let accounts = cfg.accounts();
-    if !cfg.backup_webdav || accounts.is_empty() {
+    if !cfg.prefs.backup_webdav || accounts.is_empty() {
         return;
     }
     let prefix = profiles::backup_prefix(&cfg.active_profile);
@@ -143,12 +143,12 @@ pub fn backup_on_exit(cfg: &DavConfig, state: &AppState) {
     }
 }
 
-fn failed_backup_mark(cfg: &DavConfig) -> std::path::PathBuf {
+fn failed_backup_mark(cfg: &Config) -> std::path::PathBuf {
     sibling(&data_path(cfg), ".backup-failed")
 }
 
 /// Whether the last backup sent to the servers failed, telling it only once.
-pub fn take_failed_backup(cfg: &DavConfig) -> bool {
+pub fn take_failed_backup(cfg: &Config) -> bool {
     std::fs::remove_file(failed_backup_mark(cfg)).is_ok()
 }
 
@@ -260,7 +260,7 @@ impl Source {
     }
 }
 
-fn sources(cfg: &DavConfig) -> Vec<Source> {
+fn sources(cfg: &Config) -> Vec<Source> {
     let mut sources: Vec<Source> = cfg.accounts().into_iter().map(Source::Dav).collect();
     sources.extend(
         Cloud::ALL
@@ -304,11 +304,11 @@ fn fingerprint(text: &str) -> u64 {
 /// The data as last agreed with each server.
 type References = BTreeMap<String, serde_json::Value>;
 
-fn reference_file(cfg: &DavConfig) -> std::path::PathBuf {
+fn reference_file(cfg: &Config) -> std::path::PathBuf {
     sibling(&data_path(cfg), ".sync")
 }
 
-fn read_references(cfg: &DavConfig) -> References {
+fn read_references(cfg: &Config) -> References {
     let mut references = std::fs::read_to_string(reference_file(cfg))
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())
@@ -342,7 +342,7 @@ fn adopt_old_name(references: &mut References, cloud: Cloud, token: &str) {
 }
 
 /// Drops what was agreed with a cloud, in every profile: another account may follow.
-pub fn forget_references(cfg: &DavConfig, cloud: Cloud) {
+pub fn forget_references(cfg: &Config, cloud: Cloud) {
     let prefix = format!("{} ", cloud.key());
     for profile in &cfg.profiles {
         let cfg = cfg.for_profile(&profile.slug);
@@ -355,7 +355,7 @@ pub fn forget_references(cfg: &DavConfig, cloud: Cloud) {
     }
 }
 
-fn write_references(cfg: &DavConfig, references: &References) {
+fn write_references(cfg: &Config, references: &References) {
     let path = reference_file(cfg);
     let written = path
         .parent()
@@ -369,7 +369,7 @@ fn write_references(cfg: &DavConfig, references: &References) {
 
 /// The reference of one server after a conflict was settled in favour of either side:
 /// the server value becomes the agreed one, so that the next exchange asks nothing.
-pub fn settle_reference(cfg: &DavConfig, conflict: &SyncConflict) {
+pub fn settle_reference(cfg: &Config, conflict: &SyncConflict) {
     let mut references = read_references(cfg);
     if let Some(base) = references.get_mut(&conflict.source) {
         merge::patch(base, &conflict.change.path, conflict.change.remote.as_ref());
@@ -391,7 +391,7 @@ pub struct Reading {
     error: Option<String>,
 }
 
-pub fn sync_read(cfg: &DavConfig) -> Result<Reading, String> {
+pub fn sync_read(cfg: &Config) -> Result<Reading, String> {
     let client = make_client()?;
     let marker = profiles::marker_file(&cfg.active_profile);
     let data = profiles::data_file(&cfg.active_profile);
@@ -463,7 +463,7 @@ impl Reading {
     /// it, but not over what was changed since.
     pub fn merge(
         self,
-        cfg: &DavConfig,
+        cfg: &Config,
         local: Option<&AppState>,
         opened_with: Option<&AppState>,
     ) -> Result<Merged, String> {
@@ -537,7 +537,7 @@ impl Merged {
     }
 
     /// Sends to the servers what they miss. The local copy must be saved first.
-    pub fn push(self, cfg: &DavConfig) -> Result<(), String> {
+    pub fn push(self, cfg: &Config) -> Result<(), String> {
         let marker = marker_body(now_ts());
         let marker_name = profiles::marker_file(&cfg.active_profile);
         let data_name = profiles::data_file(&cfg.active_profile);
@@ -564,7 +564,7 @@ impl Merged {
 
 /// Opens a profile: merges the local copy with the servers and updates both.
 /// Fails when no server holds any data.
-pub fn sync_load(cfg: &DavConfig) -> Result<(AppState, Vec<SyncConflict>), String> {
+pub fn sync_load(cfg: &Config) -> Result<(AppState, Vec<SyncConflict>), String> {
     let reading = sync_read(cfg)?;
     if !reading.has_data() {
         return Err(reading
@@ -590,14 +590,14 @@ pub fn sync_load(cfg: &DavConfig) -> Result<(AppState, Vec<SyncConflict>), Strin
 }
 
 #[cfg(test)]
-pub fn sync_save(cfg: &DavConfig, state: &AppState) -> Result<(), String> {
+pub fn sync_save(cfg: &Config, state: &AppState) -> Result<(), String> {
     let merged = sync_read(cfg)?.merge(cfg, Some(state), None)?;
     save_local(cfg, &merged.state).map_err(|e| e.to_string())?;
     merged.push(cfg)
 }
 
 /// Sends the local data of a profile the source has never seen.
-fn upload_missing(client: &reqwest::blocking::Client, source: &Source, cfg: &DavConfig) {
+fn upload_missing(client: &reqwest::blocking::Client, source: &Source, cfg: &Config) {
     let name = profiles::data_file(&cfg.active_profile);
     let Some(body) = load_local(cfg).and_then(|s| serde_json::to_string_pretty(&s).ok()) else {
         return;
@@ -618,7 +618,7 @@ fn upload_missing(client: &reqwest::blocking::Client, source: &Source, cfg: &Dav
 }
 
 /// Merges the profile list of every reachable source and writes it back where it differs.
-pub fn sync_profiles(cfg: &DavConfig, main_is_empty: bool) -> Result<Vec<Profile>, String> {
+pub fn sync_profiles(cfg: &Config, main_is_empty: bool) -> Result<Vec<Profile>, String> {
     let client = make_client()?;
     let mut reached = Vec::new();
     let mut remote = Vec::new();
@@ -781,7 +781,7 @@ mod tests {
 
     #[test]
     fn a_forgotten_cloud_leaves_the_other_references() {
-        let mut cfg = DavConfig::default();
+        let mut cfg = Config::default();
         cfg.normalize_profiles();
         write_references(
             &cfg,

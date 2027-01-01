@@ -178,7 +178,7 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, toast: &ToastFn) {
     ui.global::<crate::StockStore>().on_stock_print(move || {
         let sheet = {
             let st = lock_app(&app);
-            sheet(&st.state, st.config.date_year_first)
+            sheet(&st.state, st.config.prefs.date_year_first)
         };
         #[cfg(target_os = "android")]
         let result = android::print(&sheet);

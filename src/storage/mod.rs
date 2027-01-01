@@ -8,8 +8,10 @@ pub use paths::app_dir;
 #[cfg(target_os = "android")]
 pub use paths::{android_data_dir, set_android_data_dir};
 
+#[cfg(test)]
+pub use config::Servers;
 pub use config::{
-    DavAccount, DavConfig, MAX_EXTRA, clear_config, load_config, plain_http, save_config,
+    Config, DavAccount, MAX_EXTRA, Prefs, clear_config, load_config, plain_http, save_config,
     set_aside_unreadable_config, store_token,
 };
 #[cfg(not(target_os = "android"))]

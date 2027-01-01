@@ -7,7 +7,7 @@ use slint::ComponentHandle;
 use crate::app::state::{App, lock_app};
 use crate::domain::data::AppState;
 use crate::domain::profiles::MAIN;
-use crate::storage::{DavConfig, load_local, save_local, sync_load, sync_profiles, sync_save};
+use crate::storage::{Config, load_local, save_local, sync_load, sync_profiles, sync_save};
 use crate::test_dav::Server;
 use crate::{AppWindow, wire};
 
@@ -32,9 +32,9 @@ fn screen() -> Result<Screen, slint::PlatformError> {
 }
 
 fn window(dir: std::path::PathBuf) -> Result<Screen, slint::PlatformError> {
-    let config = DavConfig {
+    let config = Config {
         data_dir: dir.to_string_lossy().into_owned(),
-        ..DavConfig::default()
+        ..Config::default()
     };
     let app = Arc::new(Mutex::new(App {
         state: AppState::with_defaults(),
@@ -433,9 +433,12 @@ fn settings_are_kept() -> Outcome {
     s.ui.global::<crate::ConfigStore>().invoke_extra_test(9);
     {
         let st = lock_app(&s.app);
-        assert_eq!((st.config.notify_days, st.config.notify_hour), (60, 23));
-        assert!(!st.config.backup_webdav && !st.config.tab_stock);
-        assert_eq!(st.config.extra.len(), 1);
+        assert_eq!(
+            (st.config.prefs.notify_days, st.config.prefs.notify_hour),
+            (60, 23)
+        );
+        assert!(!st.config.prefs.backup_webdav && !st.config.prefs.tab_stock);
+        assert_eq!(st.config.servers.extra.len(), 1);
     }
     s.ui.global::<crate::ConfigStore>().invoke_extra_remove(0);
     s.ui.global::<crate::ConfigStore>()
@@ -445,17 +448,20 @@ fn settings_are_kept() -> Outcome {
     s.ui.global::<crate::ConfigStore>().invoke_cfg_save();
     s.ui.global::<crate::ConfigStore>().invoke_cfg_clear();
     let st = lock_app(&s.app);
-    assert!(st.config.url.is_empty() && st.config.extra.is_empty());
+    assert!(st.config.servers.url.is_empty() && st.config.servers.extra.is_empty());
     Ok(())
 }
 
-fn server_config(server: &Server) -> DavConfig {
-    DavConfig {
-        url: server.url.clone(),
-        user: "u".into(),
-        pass: "p".into(),
+fn server_config(server: &Server) -> Config {
+    Config {
+        servers: crate::storage::Servers {
+            url: server.url.clone(),
+            user: "u".into(),
+            pass: "p".into(),
+            ..Default::default()
+        },
         data_dir: folder().to_string_lossy().into_owned(),
-        ..DavConfig::default()
+        ..Config::default()
     }
 }
 
@@ -796,7 +802,7 @@ fn the_newest_server_wins_and_damaged_files_are_reported() -> Outcome {
     std::thread::sleep(std::time::Duration::from_millis(1100));
     state.wish_add("New");
     sync_save(&server_config(&new), &state)?;
-    cfg.extra.push(crate::storage::DavAccount {
+    cfg.servers.extra.push(crate::storage::DavAccount {
         url: new.url.clone(),
         user: "u".into(),
         pass: "p".into(),
@@ -828,9 +834,9 @@ fn the_newest_server_wins_and_damaged_files_are_reported() -> Outcome {
 fn a_failed_upload_drops_the_badge_and_is_told_once() -> Outcome {
     let screen = screen()?;
     let mut st = lock_app(&screen.app);
-    st.config.url = "https://example.invalid/dav".into();
-    st.config.user = "u".into();
-    st.config.pass = "p".into();
+    st.config.servers.url = "https://example.invalid/dav".into();
+    st.config.servers.user = "u".into();
+    st.config.servers.pass = "p".into();
     assert_eq!(st.synced(Ok(())), None);
     assert_eq!(st.sync_state_int(), 1);
     assert_eq!(st.synced(Err("down".into())).as_deref(), Some("down"));
@@ -845,7 +851,7 @@ fn a_failed_upload_drops_the_badge_and_is_told_once() -> Outcome {
 fn two_devices_keep_each_others_changes_and_choose_on_conflicts() -> Outcome {
     let server = Server::start()?;
     let phone = server_config(&server);
-    let laptop = DavConfig {
+    let laptop = Config {
         data_dir: std::path::Path::new(&phone.data_dir)
             .join("laptop")
             .to_string_lossy()
@@ -890,9 +896,9 @@ fn an_upload_merges_and_the_conflict_is_settled_from_the_screen() -> Outcome {
     let server = Server::start()?;
     let (cfg, other) = {
         let mut st = lock_app(&screen.app);
-        st.config.url = server.url.clone();
-        st.config.user = "u".into();
-        st.config.pass = "p".into();
+        st.config.servers.url = server.url.clone();
+        st.config.servers.user = "u".into();
+        st.config.servers.pass = "p".into();
         let mut other = st.config.clone();
         other.data_dir = std::path::Path::new(&st.config.data_dir)
             .join("other")
@@ -933,9 +939,9 @@ fn what_is_typed_before_the_servers_answer_is_kept() -> Outcome {
     let server = Server::start()?;
     let (cfg, other) = {
         let mut st = lock_app(&screen.app);
-        st.config.url = server.url.clone();
-        st.config.user = "u".into();
-        st.config.pass = "p".into();
+        st.config.servers.url = server.url.clone();
+        st.config.servers.user = "u".into();
+        st.config.servers.pass = "p".into();
         let mut other = st.config.clone();
         other.data_dir = std::path::Path::new(&st.config.data_dir)
             .join("other")

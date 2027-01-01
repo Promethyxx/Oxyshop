@@ -4,7 +4,7 @@ use crate::app::state::{App, lock_app};
 use crate::app::views::Views;
 use crate::domain::data::AppState;
 use crate::domain::profiles::{self, MAIN, Profile};
-use crate::storage::{DavConfig, delete_local_data, load_local, sync_load, sync_profiles};
+use crate::storage::{Config, delete_local_data, load_local, sync_load, sync_profiles};
 use crate::{AppWindow, ProfileRow, RefreshFn, ToastFn};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -36,7 +36,7 @@ fn display_name(profile: &Profile) -> String {
     }
 }
 
-pub fn show(ui: &AppWindow, config: &DavConfig) {
+pub fn show(ui: &AppWindow, config: &Config) {
     let rows: Vec<ProfileRow> = config
         .live_profiles()
         .map(|p| ProfileRow {
@@ -206,7 +206,7 @@ pub fn resync(ui: &AppWindow, app: &Arc<Mutex<App>>, refreshers: &[RefreshFn]) {
     });
 }
 
-fn name_taken(config: &DavConfig, name: &str, except: Option<&str>) -> bool {
+fn name_taken(config: &Config, name: &str, except: Option<&str>) -> bool {
     let wanted = name.to_lowercase();
     config
         .live_profiles()

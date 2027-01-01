@@ -20,7 +20,7 @@ pub fn remove_expired(ui: &AppWindow, app: &Arc<Mutex<App>>, rs: &RefreshFn, rc:
     }
     let mut st = lock_app(app);
     let sync_configured = st.config.sync_configured();
-    if !st.config.auto_remove_expired || (sync_configured && !st.dav_ok) {
+    if !st.config.prefs.auto_remove_expired || (sync_configured && !st.dav_ok) {
         return;
     }
     let before = st.state.clone();
@@ -80,7 +80,7 @@ fn setup_auto_removal(
         let check = check.clone();
         move |val| {
             let mut st = lock_app(&app);
-            st.config.auto_remove_expired = val;
+            st.config.prefs.auto_remove_expired = val;
             crate::warn::save_settings(&st.config);
             drop(st);
             check();
@@ -88,7 +88,7 @@ fn setup_auto_removal(
     });
 
     ui.global::<crate::ConfigStore>()
-        .set_cfg_auto_remove(lock_app(app_state).config.auto_remove_expired);
+        .set_cfg_auto_remove(lock_app(app_state).config.prefs.auto_remove_expired);
 
     ui.global::<crate::ConfigStore>()
         .on_cfg_set_date_year_first({
@@ -96,7 +96,7 @@ fn setup_auto_removal(
             let rs = rs.clone();
             move |val| {
                 let mut st = lock_app(&app);
-                st.config.date_year_first = val;
+                st.config.prefs.date_year_first = val;
                 crate::warn::save_settings(&st.config);
                 drop(st);
                 rs();
@@ -104,7 +104,7 @@ fn setup_auto_removal(
         });
 
     ui.global::<crate::ConfigStore>()
-        .set_cfg_date_year_first(lock_app(app_state).config.date_year_first);
+        .set_cfg_date_year_first(lock_app(app_state).config.prefs.date_year_first);
 
     ui.global::<crate::ConfigStore>().on_cfg_save_tolerance({
         let app = app_state.clone();

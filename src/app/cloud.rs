@@ -206,7 +206,7 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         let st = lock_app(app_state);
         (
             Cloud::ALL.map(|cloud| st.config.connected(cloud)),
-            st.config.has_webdav() && !st.config.url.contains("/remote.php/dav"),
+            st.config.has_webdav() && !st.config.servers.url.contains("/remote.php/dav"),
         )
     };
     for (cloud, connected) in Cloud::ALL.into_iter().zip(connected) {

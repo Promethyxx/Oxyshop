@@ -1,4 +1,4 @@
-use super::config::DavConfig;
+use super::config::Config;
 #[cfg(target_os = "android")]
 use super::paths::local_dir;
 use super::paths::{backup_dir, data_path};
@@ -56,7 +56,7 @@ fn read_state(path: &Path) -> Option<AppState> {
     serde_json::from_str(&text).ok()
 }
 
-pub fn load_local(cfg: &DavConfig) -> Option<AppState> {
+pub fn load_local(cfg: &Config) -> Option<AppState> {
     let path = data_path(cfg);
     let state = read_state(&path).or_else(|| read_state(&sibling(&path, ".bak")));
     if state.is_none() {
@@ -66,7 +66,7 @@ pub fn load_local(cfg: &DavConfig) -> Option<AppState> {
     state
 }
 
-pub fn save_local(cfg: &DavConfig, state: &AppState) -> std::io::Result<()> {
+pub fn save_local(cfg: &Config, state: &AppState) -> std::io::Result<()> {
     let path = data_path(cfg);
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
@@ -97,8 +97,8 @@ pub(super) fn is_backup_of(file: &str, prefix: &str) -> bool {
 }
 
 /// Local backup, keeping the 30 most recent.
-pub fn backup_local_fn(cfg: &DavConfig, state: &AppState) {
-    if !cfg.backup_local {
+pub fn backup_local_fn(cfg: &Config, state: &AppState) {
+    if !cfg.prefs.backup_local {
         return;
     }
     let dir = backup_dir(cfg);
@@ -131,7 +131,7 @@ pub fn backup_local_fn(cfg: &DavConfig, state: &AppState) {
 
 /// True the first time it is called on a given day for a profile. Android closes the app
 /// without telling it, so the backup normally made on exit is made at startup instead.
-pub fn first_start_of_the_day(cfg: &DavConfig) -> bool {
+pub fn first_start_of_the_day(cfg: &Config) -> bool {
     let stamp = sibling(&data_path(cfg), ".daily");
     let today = jiff::ZonedDateTime::now().date().to_string();
     if std::fs::read_to_string(&stamp).is_ok_and(|seen| seen == today) {
@@ -143,10 +143,10 @@ pub fn first_start_of_the_day(cfg: &DavConfig) -> bool {
     true
 }
 
-pub fn delete_local_data(cfg: &DavConfig) {
+pub fn delete_local_data(cfg: &Config) {
     if let Some(state) = load_local(cfg) {
         backup_local_fn(cfg, &state);
-        if cfg.backup_local {
+        if cfg.prefs.backup_local {
             if let Err(e) = std::fs::remove_file(data_path(cfg)) {
                 eprintln!("profile: {e}");
             }
@@ -213,10 +213,10 @@ mod tests {
     }
 
     #[cfg(not(target_os = "android"))]
-    fn local_cfg(dir: &Path) -> DavConfig {
-        DavConfig {
+    fn local_cfg(dir: &Path) -> Config {
+        Config {
             data_dir: dir.to_string_lossy().into_owned(),
-            ..DavConfig::default()
+            ..Config::default()
         }
     }
 
@@ -292,7 +292,7 @@ mod tests {
     fn data_is_still_saved_when_local_backup_is_off() -> TestResult {
         let dir = scratch_dir("disabled")?;
         let mut cfg = local_cfg(&dir);
-        cfg.backup_local = false;
+        cfg.prefs.backup_local = false;
         save_local(&cfg, &state_with("x"))?;
         backup_local_fn(&cfg, &state_with("x"));
         let loaded = load_local(&cfg).ok_or("state not loaded")?;

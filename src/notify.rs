@@ -20,9 +20,9 @@ const FLAG_IMMUTABLE: i32 = 0x0400_0000;
 pub fn write_snapshot(app: &App) {
     let snapshot = Snapshot::new(
         &app.state,
-        app.config.notify_enabled,
-        app.config.notify_days,
-        app.config.notify_hour,
+        app.config.prefs.notify_enabled,
+        app.config.prefs.notify_days,
+        app.config.prefs.notify_hour,
         crate::i18n::locale(),
     );
     if let Err(e) = snapshot.save(&android_data_dir()) {
@@ -34,8 +34,8 @@ pub fn write_snapshot(app: &App) {
 pub fn apply(app: &App) {
     write_snapshot(app);
     let Some(plat) = platform::get() else { return };
-    let enabled = app.config.notify_enabled;
-    let delay = reminder::next_delay(&android_data_dir(), app.config.notify_hour);
+    let enabled = app.config.prefs.notify_enabled;
+    let delay = reminder::next_delay(&android_data_dir(), app.config.prefs.notify_hour);
     let _ = plat.with_activity(|env, activity| {
         let scheduler = system_service(env, activity, "jobscheduler")?;
         env.call_method(&scheduler, jni_str!("cancelAll"), jni_sig!("()V"), &[])?;
@@ -59,9 +59,9 @@ pub fn test(app: &App) {
     let lang = crate::i18n::locale().to_string();
     let message = Snapshot::new(
         &app.state,
-        app.config.notify_enabled,
-        app.config.notify_days,
-        app.config.notify_hour,
+        app.config.prefs.notify_enabled,
+        app.config.prefs.notify_days,
+        app.config.prefs.notify_hour,
         &lang,
     )
     .test_message(crate::domain::expiry::today());

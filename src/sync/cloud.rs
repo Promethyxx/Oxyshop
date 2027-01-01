@@ -1,4 +1,4 @@
-use crate::storage::DavConfig;
+use crate::storage::Config;
 use crate::sync::dropbox;
 use crate::sync::google;
 use crate::sync::oauth::Provider;
@@ -40,19 +40,19 @@ impl Cloud {
         }
     }
 
-    pub fn token(self, config: &DavConfig) -> &str {
+    pub fn token(self, config: &Config) -> &str {
         match self {
-            Cloud::Dropbox => &config.dropbox_token,
-            Cloud::Google => &config.google_token,
-            Cloud::OneDrive => &config.onedrive_token,
+            Cloud::Dropbox => &config.servers.dropbox_token,
+            Cloud::Google => &config.servers.google_token,
+            Cloud::OneDrive => &config.servers.onedrive_token,
         }
     }
 
-    pub fn token_mut(self, config: &mut DavConfig) -> &mut String {
+    pub fn token_mut(self, config: &mut Config) -> &mut String {
         match self {
-            Cloud::Dropbox => &mut config.dropbox_token,
-            Cloud::Google => &mut config.google_token,
-            Cloud::OneDrive => &mut config.onedrive_token,
+            Cloud::Dropbox => &mut config.servers.dropbox_token,
+            Cloud::Google => &mut config.servers.google_token,
+            Cloud::OneDrive => &mut config.servers.onedrive_token,
         }
     }
 

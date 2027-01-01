@@ -55,8 +55,9 @@ impl DavAccount {
     }
 }
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub struct DavConfig {
+/// The servers and clouds the data is exchanged with.
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
+pub struct Servers {
     #[serde(default)]
     pub url: String,
     #[serde(default)]
@@ -74,7 +75,16 @@ pub struct DavConfig {
     #[serde(default)]
     pub extra: Vec<DavAccount>,
     #[serde(default)]
-    pub data_dir: String,
+    pub dropbox_token: String,
+    #[serde(default)]
+    pub google_token: String,
+    #[serde(default)]
+    pub onedrive_token: String,
+}
+
+/// What the user chose on this device.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct Prefs {
     #[serde(default = "default_true")]
     pub backup_local: bool,
     #[serde(default = "default_true")]
@@ -99,30 +109,11 @@ pub struct DavConfig {
     pub date_year_first: bool,
     #[serde(default)]
     pub language: String,
-    #[serde(default)]
-    pub dropbox_token: String,
-    #[serde(default)]
-    pub google_token: String,
-    #[serde(default)]
-    pub onedrive_token: String,
-    #[serde(default)]
-    pub profiles: Vec<Profile>,
-    #[serde(default)]
-    pub active_profile: String,
 }
 
-impl Default for DavConfig {
+impl Default for Prefs {
     fn default() -> Self {
         Self {
-            url: String::new(),
-            user: String::new(),
-            pass: String::new(),
-            url2: String::new(),
-            user2: String::new(),
-            pass2: String::new(),
-            dav2_enabled: false,
-            extra: Vec::new(),
-            data_dir: String::new(),
             backup_local: true,
             backup_webdav: true,
             tab_menu: true,
@@ -135,9 +126,31 @@ impl Default for DavConfig {
             auto_remove_expired: false,
             date_year_first: false,
             language: String::new(),
-            dropbox_token: String::new(),
-            google_token: String::new(),
-            onedrive_token: String::new(),
+        }
+    }
+}
+
+/// `config.json`. The groups are flattened: the file keeps the layout it always had.
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
+pub struct Config {
+    #[serde(flatten)]
+    pub servers: Servers,
+    #[serde(flatten)]
+    pub prefs: Prefs,
+    #[serde(default)]
+    pub data_dir: String,
+    #[serde(default)]
+    pub profiles: Vec<Profile>,
+    #[serde(default)]
+    pub active_profile: String,
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            servers: Servers::default(),
+            prefs: Prefs::default(),
+            data_dir: String::new(),
             profiles: vec![Profile::default()],
             active_profile: String::new(),
         }
@@ -156,30 +169,32 @@ fn default_notify_hour() -> i32 {
     9
 }
 
-impl DavConfig {
+impl Config {
     pub fn is_complete(&self) -> bool {
-        !self.url.is_empty() && !self.user.is_empty() && !self.pass.is_empty()
+        !self.servers.url.is_empty()
+            && !self.servers.user.is_empty()
+            && !self.servers.pass.is_empty()
     }
 
     pub fn primary(&self) -> DavAccount {
         DavAccount {
-            url: self.url.clone(),
-            user: self.user.clone(),
-            pass: self.pass.clone(),
+            url: self.servers.url.clone(),
+            user: self.servers.user.clone(),
+            pass: self.servers.pass.clone(),
         }
     }
 
     /// Every WebDAV account that is filled in and has a valid address.
     pub fn accounts(&self) -> Vec<DavAccount> {
         std::iter::once(self.primary())
-            .chain(self.extra.iter().cloned())
+            .chain(self.servers.extra.iter().cloned())
             .filter(|a| a.is_complete() && validate_dav_url(&a.url).is_ok())
             .collect()
     }
 
     pub fn has_plain_http(&self) -> bool {
         std::iter::once(self.primary())
-            .chain(self.extra.iter().cloned())
+            .chain(self.servers.extra.iter().cloned())
             .any(|a| Url::parse(a.url.trim()).is_ok_and(|url| plain_http(&url)))
     }
 
@@ -192,7 +207,7 @@ impl DavConfig {
     }
 
     pub fn has_webdav(&self) -> bool {
-        self.is_complete() || self.extra.iter().any(DavAccount::is_complete)
+        self.is_complete() || self.servers.extra.iter().any(DavAccount::is_complete)
     }
 
     pub fn sync_configured(&self) -> bool {
@@ -279,7 +294,7 @@ pub fn set_aside_unreadable_config() -> Option<String> {
 
 fn set_aside(path: &Path) -> Option<String> {
     let readable =
-        std::fs::read_to_string(path).map(|text| serde_json::from_str::<DavConfig>(&text).is_ok());
+        std::fs::read_to_string(path).map(|text| serde_json::from_str::<Config>(&text).is_ok());
     match readable {
         Ok(true) => return None,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
@@ -293,9 +308,9 @@ fn set_aside(path: &Path) -> Option<String> {
     kept.file_name().map(|n| n.to_string_lossy().into_owned())
 }
 
-pub fn load_config() -> DavConfig {
+pub fn load_config() -> Config {
     let path = config_path();
-    let mut cfg: DavConfig = std::fs::read_to_string(&path)
+    let mut cfg: Config = std::fs::read_to_string(&path)
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();
@@ -303,32 +318,41 @@ pub fn load_config() -> DavConfig {
     let old = old_config_path();
     let old = old.as_deref();
     let mut moved = Vec::new();
-    let mut clear_text = open_secret(vault, "webdav", old, &mut cfg.pass, &mut moved);
+    let mut clear_text = open_secret(vault, "webdav", old, &mut cfg.servers.pass, &mut moved);
     for cloud in Cloud::ALL {
         let token = cloud.token_mut(&mut cfg);
         clear_text |= open_secret(vault, cloud.key(), old, token, &mut moved);
     }
 
-    if !cfg.url2.is_empty() {
-        open_secret(vault, &extra_name(0), old, &mut cfg.pass2, &mut moved);
-        if cfg.dav2_enabled && !cfg.user2.is_empty() && !cfg.pass2.is_empty() {
-            cfg.extra.insert(
+    if !cfg.servers.url2.is_empty() {
+        open_secret(
+            vault,
+            &extra_name(0),
+            old,
+            &mut cfg.servers.pass2,
+            &mut moved,
+        );
+        if cfg.servers.dav2_enabled
+            && !cfg.servers.user2.is_empty()
+            && !cfg.servers.pass2.is_empty()
+        {
+            cfg.servers.extra.insert(
                 0,
                 DavAccount {
-                    url: std::mem::take(&mut cfg.url2),
-                    user: std::mem::take(&mut cfg.user2),
-                    pass: std::mem::take(&mut cfg.pass2),
+                    url: std::mem::take(&mut cfg.servers.url2),
+                    user: std::mem::take(&mut cfg.servers.user2),
+                    pass: std::mem::take(&mut cfg.servers.pass2),
                 },
             );
         }
-        cfg.url2.clear();
-        cfg.user2.clear();
-        cfg.pass2.clear();
-        cfg.dav2_enabled = false;
+        cfg.servers.url2.clear();
+        cfg.servers.user2.clear();
+        cfg.servers.pass2.clear();
+        cfg.servers.dav2_enabled = false;
         clear_text = true;
     }
-    cfg.extra.truncate(MAX_EXTRA);
-    for (i, account) in cfg.extra.iter_mut().enumerate() {
+    cfg.servers.extra.truncate(MAX_EXTRA);
+    for (i, account) in cfg.servers.extra.iter_mut().enumerate() {
         clear_text |= open_secret(vault, &extra_name(i), old, &mut account.pass, &mut moved);
     }
     cfg.normalize_profiles();
@@ -342,24 +366,24 @@ pub fn load_config() -> DavConfig {
     cfg
 }
 
-pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
+pub fn save_config(cfg: &Config) -> std::io::Result<()> {
     let path = config_path();
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
     let mut stored = cfg.clone();
     let vault = Vault::system();
-    vault.seal(&account_name("webdav"), &mut stored.pass);
+    vault.seal(&account_name("webdav"), &mut stored.servers.pass);
     for cloud in Cloud::ALL {
         let token = cloud.token_mut(&mut stored);
         // A service may replace its token as it is used: the latest one is the one to keep
         *token = crate::sync::oauth::latest(token);
         vault.seal(&account_name(cloud.key()), token);
     }
-    for (i, account) in stored.extra.iter_mut().enumerate() {
+    for (i, account) in stored.servers.extra.iter_mut().enumerate() {
         vault.seal(&extra_account(i), &mut account.pass);
     }
-    for i in stored.extra.len()..MAX_EXTRA {
+    for i in stored.servers.extra.len()..MAX_EXTRA {
         vault.seal(&extra_account(i), &mut String::new());
     }
     let text = serde_json::to_string_pretty(&stored).map_err(std::io::Error::other)?;
@@ -422,7 +446,7 @@ mod tests {
 
     #[test]
     fn a_config_without_profiles_gets_the_main_one() {
-        let mut cfg: DavConfig = serde_json::from_str("{}").unwrap_or_default();
+        let mut cfg: Config = serde_json::from_str("{}").unwrap_or_default();
         cfg.active_profile = "gone".into();
         cfg.normalize_profiles();
         assert_eq!(cfg.live_profiles().count(), 1);
@@ -490,5 +514,22 @@ mod tests {
             "https://x.org/Oxyon/oxyshop/"
         );
         assert_eq!(folder("https://oxyshop"), "https://oxyshop/oxyshop/");
+    }
+
+    #[test]
+    fn the_file_keeps_its_flat_layout() -> Result<(), serde_json::Error> {
+        let old = r#"{"url":"https://x.org","user":"u","pass":"p","data_dir":"d",
+            "tab_menu":false,"notify_days":3,"language":"fr","dropbox_token":"t",
+            "active_profile":"main"}"#;
+        let cfg: Config = serde_json::from_str(old)?;
+        assert_eq!(cfg.servers.url, "https://x.org");
+        assert_eq!(cfg.servers.dropbox_token, "t");
+        assert!(!cfg.prefs.tab_menu && cfg.prefs.tab_stock);
+        assert_eq!((cfg.prefs.notify_days, cfg.prefs.notify_hour), (3, 9));
+        let saved = serde_json::to_value(&cfg)?;
+        for (key, value) in serde_json::from_str::<serde_json::Map<_, _>>(old)? {
+            assert_eq!(saved[&key], value, "{key}");
+        }
+        Ok(())
     }
 }

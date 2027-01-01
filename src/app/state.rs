@@ -8,7 +8,7 @@ use crate::domain::merge;
 use crate::domain::stock::Product;
 use crate::domain::wishlist::{WishColumn, WishGrouping, WishSection, format_price};
 use crate::storage::{
-    DavConfig, SyncConflict, backup_local_fn, load_local, save_local, settle_reference, sync_read,
+    Config, SyncConflict, backup_local_fn, load_local, save_local, settle_reference, sync_read,
 };
 use crate::sync::cloud::Cloud;
 use crate::sync::upload::Uploader;
@@ -22,7 +22,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 pub struct App {
     pub state: AppState,
-    pub config: DavConfig,
+    pub config: Config,
     pub dav_ok: bool,
     pub uploads: Uploader,
     pub ctx_target: Option<Product>,
@@ -156,7 +156,7 @@ pub fn commit<T>(
 
 /// Merges the data of one profile with the servers, on the upload thread.
 /// `Ok(true)` when the active profile received changes.
-pub fn exchange(app: &Mutex<App>, config: &DavConfig) -> Result<bool, String> {
+pub fn exchange(app: &Mutex<App>, config: &Config) -> Result<bool, String> {
     let reading = sync_read(config)?;
     let slug = &config.active_profile;
     let mut changed = false;

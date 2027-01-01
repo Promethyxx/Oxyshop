@@ -80,9 +80,9 @@ fn in_action_center(tag: &str) -> Outcome<bool> {
 fn snapshot(app: &App) -> Snapshot {
     Snapshot::new(
         &app.state,
-        app.config.notify_enabled,
-        app.config.notify_days,
-        app.config.notify_hour,
+        app.config.prefs.notify_enabled,
+        app.config.prefs.notify_days,
+        app.config.prefs.notify_hour,
         crate::i18n::locale(),
     )
 }

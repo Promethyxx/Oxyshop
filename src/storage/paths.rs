@@ -1,4 +1,4 @@
-use super::config::DavConfig;
+use super::config::Config;
 use crate::domain::profiles;
 use std::path::PathBuf;
 
@@ -156,7 +156,7 @@ fn is_writable(dir: &std::path::Path) -> bool {
 }
 
 /// Root data directory. On desktop: `app_dir` unless data_dir is set.
-pub(super) fn base_dir(cfg: &DavConfig) -> PathBuf {
+pub(super) fn base_dir(cfg: &Config) -> PathBuf {
     #[cfg(target_os = "android")]
     {
         let _ = cfg;
@@ -174,11 +174,11 @@ pub(super) fn base_dir(cfg: &DavConfig) -> PathBuf {
     }
 }
 
-pub(super) fn backup_dir(cfg: &DavConfig) -> PathBuf {
+pub(super) fn backup_dir(cfg: &Config) -> PathBuf {
     base_dir(cfg).join("backup")
 }
 
-pub(super) fn data_path(cfg: &DavConfig) -> PathBuf {
+pub(super) fn data_path(cfg: &Config) -> PathBuf {
     base_dir(cfg).join(profiles::data_file(&cfg.active_profile))
 }
 
