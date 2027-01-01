@@ -162,6 +162,7 @@ pub fn run() {
     if let Some(file) = unreadable {
         make_toast(&ui)(&format!("⚠️ {}", t!("config_unreadable", file = file)));
     }
+    warn::tell_pending();
     if connecting {
         lock_app(&app_state).uploads.save(config.clone());
         app::profiles::resync(&ui, &app_state, views.all());

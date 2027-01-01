@@ -208,6 +208,7 @@ conflict_all_local = "या उपकरणावरील सर्व ठे�
 conflict_all_server = "सर्व्हरवरील सर्व घ्या"
 import_confirm = "आयात केल्यास {} प्रोफाइलचा डेटा फाइलमधील डेटाने बदलला जाईल. हे क्लाउडवरही लागू होते."
 config_unreadable = "सेटिंग्ज वाचता आल्या नाहीत, %{file} म्हणून ठेवल्या"
+data_unreadable = "डेटा वाचता आला नाही, %{file} म्हणून ठेवला आहे"
 save_failed = "जतन करता आले नाही: %{error}"
 invalid_url = "अवैध URL: %{error}"
 backup_failed = "शेवटचा क्लाउड बॅकअप पाठवता आला नाही"

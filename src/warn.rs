@@ -3,9 +3,26 @@
 use crate::AppWindow;
 use crate::storage::{Config, save_config};
 use slint::ComponentHandle;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 static WINDOW: OnceLock<slint::Weak<AppWindow>> = OnceLock::new();
+/// Data is read before the window exists.
+static PENDING: Mutex<Option<String>> = Mutex::new(None);
+
+pub fn data_lost(message: String) {
+    if WINDOW.get().is_some() {
+        user(message);
+    } else {
+        *PENDING.lock().unwrap_or_else(|e| e.into_inner()) = Some(message);
+    }
+}
+
+pub fn tell_pending() {
+    let pending = PENDING.lock().unwrap_or_else(|e| e.into_inner()).take();
+    if let Some(message) = pending {
+        user(message);
+    }
+}
 
 pub fn watch(ui: &AppWindow) {
     let _ = WINDOW.set(ui.as_weak());

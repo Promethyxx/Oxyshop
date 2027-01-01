@@ -54,8 +54,29 @@ fn read_state(path: &Path) -> Option<AppState> {
     serde_json::from_str(&text).ok()
 }
 
+/// Renames data that cannot be read, so that the next save does not overwrite it.
+fn set_aside_unreadable(path: &Path) -> Option<String> {
+    match std::fs::read_to_string(path) {
+        Ok(text) if serde_json::from_str::<AppState>(&text).is_ok() => return None,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        _ => {}
+    }
+    // The previous save is older than the sync reference, which would read it as removals
+    let _ = std::fs::remove_file(sibling(path, ".sync"));
+    let kept = sibling(path, &format!(".unreadable-{}", ts_filename()));
+    if let Err(e) = std::fs::rename(path, &kept) {
+        report!("local data: {e}");
+        return None;
+    }
+    kept.file_name().map(|n| n.to_string_lossy().into_owned())
+}
+
 pub fn load_local(cfg: &Config) -> Option<AppState> {
     let path = data_path(cfg);
+    if let Some(file) = set_aside_unreadable(&path) {
+        report!("local data: unreadable, kept as {file}");
+        crate::warn::data_lost(format!("⚠️ {}", t!("data_unreadable", file = file)));
+    }
     let state = read_state(&path).or_else(|| read_state(&sibling(&path, ".bak")));
     if state.is_none() {
         // Without the data, the sync reference would read as everything having been removed
@@ -263,6 +284,27 @@ mod tests {
         std::fs::write(&path, "{\"stock\": [")?;
         let loaded = load_local(&cfg).ok_or("no fallback")?;
         assert!(loaded.checked.contains_key("first"));
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn a_corrupted_profile_is_kept_aside_and_forgets_the_sync_reference() -> TestResult {
+        let dir = scratch_dir("aside")?;
+        let cfg = local_cfg(&dir);
+        save_local(&cfg, &state_with("first"))?;
+        save_local(&cfg, &state_with("second"))?;
+        let path = data_path(&cfg);
+        std::fs::write(&path, "{\"stock\": [")?;
+        std::fs::write(sibling(&path, ".sync"), "{}")?;
+        assert!(load_local(&cfg).is_some());
+        assert!(!path.exists());
+        assert!(!sibling(&path, ".sync").exists());
+        let kept = std::fs::read_dir(path.parent().ok_or("no parent")?)?
+            .flatten()
+            .any(|e| e.file_name().to_string_lossy().contains(".unreadable-"));
+        assert!(kept);
         std::fs::remove_dir_all(&dir)?;
         Ok(())
     }
