@@ -5,7 +5,7 @@ use crate::data;
 use crate::oauth;
 use crate::profiles;
 use crate::state::{App, lock_app};
-use crate::storage::{backup_local_fn, cloud_fetch, make_client};
+use crate::storage::{backup_local_fn, cloud_fetch, forget_references, make_client};
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -84,6 +84,7 @@ fn apply(
     let mut st = lock_app(app);
     // With WebDAV already in use, the data on screen is the reference.
     let remote = connected.remote.filter(|_| !st.config.has_webdav());
+    forget_references(&st.config, cloud);
     *cloud.token_mut(&mut st.config) = connected.token;
     crate::warn::save_settings(&st.config);
     let loaded = remote.is_some();
@@ -152,6 +153,7 @@ fn setup_cloud(cloud: Cloud, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refres
         move || {
             {
                 let mut st = lock_app(&app);
+                forget_references(&st.config, cloud);
                 cloud.token_mut(&mut st.config).clear();
                 st.conflicts.clear();
                 crate::warn::save_settings(&st.config);

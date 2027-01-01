@@ -288,14 +288,13 @@ impl Source {
     fn id(&self) -> String {
         match self {
             Source::Dav(account) => format!("dav {} {}", account.user, account.folder_url()),
-            Source::Cloud(cloud, token) => {
-                format!("{} {:016x}", cloud.key(), fingerprint(token))
-            }
+            // Not the token: a service may replace it at any time
+            Source::Cloud(cloud, _) => cloud.key().to_string(),
         }
     }
 }
 
-/// FNV-1a, stable from one version of the application to the next.
+/// FNV-1a, as used in the names given by earlier versions.
 fn fingerprint(text: &str) -> u64 {
     text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
         (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
@@ -310,10 +309,50 @@ fn reference_file(cfg: &DavConfig) -> std::path::PathBuf {
 }
 
 fn read_references(cfg: &DavConfig) -> References {
-    std::fs::read_to_string(reference_file(cfg))
+    let mut references = std::fs::read_to_string(reference_file(cfg))
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    for cloud in Cloud::ALL {
+        adopt_old_name(&mut references, cloud, cloud.token(cfg));
+    }
+    references
+}
+
+/// Earlier versions named a cloud reference after its token. The one matching the
+/// current token is taken over, or else the only one there is.
+fn adopt_old_name(references: &mut References, cloud: Cloud, token: &str) {
+    if token.is_empty() || references.contains_key(cloud.key()) {
+        return;
+    }
+    let prefix = format!("{} ", cloud.key());
+    let exact = format!("{prefix}{:016x}", fingerprint(token));
+    let mut old = references.keys().filter(|name| name.starts_with(&prefix));
+    let found = if references.contains_key(&exact) {
+        Some(exact)
+    } else {
+        match (old.next(), old.next()) {
+            (Some(only), None) => Some(only.clone()),
+            _ => None,
+        }
+    };
+    if let Some(reference) = found.and_then(|name| references.remove(&name)) {
+        references.insert(cloud.key().to_string(), reference);
+    }
+}
+
+/// Drops what was agreed with a cloud, in every profile: another account may follow.
+pub fn forget_references(cfg: &DavConfig, cloud: Cloud) {
+    let prefix = format!("{} ", cloud.key());
+    for profile in &cfg.profiles {
+        let cfg = cfg.for_profile(&profile.slug);
+        let mut references = read_references(&cfg);
+        let before = references.len();
+        references.retain(|name, _| name != cloud.key() && !name.starts_with(&prefix));
+        if references.len() != before {
+            write_references(&cfg, &references);
+        }
+    }
 }
 
 fn write_references(cfg: &DavConfig, references: &References) {
@@ -709,6 +748,52 @@ mod tests {
                 "oxyshop_2027-01-01_000000.json",
                 "oxyshop_2027-01-02_000000.json"
             ]
+        );
+    }
+
+    #[test]
+    fn a_cloud_reference_does_not_depend_on_the_token() {
+        let id = |token: &str| Source::Cloud(Cloud::OneDrive, token.into()).id();
+        assert_eq!(id("first"), id("second"));
+    }
+
+    #[test]
+    fn a_reference_named_after_a_token_is_taken_over() {
+        let old = |token: &str| format!("onedrive {:016x}", fingerprint(token));
+        let mut references = References::from([
+            (old("now"), serde_json::json!(1)),
+            (old("before"), serde_json::json!(2)),
+        ]);
+        adopt_old_name(&mut references, Cloud::OneDrive, "now");
+        assert_eq!(references.get("onedrive"), Some(&serde_json::json!(1)));
+
+        let mut references = References::from([(old("before"), serde_json::json!(2))]);
+        adopt_old_name(&mut references, Cloud::OneDrive, "now");
+        assert_eq!(references.get("onedrive"), Some(&serde_json::json!(2)));
+
+        let mut references = References::from([
+            (old("a"), serde_json::json!(1)),
+            (old("b"), serde_json::json!(2)),
+        ]);
+        adopt_old_name(&mut references, Cloud::OneDrive, "now");
+        assert!(!references.contains_key("onedrive"));
+    }
+
+    #[test]
+    fn a_forgotten_cloud_leaves_the_other_references() {
+        let mut cfg = DavConfig::default();
+        cfg.normalize_profiles();
+        write_references(
+            &cfg,
+            &References::from([
+                ("onedrive".into(), serde_json::json!(1)),
+                ("dav u x".into(), serde_json::json!(2)),
+            ]),
+        );
+        forget_references(&cfg, Cloud::OneDrive);
+        assert_eq!(
+            read_references(&cfg).keys().collect::<Vec<_>>(),
+            ["dav u x"]
         );
     }
 }
