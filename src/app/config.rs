@@ -3,6 +3,7 @@
 
 use crate::DavRow;
 use crate::app::state::{App, lock_app};
+use crate::app::views::Views;
 use crate::language;
 use crate::sheets::{self, SheetFormat};
 #[cfg(not(target_os = "android"))]
@@ -12,7 +13,7 @@ use crate::storage::{
     export_json_to, import_json,
 };
 use crate::sync::cloud::Cloud;
-use crate::{AppWindow, RefreshFn, ToastFn};
+use crate::{AppWindow, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
 
@@ -29,15 +30,11 @@ pub fn extra_model(config: &DavConfig) -> slint::ModelRc<DavRow> {
     slint::ModelRc::new(slint::VecModel::from(rows))
 }
 
-pub fn setup(
-    ui: &AppWindow,
-    app_state: &Arc<Mutex<App>>,
-    rs: &RefreshFn,
-    rc: &RefreshFn,
-    rm: &RefreshFn,
-    rsync: &RefreshFn,
-    toast: &ToastFn,
-) {
+pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: &ToastFn) {
+    let rs = &views.stock;
+    let rc = &views.courses;
+    let rm = &views.meals;
+    let rsync = &views.sync;
     // ── Theme / language ─────────────────────────────────────────────────
 
     ui.global::<crate::ConfigStore>().on_set_language({

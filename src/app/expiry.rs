@@ -1,4 +1,5 @@
 use crate::app::state::{App, commit, lock_app, make_lots};
+use crate::app::views::Views;
 use crate::domain::data::Tolerance;
 use crate::domain::expiry;
 use crate::domain::stock::Product;
@@ -155,13 +156,9 @@ fn open_add_lot(ui: &AppWindow, st: &mut App) {
     ui.set_lot_modal_active(true);
 }
 
-pub fn setup(
-    ui: &AppWindow,
-    app_state: &Arc<Mutex<App>>,
-    rs: &RefreshFn,
-    rc: &RefreshFn,
-    toast: &ToastFn,
-) {
+pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: &ToastFn) {
+    let rs = &views.stock;
+    let rc = &views.courses;
     setup_auto_removal(ui, app_state, rs, rc, toast);
 
     ui.global::<crate::StockStore>().on_stock_open({

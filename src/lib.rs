@@ -41,12 +41,9 @@ mod widget;
 #[cfg(not(target_os = "android"))]
 mod window_state;
 
-use app::state::{
-    App, lock_app, make_cat_rows, make_categories, make_course_cats, make_dated, make_meals,
-    make_offstock, make_wishes,
-};
+use app::state::{App, lock_app};
+use app::views::Views;
 use domain::data::AppState;
-use domain::wishlist::{WishColumn, WishGrouping};
 use std::sync::{Arc, Mutex};
 use storage::{
     backup_on_exit, first_start_of_the_day, load_config, load_local, set_aside_unreadable_config,
@@ -152,9 +149,9 @@ pub fn run() {
     ui.global::<crate::ConfigStore>()
         .set_language_index(language::index(&config.language));
 
-    populate_initial(&ui, &app_state);
-
-    let refreshes = wire(&ui, &app_state);
+    let views = Views::new(&ui, &app_state);
+    populate_initial(&ui, &app_state, &views);
+    wire(&ui, &app_state, &views);
     warn::watch(&ui);
     if take_failed_backup(&config) {
         warn::user(format!("⚠️ {}", t!("backup_failed")));
@@ -164,7 +161,7 @@ pub fn run() {
     }
     if connecting {
         lock_app(&app_state).uploads.save(config.clone());
-        app::profiles::resync(&ui, &app_state, &refreshes);
+        app::profiles::resync(&ui, &app_state, views.all());
     }
     #[cfg(target_os = "android")]
     scan::setup(&ui);
@@ -181,7 +178,7 @@ pub fn run() {
     window_state::restore(&ui);
 
     #[cfg(feature = "screenshots")]
-    let _shots = shots::start(&ui, refreshes.to_vec());
+    let _shots = shots::start(&ui, views.all().to_vec());
 
     if let Err(e) = ui.run() {
         eprintln!("UI event loop error: {e}");
@@ -190,88 +187,26 @@ pub fn run() {
 }
 
 /// Connects every callback of the window and returns the functions that redraw it.
-fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
-    let refresh_stock = make_refresh_stock(ui, app_state);
-    let refresh_courses = make_refresh_courses(ui, app_state);
-    let refresh_meals = make_refresh_meals(ui, app_state);
-    let refresh_sync = make_refresh_sync(ui, app_state);
+fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views) {
     let toast = make_toast(ui);
-    let refresh_all = [
-        refresh_stock.clone(),
-        refresh_courses.clone(),
-        refresh_meals.clone(),
-        refresh_sync.clone(),
-    ];
-    watch_uploads(ui, app_state, &refresh_all, &toast);
-    app::conflicts::setup(ui, app_state, &refresh_all);
-
-    app::data::setup(
-        ui,
-        app_state,
-        &refresh_stock,
-        &refresh_courses,
-        &refresh_meals,
-        &toast,
-    );
-    app::expiry::setup(ui, app_state, &refresh_stock, &refresh_courses, &toast);
+    watch_uploads(ui, app_state, views, &toast);
+    app::conflicts::setup(ui, app_state, views);
+    app::data::setup(ui, app_state, views, &toast);
+    app::expiry::setup(ui, app_state, views, &toast);
     print::setup(ui, app_state, &toast);
-    app::config::setup(
-        ui,
-        app_state,
-        &refresh_stock,
-        &refresh_courses,
-        &refresh_meals,
-        &refresh_sync,
-        &toast,
-    );
-    app::categories::setup(ui, app_state, &refresh_stock, &refresh_courses, &toast);
-    app::wishlist::setup(ui, app_state, &refresh_stock, &refresh_courses, &toast);
-    app::nextcloud::setup(
-        ui,
-        app_state,
-        &[
-            &refresh_stock,
-            &refresh_courses,
-            &refresh_meals,
-            &refresh_sync,
-        ],
-        &toast,
-    );
-    app::cloud::setup(
-        ui,
-        app_state,
-        &[
-            &refresh_stock,
-            &refresh_courses,
-            &refresh_meals,
-            &refresh_sync,
-        ],
-        &toast,
-    );
-    app::profiles::setup(
-        ui,
-        app_state,
-        &[
-            &refresh_stock,
-            &refresh_courses,
-            &refresh_meals,
-            &refresh_sync,
-        ],
-        &toast,
-    );
-    [refresh_stock, refresh_courses, refresh_meals, refresh_sync]
+    app::config::setup(ui, app_state, views, &toast);
+    app::categories::setup(ui, app_state, views, &toast);
+    app::wishlist::setup(ui, app_state, views, &toast);
+    app::nextcloud::setup(ui, app_state, views, &toast);
+    app::cloud::setup(ui, app_state, views, &toast);
+    app::profiles::setup(ui, app_state, views, &toast);
 }
 
 /// Exchanges the data after each save and shows what came of it.
-fn watch_uploads(
-    ui: &AppWindow,
-    app_state: &Arc<Mutex<App>>,
-    refreshers: &[RefreshFn],
-    toast: &ToastFn,
-) {
+fn watch_uploads(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: &ToastFn) {
     let ui_weak = ui.as_weak();
     let app = Arc::downgrade(app_state);
-    let refreshers = refreshers.to_vec();
+    let views = views.clone();
     let toast = toast.clone();
     lock_app(app_state).uploads.run_with(move |config| {
         let Some(arc) = app.upgrade() else { return };
@@ -281,7 +216,7 @@ fn watch_uploads(
         }
         let app = app.clone();
         let ui_weak = ui_weak.clone();
-        let refreshers = refreshers.clone();
+        let views = views.clone();
         let toast = toast.clone();
         // Fails only once the window is gone
         let _ = slint::invoke_from_event_loop(move || {
@@ -289,18 +224,20 @@ fn watch_uploads(
             let changed = matches!(result, Ok(true));
             let succeeded = result.is_ok();
             let failure = lock_app(&app).synced(result.map(|_| ()));
-            // The last one redraws the badge and the conflicts
-            let first = if changed { 0 } else { refreshers.len() - 1 };
-            for refresh in refreshers.iter().skip(first) {
-                refresh();
+            if changed {
+                for redraw in views.all() {
+                    redraw();
+                }
+            } else {
+                // The badge and the conflicts
+                (views.sync)();
             }
             if let Some(e) = failure {
                 toast(&format!("⚠️ {e}"));
             }
             // Waits for an up to date copy, as at startup
-            if succeeded && let (Some(ui), [stock, courses, ..]) = (ui_weak.upgrade(), &*refreshers)
-            {
-                app::expiry::remove_expired(&ui, &app, stock, courses);
+            if succeeded && let Some(ui) = ui_weak.upgrade() {
+                app::expiry::remove_expired(&ui, &app, &views.stock, &views.courses);
             }
         });
     });
@@ -308,43 +245,13 @@ fn watch_uploads(
 
 // ── Initial population + shared closures ────────────────────────────────────
 
-fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
+fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views) {
+    for redraw in views.all() {
+        redraw();
+    }
     let st = lock_app(app_state);
-    let cats = make_categories(&st.state, "", st.config.date_year_first);
-
-    ui.global::<crate::StockStore>().set_categories(cats);
-    ui.set_cat_rows(make_cat_rows(&st.state));
-    set_wishes(ui, &st.state);
-    ui.global::<crate::ConfigStore>()
-        .set_cfg_tolerance_str(st.state.default_tolerance.value.to_string().into());
-    ui.global::<crate::ConfigStore>()
-        .set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
     ui.set_cat_icons(app::categories::icon_model());
     ui.set_cat_colors(app::categories::color_model());
-    ui.global::<crate::StockStore>()
-        .set_stat_total(st.state.stock.len() as i32);
-    ui.global::<crate::StockStore>()
-        .set_stat_ok(st.state.stock.iter().filter(|i| i.qty >= i.obj).count() as i32);
-    ui.global::<crate::StockStore>().set_stat_low(
-        st.state
-            .stock
-            .iter()
-            .filter(|i| i.qty > 0 && i.qty < i.obj)
-            .count() as i32,
-    );
-    ui.global::<crate::StockStore>().set_stat_empty(
-        st.state
-            .stock
-            .iter()
-            .filter(|i| i.qty <= 0 && i.obj > 0)
-            .count() as i32,
-    );
-
-    set_courses(ui, &st, "");
-
-    ui.global::<crate::MenuStore>()
-        .set_meals(make_meals(&st.state.meals));
-
     ui.global::<crate::ConfigStore>()
         .set_cfg_url(st.config.url.clone().into());
     ui.global::<crate::ConfigStore>()
@@ -390,132 +297,6 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     } else {
         Tab::Config
     });
-
-    ui.set_sync_state(st.sync_state_int());
-    ui.set_sync_label(st.sync_label());
-    ui.global::<crate::ConfigStore>()
-        .set_keystore_warning(keystore_warning());
-    app::conflicts::show(ui, &st);
-}
-
-fn set_wishes(ui: &AppWindow, state: &AppState) {
-    ui.global::<crate::WishlistStore>().set_wishes(make_wishes(
-        state,
-        WishGrouping::from_index(ui.global::<crate::WishlistStore>().get_wish_group()),
-        WishColumn::from_index(ui.global::<crate::WishlistStore>().get_wish_sort_col()),
-        ui.global::<crate::WishlistStore>().get_wish_sort_desc(),
-    ));
-}
-
-fn make_refresh_stock(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
-    let ui_weak = ui.as_weak();
-    let app = app_state.clone();
-    Arc::new(move || {
-        let Some(ui) = ui_weak.upgrade() else { return };
-        let st = lock_app(&app);
-        let search = ui
-            .global::<crate::StockStore>()
-            .get_stock_search()
-            .to_string();
-        let cats = make_categories(&st.state, &search, st.config.date_year_first);
-        ui.global::<crate::StockStore>().set_categories(cats);
-        ui.set_cat_rows(make_cat_rows(&st.state));
-        set_wishes(&ui, &st.state);
-        ui.global::<crate::ConfigStore>()
-            .set_cfg_tolerance_str(st.state.default_tolerance.value.to_string().into());
-        ui.global::<crate::ConfigStore>()
-            .set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
-        ui.global::<crate::StockStore>()
-            .set_stat_total(st.state.stock.len() as i32);
-        ui.global::<crate::StockStore>()
-            .set_stat_ok(st.state.stock.iter().filter(|i| i.qty >= i.obj).count() as i32);
-        ui.global::<crate::StockStore>().set_stat_low(
-            st.state
-                .stock
-                .iter()
-                .filter(|i| i.qty > 0 && i.qty < i.obj)
-                .count() as i32,
-        );
-        ui.global::<crate::StockStore>().set_stat_empty(
-            st.state
-                .stock
-                .iter()
-                .filter(|i| i.qty <= 0 && i.obj > 0)
-                .count() as i32,
-        );
-        let desc = ui.global::<crate::StockStore>().get_stock_sort() == 2;
-        ui.global::<crate::StockStore>().set_stock_dated(make_dated(
-            &st.state,
-            &search,
-            desc,
-            st.config.date_year_first,
-        ));
-    })
-}
-
-fn make_refresh_courses(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
-    let ui_weak = ui.as_weak();
-    let app = app_state.clone();
-    Arc::new(move || {
-        let Some(ui) = ui_weak.upgrade() else { return };
-        let st = lock_app(&app);
-        let search = ui
-            .global::<crate::CoursesStore>()
-            .get_course_search()
-            .to_string();
-        set_courses(&ui, &st, &search);
-    })
-}
-
-fn set_courses(ui: &AppWindow, app: &App, search: &str) {
-    let state = &app.state;
-    let (cats, stock_total, stock_done, _) =
-        make_course_cats(state, &app.config.active_profile, &app.bought, search);
-    let (offstock, off_total, off_done) = make_offstock(state, search);
-    let total = stock_total + off_total;
-    ui.global::<crate::CoursesStore>().set_course_cats(cats);
-    ui.global::<crate::CoursesStore>()
-        .set_course_offstock(offstock);
-    ui.global::<crate::CoursesStore>().set_course_total(total);
-    ui.global::<crate::CoursesStore>()
-        .set_course_done(stock_done + off_done);
-    ui.global::<crate::CoursesStore>()
-        .set_course_remaining(total - stock_done - off_done);
-    ui.global::<crate::CoursesStore>()
-        .set_courses_empty(total == 0);
-}
-
-fn make_refresh_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
-    let ui_weak = ui.as_weak();
-    let app = app_state.clone();
-    Arc::new(move || {
-        let Some(ui) = ui_weak.upgrade() else { return };
-        let st = lock_app(&app);
-        ui.global::<crate::MenuStore>()
-            .set_meals(make_meals(&st.state.meals));
-    })
-}
-
-fn make_refresh_sync(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
-    let ui_weak = ui.as_weak();
-    let app = app_state.clone();
-    Arc::new(move || {
-        let Some(ui) = ui_weak.upgrade() else { return };
-        let st = lock_app(&app);
-        ui.set_sync_state(st.sync_state_int());
-        ui.set_sync_label(st.sync_label());
-        ui.global::<crate::ConfigStore>()
-            .set_keystore_warning(keystore_warning());
-        app::conflicts::show(&ui, &st);
-    })
-}
-
-fn keystore_warning() -> slint::SharedString {
-    if secrets::Vault::system().insecure() {
-        format!("⚠️ {}", t!("keystore_missing")).into()
-    } else {
-        Default::default()
-    }
 }
 
 fn make_toast(ui: &AppWindow) -> ToastFn {

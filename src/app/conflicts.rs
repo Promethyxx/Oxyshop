@@ -1,6 +1,7 @@
 //! The list of what changed both here and on a server, and the choice between them.
 
 use crate::app::state::{App, lock_app};
+use crate::app::views::Views;
 use crate::domain::categories::display_name;
 use crate::storage::SyncConflict;
 use crate::{AppWindow, ConflictRow, I18n, RefreshFn};
@@ -86,7 +87,8 @@ fn refresh(refreshers: &[RefreshFn]) {
     }
 }
 
-pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, refreshers: &[RefreshFn]) {
+pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views) {
+    let refreshers = views.all();
     ui.on_conflict_settle({
         let app = app_state.clone();
         let refreshers = refreshers.to_vec();

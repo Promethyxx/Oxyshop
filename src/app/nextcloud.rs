@@ -1,4 +1,5 @@
 use crate::app::state::{App, lock_app};
+use crate::app::views::Views;
 use crate::domain::data;
 use crate::domain::profiles;
 use crate::storage::{DavAccount, backup_local_fn, make_client, prepare_folder};
@@ -128,14 +129,9 @@ pub fn cancel(ui: &AppWindow) {
     ui.global::<crate::ConfigStore>().set_nc_waiting(false);
 }
 
-pub fn setup(
-    ui: &AppWindow,
-    app_state: &Arc<Mutex<App>>,
-    refreshers: &[&RefreshFn],
-    toast: &ToastFn,
-) {
+pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: &ToastFn) {
     let refresh = Refresh {
-        all: refreshers.iter().map(|f| (*f).clone()).collect(),
+        all: views.all().to_vec(),
         toast: toast.clone(),
     };
 

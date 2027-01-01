@@ -1,6 +1,7 @@
 //! Profiles (one data set each, cloud settings shared) and the data reset.
 
 use crate::app::state::{App, lock_app};
+use crate::app::views::Views;
 use crate::domain::data::AppState;
 use crate::domain::profiles::{self, MAIN, Profile};
 use crate::storage::{DavConfig, delete_local_data, load_local, sync_load, sync_profiles};
@@ -213,13 +214,8 @@ fn name_taken(config: &DavConfig, name: &str, except: Option<&str>) -> bool {
         .any(|p| display_name(p).to_lowercase() == wanted)
 }
 
-pub fn setup(
-    ui: &AppWindow,
-    app_state: &Arc<Mutex<App>>,
-    refreshers: &[&RefreshFn],
-    toast: &ToastFn,
-) {
-    let refreshers: Vec<RefreshFn> = refreshers.iter().map(|f| (*f).clone()).collect();
+pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: &ToastFn) {
+    let refreshers = views.all().to_vec();
     show(ui, &lock_app(app_state).config);
 
     ui.global::<crate::ConfigStore>().on_profile_add({

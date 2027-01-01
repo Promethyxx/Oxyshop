@@ -9,4 +9,5 @@ pub mod expiry;
 pub mod nextcloud;
 pub mod profiles;
 pub mod state;
+pub mod views;
 pub mod wishlist;

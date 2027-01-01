@@ -1,5 +1,6 @@
 use crate::app::nextcloud::open_browser;
 use crate::app::state::{App, lock_app};
+use crate::app::views::Views;
 use crate::domain::data;
 use crate::domain::profiles;
 use crate::storage::{backup_local_fn, cloud_fetch, forget_references, make_client};
@@ -195,14 +196,9 @@ pub fn cancel(ui: &AppWindow) {
         .set_onedrive_waiting(false);
 }
 
-pub fn setup(
-    ui: &AppWindow,
-    app_state: &Arc<Mutex<App>>,
-    refreshers: &[&RefreshFn],
-    toast: &ToastFn,
-) {
+pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: &ToastFn) {
     let refresh = Refresh {
-        all: refreshers.iter().map(|f| (*f).clone()).collect(),
+        all: views.all().to_vec(),
         toast: toast.clone(),
     };
 

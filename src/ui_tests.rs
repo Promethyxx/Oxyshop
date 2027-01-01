@@ -1,3 +1,4 @@
+use crate::app::views::Views;
 use std::sync::{Arc, Mutex};
 
 use i_slint_backend_testing::{init_integration_test_with_system_time, init_no_event_loop};
@@ -52,7 +53,7 @@ fn window(dir: std::path::PathBuf) -> Result<Screen, slint::PlatformError> {
         connecting: false,
     }));
     let ui = AppWindow::new()?;
-    let _refreshes = wire(&ui, &app);
+    wire(&ui, &app, &Views::new(&ui, &app));
     Ok(Screen { ui, app })
 }
 

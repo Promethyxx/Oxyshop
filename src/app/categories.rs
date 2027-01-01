@@ -1,6 +1,7 @@
 use crate::app::state::{App, commit, hex_color, lock_app, make_cat_rows};
+use crate::app::views::Views;
 use crate::domain::categories::{CATEGORY_COLORS, CATEGORY_ICONS, display_name};
-use crate::{AppWindow, CatRow, RefreshFn, ToastFn};
+use crate::{AppWindow, CatRow, ToastFn};
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::sync::{Arc, Mutex};
 
@@ -14,13 +15,9 @@ pub fn color_model() -> ModelRc<Color> {
     ModelRc::new(VecModel::from(colors))
 }
 
-pub fn setup(
-    ui: &AppWindow,
-    app_state: &Arc<Mutex<App>>,
-    rs: &RefreshFn,
-    rc: &RefreshFn,
-    toast: &ToastFn,
-) {
+pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: &ToastFn) {
+    let rs = &views.stock;
+    let rc = &views.courses;
     ui.on_cat_add({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();

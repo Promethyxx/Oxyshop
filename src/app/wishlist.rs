@@ -1,6 +1,7 @@
 use crate::app::state::{App, commit, lock_app};
+use crate::app::views::Views;
 use crate::domain::wishlist::{WishError, format_price, parse_details};
-use crate::{AppWindow, RefreshFn, ToastFn};
+use crate::{AppWindow, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
 
@@ -27,13 +28,9 @@ fn apply_form(ui: &AppWindow, st: &mut App) -> Result<String, String> {
     Ok(name)
 }
 
-pub fn setup(
-    ui: &AppWindow,
-    app_state: &Arc<Mutex<App>>,
-    rs: &RefreshFn,
-    rc: &RefreshFn,
-    toast: &ToastFn,
-) {
+pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: &ToastFn) {
+    let rs = &views.stock;
+    let rc = &views.courses;
     ui.global::<crate::WishlistStore>().on_wish_add({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();

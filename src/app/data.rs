@@ -2,20 +2,17 @@
 //! shopping list and meals.
 
 use crate::app::state::{App, bought_key, commit, lock_app};
+use crate::app::views::Views;
 use crate::domain::data::{self, ACCENT_COLORS, Tolerance, accent_idx};
 use crate::domain::stock::Product;
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
 
-pub fn setup(
-    ui: &AppWindow,
-    app_state: &Arc<Mutex<App>>,
-    rs: &RefreshFn,
-    rc: &RefreshFn,
-    rm: &RefreshFn,
-    toast: &ToastFn,
-) {
+pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: &ToastFn) {
+    let rs = &views.stock;
+    let rc = &views.courses;
+    let rm = &views.meals;
     setup_stock(ui, app_state, rs, rc, toast);
     setup_modals(ui, app_state, rs, rc, toast);
     setup_courses(ui, app_state, rs, rc, toast);
