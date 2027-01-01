@@ -25,6 +25,7 @@ struct Shared {
     rotation: i32,
 }
 
+/// Handles stay null until opened, so that dropping a half-started camera frees what it has.
 pub struct Camera {
     shared: Arc<Shared>,
     manager: *mut ACameraManager,
@@ -37,11 +38,10 @@ pub struct Camera {
     targets: Vec<*mut ACameraOutputTarget>,
     preview_request: *mut ACaptureRequest,
     still_request: *mut ACaptureRequest,
-    _device_callbacks: Box<ACameraDevice_StateCallbacks>,
-    _session_callbacks: Box<ACameraCaptureSession_stateCallbacks>,
-    _preview_listener: Box<AImageReader_ImageListener>,
-    _still_listener: Box<AImageReader_ImageListener>,
-    _id: CString,
+    _device_callbacks: Option<Box<ACameraDevice_StateCallbacks>>,
+    _session_callbacks: Option<Box<ACameraCaptureSession_stateCallbacks>>,
+    _preview_listener: Option<Box<AImageReader_ImageListener>>,
+    _still_listener: Option<Box<AImageReader_ImageListener>>,
 }
 
 fn cam_ok(s: camera_status_t, what: &str) -> Result<(), String> {
@@ -306,6 +306,27 @@ impl Camera {
             if manager.is_null() {
                 return Err("ACameraManager_create failed".into());
             }
+            let mut camera = Camera {
+                shared: Arc::new(Shared {
+                    preview: Mutex::new(None),
+                    still: Mutex::new(Vec::new()),
+                    rotation: 90,
+                }),
+                manager,
+                device: ptr::null_mut(),
+                session: ptr::null_mut(),
+                preview_reader: ptr::null_mut(),
+                still_reader: ptr::null_mut(),
+                container: ptr::null_mut(),
+                outputs: Vec::new(),
+                targets: Vec::new(),
+                preview_request: ptr::null_mut(),
+                still_request: ptr::null_mut(),
+                _device_callbacks: None,
+                _session_callbacks: None,
+                _preview_listener: None,
+                _still_listener: None,
+            };
             let id = back_camera(manager)?;
             let mut meta: *mut ACameraMetadata = ptr::null_mut();
             cam_ok(
@@ -323,82 +344,79 @@ impl Camera {
             let configs = configs.ok_or("no stream configurations")?;
             let ((pw, ph), (sw, sh)) = pick_sizes(&configs).ok_or("no usable stream sizes")?;
 
-            let shared = Arc::new(Shared {
+            camera.shared = Arc::new(Shared {
                 preview: Mutex::new(None),
                 still: Mutex::new(Vec::new()),
                 rotation: orientation,
             });
-            let ctx = Arc::as_ptr(&shared) as *mut c_void;
+            let ctx = Arc::as_ptr(&camera.shared) as *mut c_void;
 
-            let mut device_callbacks = Box::new(ACameraDevice_StateCallbacks {
+            let device_callbacks = Box::new(ACameraDevice_StateCallbacks {
                 context: ctx,
                 onDisconnected: Some(on_device_disconnected),
                 onError: Some(on_device_error),
             });
-            let mut device: *mut ACameraDevice = ptr::null_mut();
+            let callbacks: *mut _ = &mut **camera._device_callbacks.insert(device_callbacks);
             cam_ok(
-                ACameraManager_openCamera(
-                    manager,
-                    id.as_ptr(),
-                    &mut *device_callbacks,
-                    &mut device,
-                ),
+                ACameraManager_openCamera(manager, id.as_ptr(), callbacks, &mut camera.device),
                 "openCamera",
             )?;
 
-            let mut preview_reader: *mut AImageReader = ptr::null_mut();
             media_ok(
-                AImageReader_new(pw, ph, FORMAT_YUV, 3, &mut preview_reader),
+                AImageReader_new(pw, ph, FORMAT_YUV, 3, &mut camera.preview_reader),
                 "preview reader",
             )?;
-            let mut still_reader: *mut AImageReader = ptr::null_mut();
             media_ok(
-                AImageReader_new(sw, sh, FORMAT_JPEG, 4, &mut still_reader),
+                AImageReader_new(sw, sh, FORMAT_JPEG, 4, &mut camera.still_reader),
                 "still reader",
             )?;
 
-            let mut preview_listener = Box::new(AImageReader_ImageListener {
+            let preview_listener = Box::new(AImageReader_ImageListener {
                 context: ctx,
                 onImageAvailable: Some(on_preview),
             });
-            let mut still_listener = Box::new(AImageReader_ImageListener {
+            let still_listener = Box::new(AImageReader_ImageListener {
                 context: ctx,
                 onImageAvailable: Some(on_still),
             });
             media_ok(
-                AImageReader_setImageListener(preview_reader, &mut *preview_listener),
+                AImageReader_setImageListener(
+                    camera.preview_reader,
+                    &mut **camera._preview_listener.insert(preview_listener),
+                ),
                 "preview listener",
             )?;
             media_ok(
-                AImageReader_setImageListener(still_reader, &mut *still_listener),
+                AImageReader_setImageListener(
+                    camera.still_reader,
+                    &mut **camera._still_listener.insert(still_listener),
+                ),
                 "still listener",
             )?;
 
             let mut preview_window: *mut ANativeWindow = ptr::null_mut();
             let mut still_window: *mut ANativeWindow = ptr::null_mut();
             media_ok(
-                AImageReader_getWindow(preview_reader, &mut preview_window),
+                AImageReader_getWindow(camera.preview_reader, &mut preview_window),
                 "preview window",
             )?;
             media_ok(
-                AImageReader_getWindow(still_reader, &mut still_window),
+                AImageReader_getWindow(camera.still_reader, &mut still_window),
                 "still window",
             )?;
 
-            let mut container: *mut ACaptureSessionOutputContainer = ptr::null_mut();
             cam_ok(
-                ACaptureSessionOutputContainer_create(&mut container),
+                ACaptureSessionOutputContainer_create(&mut camera.container),
                 "output container",
             )?;
-            let mut outputs = Vec::new();
             for w in [preview_window, still_window] {
                 let mut out: *mut ACaptureSessionOutput = ptr::null_mut();
                 cam_ok(ACaptureSessionOutput_create(w, &mut out), "session output")?;
+                camera.outputs.push(out);
                 cam_ok(
-                    ACaptureSessionOutputContainer_add(container, out),
+                    ACaptureSessionOutputContainer_add(camera.container, out),
                     "add output",
                 )?;
-                outputs.push(out);
             }
 
             let session_callbacks = Box::new(ACameraCaptureSession_stateCallbacks {
@@ -407,33 +425,35 @@ impl Camera {
                 onReady: Some(on_session_state),
                 onActive: Some(on_session_state),
             });
-            let mut session: *mut ACameraCaptureSession = ptr::null_mut();
+            let callbacks: *const _ = &**camera._session_callbacks.insert(session_callbacks);
             cam_ok(
                 ACameraDevice_createCaptureSession(
-                    device,
-                    container,
-                    &*session_callbacks,
-                    &mut session,
+                    camera.device,
+                    camera.container,
+                    callbacks,
+                    &mut camera.session,
                 ),
                 "createCaptureSession",
             )?;
 
-            let mut targets = Vec::new();
+            let device = camera.device;
+            let targets = &mut camera.targets;
             let mut make_request = |template: ACameraDevice_request_template,
-                                    window: *mut ANativeWindow|
-             -> Result<*mut ACaptureRequest, String> {
-                let mut req: *mut ACaptureRequest = ptr::null_mut();
+                                    window: *mut ANativeWindow,
+                                    slot: &mut *mut ACaptureRequest|
+             -> Result<(), String> {
                 cam_ok(
-                    ACameraDevice_createCaptureRequest(device, template, &mut req),
+                    ACameraDevice_createCaptureRequest(device, template, slot),
                     "createCaptureRequest",
                 )?;
+                let req = *slot;
                 let mut target: *mut ACameraOutputTarget = ptr::null_mut();
                 cam_ok(
                     ACameraOutputTarget_create(window, &mut target),
                     "output target",
                 )?;
-                cam_ok(ACaptureRequest_addTarget(req, target), "add target")?;
                 targets.push(target);
+                cam_ok(ACaptureRequest_addTarget(req, target), "add target")?;
                 let af = AF_CONTINUOUS_PICTURE;
                 cam_ok(
                     ACaptureRequest_setEntry_u8(
@@ -454,16 +474,19 @@ impl Camera {
                     ),
                     "fps range",
                 )?;
-                Ok(req)
+                Ok(())
             };
-            let mut preview_request = make_request(
+            make_request(
                 ACameraDevice_request_template::TEMPLATE_PREVIEW,
                 preview_window,
+                &mut camera.preview_request,
             )?;
-            let still_request = make_request(
+            make_request(
                 ACameraDevice_request_template::TEMPLATE_STILL_CAPTURE,
                 still_window,
+                &mut camera.still_request,
             )?;
+            let still_request = camera.still_request;
             let quality = JPEG_QUALITY;
             let hq = HIGH_QUALITY_MODE;
             cam_ok(
@@ -497,33 +520,16 @@ impl Camera {
             let mut seq: c_int = 0;
             cam_ok(
                 ACameraCaptureSession_setRepeatingRequest(
-                    session,
+                    camera.session,
                     ptr::null_mut(),
                     1,
-                    &mut preview_request,
+                    &mut camera.preview_request,
                     &mut seq,
                 ),
                 "setRepeatingRequest",
             )?;
 
-            Ok(Camera {
-                shared,
-                manager,
-                device,
-                session,
-                preview_reader,
-                still_reader,
-                container,
-                outputs,
-                targets,
-                preview_request,
-                still_request,
-                _device_callbacks: device_callbacks,
-                _session_callbacks: session_callbacks,
-                _preview_listener: preview_listener,
-                _still_listener: still_listener,
-                _id: id,
-            })
+            Ok(camera)
         }
     }
 
@@ -567,20 +573,32 @@ impl Camera {
 impl Drop for Camera {
     fn drop(&mut self) {
         unsafe {
-            ACameraCaptureSession_stopRepeating(self.session);
-            ACameraCaptureSession_close(self.session);
-            ACameraDevice_close(self.device);
+            if !self.session.is_null() {
+                ACameraCaptureSession_stopRepeating(self.session);
+                ACameraCaptureSession_close(self.session);
+            }
+            if !self.device.is_null() {
+                ACameraDevice_close(self.device);
+            }
             for t in &self.targets {
                 ACameraOutputTarget_free(*t);
             }
-            ACaptureRequest_free(self.preview_request);
-            ACaptureRequest_free(self.still_request);
+            for request in [self.preview_request, self.still_request] {
+                if !request.is_null() {
+                    ACaptureRequest_free(request);
+                }
+            }
             for o in &self.outputs {
                 ACaptureSessionOutput_free(*o);
             }
-            ACaptureSessionOutputContainer_free(self.container);
-            AImageReader_delete(self.preview_reader);
-            AImageReader_delete(self.still_reader);
+            if !self.container.is_null() {
+                ACaptureSessionOutputContainer_free(self.container);
+            }
+            for reader in [self.preview_reader, self.still_reader] {
+                if !reader.is_null() {
+                    AImageReader_delete(reader);
+                }
+            }
             ACameraManager_delete(self.manager);
         }
     }
