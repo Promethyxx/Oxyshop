@@ -464,7 +464,8 @@ export component AppWindow inherits Window {
     if root.confirm-kind != 0 : ConfirmModal {
         x: 0; y: 0; width: root.width; height: root.height;
         message: I18n.fill(
-            root.confirm-kind == 1 ? I18n.delete-profile-confirm
+            root.confirm-kind == 1
+                ? (ConfigStore.cfg-backup-local ? I18n.delete-profile-confirm : I18n.delete-profile-forever)
             : root.confirm-kind == 2 ? I18n.reset-confirm : I18n.import-confirm,
             root.confirm-name);
         confirm-label: root.confirm-kind == 1 ? I18n.delete

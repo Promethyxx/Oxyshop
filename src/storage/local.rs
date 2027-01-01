@@ -164,15 +164,19 @@ pub fn first_start_of_the_day(cfg: &Config) -> bool {
     true
 }
 
+/// Removes the files of a deleted profile. They are kept if the wanted backup fails.
 pub fn delete_local_data(cfg: &Config) {
-    if let Some(state) = load_local(cfg) {
-        backup_local_fn(cfg, &state);
-        if cfg.prefs.backup_local {
-            if let Err(e) = std::fs::remove_file(data_path(cfg)) {
-                report!("profile: {e}");
-            }
-            // Only there once the profile was synchronised
-            let _ = std::fs::remove_file(sibling(&data_path(cfg), ".sync"));
+    if let Some(state) = load_local(cfg)
+        && !backup_local_fn(cfg, &state)
+    {
+        return;
+    }
+    let path = data_path(cfg);
+    for suffix in ["", ".bak", ".sync", ".daily", ".backup-failed"] {
+        if let Err(e) = std::fs::remove_file(sibling(&path, suffix))
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            report!("profile: {e}");
         }
     }
 }
@@ -351,6 +355,20 @@ mod tests {
         let cfg = local_cfg(&dir);
         std::fs::write(backup_dir(&cfg), "not a folder")?;
         assert!(!backup_local_fn(&cfg, &state_with("x")));
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn a_deleted_profile_leaves_no_data_with_local_backup_off() -> TestResult {
+        let dir = scratch_dir("delete")?;
+        let mut cfg = local_cfg(&dir);
+        cfg.prefs.backup_local = false;
+        save_local(&cfg, &state_with("first"))?;
+        save_local(&cfg, &state_with("second"))?;
+        delete_local_data(&cfg);
+        assert!(load_local(&cfg).is_none());
         std::fs::remove_dir_all(&dir)?;
         Ok(())
     }

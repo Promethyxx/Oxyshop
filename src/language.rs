@@ -61,6 +61,7 @@ fn push(ui: &AppWindow, lang: &str) {
         set_profiles_title => "profiles_title",
         set_use_profile => "use_profile",
         set_delete_profile_confirm => "delete_profile_confirm",
+        set_delete_profile_forever => "delete_profile_forever",
         set_data_title => "data_title",
         set_reset_button => "reset_button",
         set_reset_confirm => "reset_confirm",
