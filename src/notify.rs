@@ -26,7 +26,7 @@ pub fn write_snapshot(app: &App) {
         crate::i18n::locale(),
     );
     if let Err(e) = snapshot.save(&android_data_dir()) {
-        eprintln!("notify snapshot: {e}");
+        report!("notify snapshot: {e}");
     }
     crate::widget::refresh();
 }

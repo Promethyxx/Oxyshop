@@ -23,8 +23,7 @@ impl Vault {
 
     pub fn system() -> &'static Vault {
         static VAULT: OnceLock<Vault> = OnceLock::new();
-        VAULT
-            .get_or_init(|| Vault::new(system_store().map_err(|e| eprintln!("keystore: {e}")).ok()))
+        VAULT.get_or_init(|| Vault::new(system_store().map_err(|e| report!("keystore: {e}")).ok()))
     }
 
     pub fn insecure(&self) -> bool {
@@ -105,7 +104,7 @@ impl Vault {
     }
 
     fn fail(&self, error: &Error) {
-        eprintln!("keystore: {error}");
+        report!("keystore: {error}");
         self.insecure.store(true, Ordering::Relaxed);
     }
 }

@@ -2,6 +2,8 @@
 
 #[macro_use]
 mod i18n;
+#[macro_use]
+mod report;
 
 mod app;
 #[cfg(target_os = "android")]
@@ -9,6 +11,7 @@ mod camera;
 mod domain;
 #[cfg(target_os = "android")]
 mod downloads;
+mod error;
 #[cfg(target_os = "android")]
 mod import_picker;
 mod language;
@@ -77,7 +80,7 @@ fn android_main(app: slint::android::AndroidApp) {
     }
     platform::init(app.clone());
     if let Err(e) = slint::android::init(app) {
-        eprintln!("Failed to initialize Android: {e}");
+        report!("Failed to initialize Android: {e}");
         return;
     }
     run();
@@ -124,16 +127,16 @@ pub fn run() {
     {
         Ok(()) => {
             if let Err(e) = slint::set_xdg_app_id("io.github.promethyxx.Oxyshop") {
-                eprintln!("Failed to set the application id: {e}");
+                report!("Failed to set the application id: {e}");
             }
         }
-        Err(e) => eprintln!("Failed to select the winit backend: {e}"),
+        Err(e) => report!("Failed to select the winit backend: {e}"),
     }
 
     let ui = match AppWindow::new() {
         Ok(w) => w,
         Err(e) => {
-            eprintln!("Failed to create the application window: {e}");
+            report!("Failed to create the application window: {e}");
             std::process::exit(1);
         }
     };
@@ -181,7 +184,7 @@ pub fn run() {
     let _shots = shots::start(&ui, views.all().to_vec());
 
     if let Err(e) = ui.run() {
-        eprintln!("UI event loop error: {e}");
+        report!("UI event loop error: {e}");
         std::process::exit(1);
     }
 }
@@ -212,7 +215,7 @@ fn watch_uploads(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toa
         let Some(arc) = app.upgrade() else { return };
         let result = app::state::exchange(&arc, &config);
         if let Err(e) = &result {
-            eprintln!("sync: {e}");
+            report!("sync: {e}");
         }
         let app = app.clone();
         let ui_weak = ui_weak.clone();

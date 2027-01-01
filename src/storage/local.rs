@@ -138,7 +138,7 @@ pub fn first_start_of_the_day(cfg: &Config) -> bool {
         return false;
     }
     if let Err(e) = write_atomic(&stamp, &today) {
-        eprintln!("backup: {e}");
+        report!("backup: {e}");
     }
     true
 }
@@ -148,7 +148,7 @@ pub fn delete_local_data(cfg: &Config) {
         backup_local_fn(cfg, &state);
         if cfg.prefs.backup_local {
             if let Err(e) = std::fs::remove_file(data_path(cfg)) {
-                eprintln!("profile: {e}");
+                report!("profile: {e}");
             }
             // Only there once the profile was synchronised
             let _ = std::fs::remove_file(sibling(&data_path(cfg), ".sync"));

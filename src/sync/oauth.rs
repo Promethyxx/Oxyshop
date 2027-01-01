@@ -1,3 +1,4 @@
+use crate::error::Error;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use reqwest::blocking::Client;
@@ -45,9 +46,9 @@ pub struct Login {
     listeners: Vec<TcpListener>,
 }
 
-fn random_text() -> Result<String, String> {
+fn random_text() -> Result<String, Error> {
     let mut bytes = [0u8; 32];
-    getrandom::fill(&mut bytes).map_err(|e| e.to_string())?;
+    getrandom::fill(&mut bytes).map_err(|e| Error::Other(e.to_string()))?;
     Ok(URL_SAFE_NO_PAD.encode(bytes))
 }
 
@@ -56,14 +57,14 @@ fn challenge(verifier: &str) -> String {
 }
 
 /// `localhost` can resolve to either loopback address, so listen on both.
-fn listen() -> Result<Vec<TcpListener>, String> {
+fn listen() -> Result<Vec<TcpListener>, Error> {
     let mut last = String::new();
     for _ in 0..10 {
         let mut listeners = Vec::new();
         for address in ["127.0.0.1", "::1"] {
             match TcpListener::bind((address, PORT)) {
                 Ok(listener) => {
-                    listener.set_nonblocking(true).map_err(|e| e.to_string())?;
+                    listener.set_nonblocking(true).map_err(Error::from)?;
                     listeners.push(listener);
                 }
                 Err(e) => last = e.to_string(),
@@ -74,10 +75,10 @@ fn listen() -> Result<Vec<TcpListener>, String> {
         }
         std::thread::sleep(Duration::from_millis(100));
     }
-    Err(format!("port {PORT}: {last}"))
+    Err(format!("port {PORT}: {last}").into())
 }
 
-pub fn start(provider: &Provider) -> Result<Login, String> {
+pub fn start(provider: &Provider) -> Result<Login, Error> {
     let listeners = listen()?;
     let verifier = random_text()?;
     let state = random_text()?;
@@ -91,7 +92,8 @@ pub fn start(provider: &Provider) -> Result<Login, String> {
     let code_challenge = challenge(&verifier);
     params.push(("code_challenge", code_challenge.as_str()));
     params.extend(provider.query.iter().copied());
-    let url = Url::parse_with_params(&provider.authorize_url, params).map_err(|e| e.to_string())?;
+    let url = Url::parse_with_params(&provider.authorize_url, params)
+        .map_err(|e| Error::Other(e.to_string()))?;
     Ok(Login {
         url: url.into(),
         verifier,
@@ -101,7 +103,7 @@ pub fn start(provider: &Provider) -> Result<Login, String> {
 }
 
 /// Reads one browser request. `None` means it is not the answer we wait for.
-fn answer(stream: TcpStream, state: &str) -> Option<Result<String, String>> {
+fn answer(stream: TcpStream, state: &str) -> Option<Result<String, Error>> {
     stream.set_nonblocking(false).ok()?;
     stream.set_read_timeout(Some(Duration::from_secs(5))).ok()?;
     let mut reader = BufReader::new(stream);
@@ -124,7 +126,7 @@ fn answer(stream: TcpStream, state: &str) -> Option<Result<String, String>> {
     } else if let Some(code) = value("code") {
         Some(Ok(code))
     } else {
-        value("error").map(Err)
+        value("error").map(|e| Err(e.into()))
     };
 
     let (status, body) = match result {
@@ -145,7 +147,7 @@ impl Login {
         &self,
         timeout: Duration,
         cancelled: impl Fn() -> bool,
-    ) -> Result<Option<String>, String> {
+    ) -> Result<Option<String>, Error> {
         let started = Instant::now();
         while started.elapsed() < timeout {
             if cancelled() {
@@ -159,7 +161,7 @@ impl Login {
                         }
                     }
                     Err(e) if e.kind() == ErrorKind::WouldBlock => {}
-                    Err(e) => return Err(e.to_string()),
+                    Err(e) => return Err(e.into()),
                 }
             }
             std::thread::sleep(Duration::from_millis(150));
@@ -173,7 +175,7 @@ impl Login {
         provider: &Provider,
         client: &Client,
         code: &str,
-    ) -> Result<String, String> {
+    ) -> Result<String, Error> {
         let answer = token_request(
             provider,
             client,
@@ -195,7 +197,7 @@ fn token_request(
     provider: &Provider,
     client: &Client,
     fields: &[(&str, &str)],
-) -> Result<serde_json::Value, String> {
+) -> Result<serde_json::Value, Error> {
     let mut all: Vec<(&str, &str)> = fields.to_vec();
     all.push(("client_id", &provider.client_id));
     if let Some(secret) = &provider.client_secret {
@@ -209,11 +211,11 @@ fn token_request(
         .header("Content-Type", "application/x-www-form-urlencoded")
         .body(body)
         .send()
-        .map_err(|e| e.to_string())?;
+        .map_err(Error::from)?;
     if !response.status().is_success() {
-        return Err(format!("HTTP {}", response.status()));
+        return Err(Error::status(response.status()));
     }
-    response.json().map_err(|e| e.to_string())
+    response.json().map_err(Error::from)
 }
 
 /// The refresh token to use in place of `refresh_token`, which a service may have replaced.
@@ -241,7 +243,7 @@ pub fn access_token(
     provider: &Provider,
     client: &Client,
     refresh_token: &str,
-) -> Result<String, String> {
+) -> Result<String, Error> {
     let mut refresh_token = latest(refresh_token);
     let mut cached = ACCESS.lock().unwrap_or_else(|e| e.into_inner());
     let now = Instant::now();

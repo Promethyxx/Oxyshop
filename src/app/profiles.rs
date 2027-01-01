@@ -131,7 +131,9 @@ fn switch(ui: &AppWindow, app: &Arc<Mutex<App>>, slug: String, refreshers: &[Ref
                 ),
             };
             let Some(incoming) = incoming else {
-                ui.set_toast_msg(format!("⚠️ {}", error.unwrap_or_default()).into());
+                ui.set_toast_msg(
+                    format!("⚠️ {}", error.map(String::from).unwrap_or_default()).into(),
+                );
                 ui.set_toast_show(true);
                 let ui_weak = ui.as_weak();
                 slint::Timer::single_shot(std::time::Duration::from_secs(3), move || {
@@ -179,7 +181,7 @@ pub fn resync(ui: &AppWindow, app: &Arc<Mutex<App>>, refreshers: &[RefreshFn]) {
             let merged = match result {
                 Ok(list) => list,
                 Err(e) => {
-                    eprintln!("profiles: {e}");
+                    report!("profiles: {e}");
                     return;
                 }
             };

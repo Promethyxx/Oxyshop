@@ -40,7 +40,7 @@ pub fn refresh() {
 fn render_or_clear(env: &mut Env, context: &JObject, dir: &Path) -> jni::errors::Result<()> {
     if let Err(e) = render(env, context, dir) {
         env.exception_clear();
-        eprintln!("widget: {e}");
+        report!("widget: {e}");
     }
     Ok(())
 }

@@ -1,3 +1,4 @@
+use crate::error::Error;
 use crate::storage::Config;
 use crate::sync::dropbox;
 use crate::sync::google;
@@ -62,22 +63,16 @@ impl Cloud {
         client: &Client,
         token: &str,
         name: &str,
-    ) -> Result<Option<String>, String> {
+    ) -> Result<Option<String>, Error> {
         match self {
             Cloud::Dropbox => dropbox::download(&dropbox::Api::default(), client, token, name),
             Cloud::Google => google::download(&google::Api::default(), client, token, name),
             Cloud::OneDrive => onedrive::download(&onedrive::Api::default(), client, token, name),
         }
-        .map_err(|e| format!("{} — {e}", self.name()))
+        .map_err(|e| e.at(self.name()))
     }
 
-    pub fn upload(
-        self,
-        client: &Client,
-        token: &str,
-        name: &str,
-        body: &str,
-    ) -> Result<(), String> {
+    pub fn upload(self, client: &Client, token: &str, name: &str, body: &str) -> Result<(), Error> {
         match self {
             Cloud::Dropbox => dropbox::upload(&dropbox::Api::default(), client, token, name, body),
             Cloud::Google => google::upload(&google::Api::default(), client, token, name, body),
@@ -85,6 +80,6 @@ impl Cloud {
                 onedrive::upload(&onedrive::Api::default(), client, token, name, body)
             }
         }
-        .map_err(|e| format!("{} — {e}", self.name()))
+        .map_err(|e| e.at(self.name()))
     }
 }

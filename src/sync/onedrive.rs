@@ -1,3 +1,4 @@
+use crate::error::Error;
 use crate::sync::oauth::{self, PORT, Provider};
 use reqwest::blocking::Client;
 
@@ -50,21 +51,23 @@ pub fn download(
     client: &Client,
     refresh_token: &str,
     name: &str,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, Error> {
     let token = oauth::access_token(&api.provider, client, refresh_token)?;
     let response = client
         .get(format!("{}:/content", item(api, name)))
         .bearer_auth(token)
         .send()
-        .map_err(|e| e.to_string())?;
+        .map_err(Error::from)?;
     let status = response.status();
     if status.as_u16() == 404 {
         return Ok(None);
     }
     if !status.is_success() {
-        return Err(format!("HTTP {status}"));
+        return Err(Error::status(status));
     }
-    crate::limits::read_text(response).map(Some)
+    crate::limits::read_text(response)
+        .map(Some)
+        .map_err(Error::from)
 }
 
 pub fn upload(
@@ -73,7 +76,7 @@ pub fn upload(
     refresh_token: &str,
     name: &str,
     body: &str,
-) -> Result<(), String> {
+) -> Result<(), Error> {
     let token = oauth::access_token(&api.provider, client, refresh_token)?;
     let response = client
         .put(format!(
@@ -84,11 +87,11 @@ pub fn upload(
         .header("Content-Type", "application/octet-stream")
         .body(body.to_string())
         .send()
-        .map_err(|e| e.to_string())?;
+        .map_err(Error::from)?;
     if response.status().is_success() {
         Ok(())
     } else {
-        Err(format!("HTTP {}", response.status()))
+        Err(Error::status(response.status()))
     }
 }
 

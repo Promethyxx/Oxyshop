@@ -6,6 +6,7 @@ use super::paths::data_path;
 use crate::domain::data::AppState;
 use crate::domain::merge;
 use crate::domain::profiles::{self, Profile};
+use crate::error::Error;
 use crate::sync::cloud::Cloud;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -14,7 +15,7 @@ use std::sync::Mutex;
 pub fn prepare_folder(
     client: &reqwest::blocking::Client,
     account: &DavAccount,
-) -> Result<(), String> {
+) -> Result<(), Error> {
     static READY: Mutex<Vec<String>> = Mutex::new(Vec::new());
     let folder = account.folder_url();
     let key = format!("{}@{folder}", account.user);
@@ -25,17 +26,17 @@ pub fn prepare_folder(
     {
         return Ok(());
     }
-    let mkcol = reqwest::Method::from_bytes(b"MKCOL").map_err(|e| e.to_string())?;
+    let mkcol = reqwest::Method::from_bytes(b"MKCOL").map_err(|e| Error::Other(e.to_string()))?;
     for url in [folder.clone(), format!("{folder}backup/")] {
         let status = client
             .request(mkcol.clone(), &url)
             .basic_auth(&account.user, Some(&account.pass))
             .send()
-            .map_err(|e| format!("{url} — {e}"))?
+            .map_err(|e| Error::from(e).at(url.clone()))?
             .status();
         // 405: the folder is already there
         if !status.is_success() && status != reqwest::StatusCode::METHOD_NOT_ALLOWED {
-            return Err(format!("{url} — HTTP {status}"));
+            return Err(Error::status(status).at(url.clone()));
         }
     }
     READY.lock().unwrap_or_else(|e| e.into_inner()).push(key);
@@ -51,7 +52,7 @@ fn backup_dav_upload(
     account: &DavAccount,
     (prefix, ts): (&str, &str),
     body: &str,
-) -> Result<(), String> {
+) -> Result<(), Error> {
     prepare_folder(client, account)?;
     let url = account.backup_url(prefix, ts);
     let status = client
@@ -60,12 +61,12 @@ fn backup_dav_upload(
         .header("Content-Type", "application/json")
         .body(body.to_string())
         .send()
-        .map_err(|e| format!("{url} — {e}"))?
+        .map_err(|e| Error::from(e).at(url.clone()))?
         .status();
     if status.is_success() {
         Ok(())
     } else {
-        Err(format!("{url} — HTTP {status}"))
+        Err(Error::status(status).at(url.clone()))
     }
 }
 
@@ -87,17 +88,18 @@ fn purge_dav_backups(
     client: &reqwest::blocking::Client,
     account: &DavAccount,
     prefix: &str,
-) -> Result<(), String> {
+) -> Result<(), Error> {
     let folder = format!("{}backup/", account.folder_url());
-    let propfind = reqwest::Method::from_bytes(b"PROPFIND").map_err(|e| e.to_string())?;
+    let propfind =
+        reqwest::Method::from_bytes(b"PROPFIND").map_err(|e| Error::Other(e.to_string()))?;
     let response = client
         .request(propfind, &folder)
         .basic_auth(&account.user, Some(&account.pass))
         .header("Depth", "1")
         .send()
-        .map_err(|e| format!("{folder} — {e}"))?;
+        .map_err(|e| Error::from(e).at(folder.clone()))?;
     if !response.status().is_success() {
-        return Err(format!("{folder} — HTTP {}", response.status()));
+        return Err(Error::status(response.status()).at(folder.clone()));
     }
     let names = backup_names(&crate::limits::read_text(response)?, prefix);
     let excess = names.len().saturating_sub(SERVER_BACKUPS_KEPT);
@@ -122,24 +124,24 @@ pub fn backup_on_exit(cfg: &Config, state: &AppState) {
     let prefix = profiles::backup_prefix(&cfg.active_profile);
     let ts = ts_filename();
     let sent = serde_json::to_string_pretty(state)
-        .map_err(|e| e.to_string())
+        .map_err(Error::from)
         .and_then(|body| Ok((make_client()?, body)))
         .map(|(client, body)| {
             let mut all = true;
             for account in &accounts {
                 if let Err(e) = backup_dav_upload(&client, account, (&prefix, &ts), &body) {
-                    eprintln!("backup: {e}");
+                    report!("backup: {e}");
                     all = false;
                 } else if let Err(e) = purge_dav_backups(&client, account, &prefix) {
-                    eprintln!("backup: {e}");
+                    report!("backup: {e}");
                 }
             }
             all
         });
-    if sent != Ok(true)
+    if !matches!(sent, Ok(true))
         && let Err(e) = write_atomic(&failed_backup_mark(cfg), "")
     {
-        eprintln!("backup: {e}");
+        report!("backup: {e}");
     }
 }
 
@@ -154,7 +156,7 @@ pub fn take_failed_backup(cfg: &Config) -> bool {
 
 // ── HTTP client ───────────────────────────────────────────────────────────────
 
-pub fn make_client() -> Result<reqwest::blocking::Client, String> {
+pub fn make_client() -> Result<reqwest::blocking::Client, Error> {
     let builder = reqwest::blocking::Client::builder().timeout(std::time::Duration::from_secs(10));
 
     #[cfg(target_os = "android")]
@@ -172,7 +174,7 @@ pub fn make_client() -> Result<reqwest::blocking::Client, String> {
         builder.use_preconfigured_tls(tls)
     };
 
-    builder.build().map_err(|e| format!("client: {}", e))
+    builder.build().map_err(|e| Error::from(e).at("client"))
 }
 
 // ── Sync marker ──────────────────────────────────────────────────────────────
@@ -208,7 +210,7 @@ impl Source {
         &self,
         client: &reqwest::blocking::Client,
         name: &str,
-    ) -> Result<Option<String>, String> {
+    ) -> Result<Option<String>, Error> {
         match self {
             Source::Dav(account) => {
                 prepare_folder(client, account)?;
@@ -217,16 +219,16 @@ impl Source {
                     .get(&url)
                     .basic_auth(&account.user, Some(&account.pass))
                     .send()
-                    .map_err(|e| format!("{url} — {e}"))?;
+                    .map_err(|e| Error::from(e).at(url.clone()))?;
                 if resp.status() == reqwest::StatusCode::NOT_FOUND {
                     return Ok(None);
                 }
                 if !resp.status().is_success() {
-                    return Err(format!("{url} — HTTP {}", resp.status()));
+                    return Err(Error::status(resp.status()).at(url.clone()));
                 }
                 crate::limits::read_text(resp)
                     .map(Some)
-                    .map_err(|e| format!("{url} — {e}"))
+                    .map_err(|e| Error::from(e).at(url.clone()))
             }
             Source::Cloud(cloud, token) => cloud.download(client, token, name),
         }
@@ -237,7 +239,7 @@ impl Source {
         client: &reqwest::blocking::Client,
         name: &str,
         body: &str,
-    ) -> Result<(), String> {
+    ) -> Result<(), Error> {
         match self {
             Source::Dav(account) => {
                 prepare_folder(client, account)?;
@@ -248,11 +250,11 @@ impl Source {
                     .header("Content-Type", "application/json")
                     .body(body.to_string())
                     .send()
-                    .map_err(|e| format!("{url} — {e}"))?;
+                    .map_err(|e| Error::from(e).at(url.clone()))?;
                 if matches!(resp.status().as_u16(), 200 | 201 | 204) {
                     Ok(())
                 } else {
-                    Err(format!("{url} — HTTP {}", resp.status()))
+                    Err(Error::status(resp.status()).at(url.clone()))
                 }
             }
             Source::Cloud(cloud, token) => cloud.upload(client, token, name, body),
@@ -276,10 +278,10 @@ pub fn cloud_fetch(
     client: &reqwest::blocking::Client,
     token: &str,
     name: &str,
-) -> Result<Option<AppState>, String> {
+) -> Result<Option<AppState>, Error> {
     cloud
         .download(client, token, name)?
-        .map(|text| serde_json::from_str(&text).map_err(|e| format!("{} — {e}", cloud.name())))
+        .map(|text| serde_json::from_str(&text).map_err(|e| Error::from(e).at(cloud.name())))
         .transpose()
 }
 
@@ -363,7 +365,7 @@ fn write_references(cfg: &Config, references: &References) {
         .and_then(|()| serde_json::to_string(references).map_err(std::io::Error::other))
         .and_then(|text| write_atomic(&path, &text));
     if let Err(e) = written {
-        eprintln!("sync: {e}");
+        report!("sync: {e}");
     }
 }
 
@@ -388,10 +390,10 @@ pub struct Reading {
     client: reqwest::blocking::Client,
     /// Most recently written first; `None` when there is no data yet
     servers: Vec<(Source, Option<AppState>)>,
-    error: Option<String>,
+    error: Option<Error>,
 }
 
-pub fn sync_read(cfg: &Config) -> Result<Reading, String> {
+pub fn sync_read(cfg: &Config) -> Result<Reading, Error> {
     let client = make_client()?;
     let marker = profiles::marker_file(&cfg.active_profile);
     let data = profiles::data_file(&cfg.active_profile);
@@ -420,7 +422,7 @@ pub fn sync_read(cfg: &Config) -> Result<Reading, String> {
                         state.migrate();
                         state
                     })
-                    .map_err(|e| e.to_string())
+                    .map_err(Error::from)
             })
             .transpose()
         });
@@ -450,7 +452,7 @@ pub struct Merged {
     pub conflicts: Vec<SyncConflict>,
     client: reqwest::blocking::Client,
     uploads: Vec<Upload>,
-    error: Option<String>,
+    error: Option<Error>,
 }
 
 impl Reading {
@@ -466,7 +468,7 @@ impl Reading {
         cfg: &Config,
         local: Option<&AppState>,
         opened_with: Option<&AppState>,
-    ) -> Result<Merged, String> {
+    ) -> Result<Merged, Error> {
         let references = match local {
             Some(_) => read_references(cfg),
             None => References::new(),
@@ -506,13 +508,13 @@ impl Reading {
                 }
                 _ => (state.clone(), merge::canonical(&state)?),
             };
-            let value = |s: &AppState| serde_json::to_value(s).map_err(|e| e.to_string());
+            let value = |s: &AppState| serde_json::to_value(s).map_err(Error::from);
             let unchanged = match &remote {
                 Some(remote) => value(remote)? == value(&sent)?,
                 None => false,
             };
             let body = (!unchanged)
-                .then(|| serde_json::to_string_pretty(&sent).map_err(|e| e.to_string()))
+                .then(|| serde_json::to_string_pretty(&sent).map_err(Error::from))
                 .transpose()?;
             uploads.push(Upload {
                 source,
@@ -537,7 +539,7 @@ impl Merged {
     }
 
     /// Sends to the servers what they miss. The local copy must be saved first.
-    pub fn push(self, cfg: &Config) -> Result<(), String> {
+    pub fn push(self, cfg: &Config) -> Result<(), Error> {
         let marker = marker_body(now_ts());
         let marker_name = profiles::marker_file(&cfg.active_profile);
         let data_name = profiles::data_file(&cfg.active_profile);
@@ -564,12 +566,12 @@ impl Merged {
 
 /// Opens a profile: merges the local copy with the servers and updates both.
 /// Fails when no server holds any data.
-pub fn sync_load(cfg: &Config) -> Result<(AppState, Vec<SyncConflict>), String> {
+pub fn sync_load(cfg: &Config) -> Result<(AppState, Vec<SyncConflict>), Error> {
     let reading = sync_read(cfg)?;
     if !reading.has_data() {
         return Err(reading
             .error
-            .unwrap_or_else(|| t!("no_source").into_owned()));
+            .unwrap_or_else(|| t!("no_source").into_owned().into()));
     }
     let local = load_local(cfg).map(|mut state| {
         state.migrate();
@@ -581,18 +583,18 @@ pub fn sync_load(cfg: &Config) -> Result<(AppState, Vec<SyncConflict>), String> 
     {
         backup_local_fn(cfg, local);
     }
-    save_local(cfg, &merged.state).map_err(|e| e.to_string())?;
+    save_local(cfg, &merged.state).map_err(Error::from)?;
     let (state, conflicts) = (merged.state.clone(), merged.conflicts.clone());
     if let Err(e) = merged.push(cfg) {
-        eprintln!("sync: {e}");
+        report!("sync: {e}");
     }
     Ok((state, conflicts))
 }
 
 #[cfg(test)]
-pub fn sync_save(cfg: &Config, state: &AppState) -> Result<(), String> {
+pub fn sync_save(cfg: &Config, state: &AppState) -> Result<(), Error> {
     let merged = sync_read(cfg)?.merge(cfg, Some(state), None)?;
-    save_local(cfg, &merged.state).map_err(|e| e.to_string())?;
+    save_local(cfg, &merged.state).map_err(Error::from)?;
     merged.push(cfg)
 }
 
@@ -613,12 +615,12 @@ fn upload_missing(client: &reqwest::blocking::Client, source: &Source, cfg: &Con
         )
     });
     if let Err(e) = saved {
-        eprintln!("profiles: {e}");
+        report!("profiles: {e}");
     }
 }
 
 /// Merges the profile list of every reachable source and writes it back where it differs.
-pub fn sync_profiles(cfg: &Config, main_is_empty: bool) -> Result<Vec<Profile>, String> {
+pub fn sync_profiles(cfg: &Config, main_is_empty: bool) -> Result<Vec<Profile>, Error> {
     let client = make_client()?;
     let mut reached = Vec::new();
     let mut remote = Vec::new();
@@ -630,7 +632,7 @@ pub fn sync_profiles(cfg: &Config, main_is_empty: bool) -> Result<Vec<Profile>, 
                     Some(t) => match profiles::parse_index(&t) {
                         Some(list) => Some(list),
                         None => {
-                            last_err = Some(format!("{}: invalid", profiles::INDEX_FILE));
+                            last_err = Some(format!("{}: invalid", profiles::INDEX_FILE).into());
                             continue;
                         }
                     },
@@ -669,14 +671,14 @@ pub fn sync_profiles(cfg: &Config, main_is_empty: bool) -> Result<Vec<Profile>, 
             if list.is_none_or(|l| !profiles::same(&l, &merged))
                 && let Err(e) = source.write(&client, profiles::INDEX_FILE, &body)
             {
-                eprintln!("profiles: {e}");
+                report!("profiles: {e}");
             }
         }
     }
     Ok(merged)
 }
 
-pub fn dav_test(account: &DavAccount) -> Result<(), String> {
+pub fn dav_test(account: &DavAccount) -> Result<(), Error> {
     validate_dav_url(&account.url)?;
     let client = make_client()?;
     let send = |method: reqwest::Method, url: String| {
@@ -685,13 +687,14 @@ pub fn dav_test(account: &DavAccount) -> Result<(), String> {
             .basic_auth(&account.user, Some(&account.pass))
             .send()
             .map(|resp| resp.status())
-            .map_err(|e| format!("{} — {}", account.url, e))
+            .map_err(|e| Error::from(e).at(account.url.clone()))
     };
     let file = account.file_url(&profiles::data_file(profiles::MAIN));
     let mut status = send(reqwest::Method::HEAD, file)?;
     // No data yet: the folder must still be there or be creatable, as for a sync
     if status == reqwest::StatusCode::NOT_FOUND {
-        let mkcol = reqwest::Method::from_bytes(b"MKCOL").map_err(|e| e.to_string())?;
+        let mkcol =
+            reqwest::Method::from_bytes(b"MKCOL").map_err(|e| Error::Other(e.to_string()))?;
         status = send(mkcol, account.folder_url())?;
         if status == reqwest::StatusCode::METHOD_NOT_ALLOWED {
             return Ok(());
@@ -700,7 +703,7 @@ pub fn dav_test(account: &DavAccount) -> Result<(), String> {
     if status.is_success() {
         Ok(())
     } else {
-        Err(format!("{} — HTTP {}", account.url, status.as_u16()))
+        Err(Error::status(status).at(account.url.clone()))
     }
 }
 
@@ -730,7 +733,9 @@ mod tests {
         assert!(dav_test(&account(format!("{}/missing/dir", server.url))).is_err());
         for status in [401, 403] {
             server.store().refuse = Some(status);
-            assert!(dav_test(&good).is_err_and(|e| e.ends_with(&format!("HTTP {status}"))));
+            assert!(
+                dav_test(&good).is_err_and(|e| e.to_string().contains(&format!("HTTP {status}")))
+            );
         }
         Ok(())
     }

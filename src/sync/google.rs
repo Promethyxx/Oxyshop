@@ -1,3 +1,4 @@
+use crate::error::Error;
 use crate::sync::oauth::{self, Provider};
 use reqwest::blocking::Client;
 
@@ -38,13 +39,13 @@ impl Default for Api {
     }
 }
 
-fn with_query(base: &str, params: &[(&str, &str)]) -> Result<String, String> {
+fn with_query(base: &str, params: &[(&str, &str)]) -> Result<String, Error> {
     url::Url::parse_with_params(base, params)
         .map(String::from)
-        .map_err(|e| e.to_string())
+        .map_err(|e| Error::Other(e.to_string()))
 }
 
-fn find(api: &Api, client: &Client, token: &str, name: &str) -> Result<Option<String>, String> {
+fn find(api: &Api, client: &Client, token: &str, name: &str) -> Result<Option<String>, Error> {
     let address = with_query(
         &api.files_url,
         &[
@@ -57,11 +58,11 @@ fn find(api: &Api, client: &Client, token: &str, name: &str) -> Result<Option<St
         .get(address)
         .bearer_auth(token)
         .send()
-        .map_err(|e| e.to_string())?;
+        .map_err(Error::from)?;
     if !response.status().is_success() {
-        return Err(format!("HTTP {}", response.status()));
+        return Err(Error::status(response.status()));
     }
-    let answer: serde_json::Value = response.json().map_err(|e| e.to_string())?;
+    let answer: serde_json::Value = response.json().map_err(Error::from)?;
     Ok(answer["files"][0]["id"].as_str().map(String::from))
 }
 
@@ -71,7 +72,7 @@ pub fn download(
     client: &Client,
     refresh_token: &str,
     name: &str,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, Error> {
     let token = oauth::access_token(&api.provider, client, refresh_token)?;
     let Some(id) = find(api, client, &token, name)? else {
         return Ok(None);
@@ -83,11 +84,13 @@ pub fn download(
         )?)
         .bearer_auth(&token)
         .send()
-        .map_err(|e| e.to_string())?;
+        .map_err(Error::from)?;
     if !response.status().is_success() {
-        return Err(format!("HTTP {}", response.status()));
+        return Err(Error::status(response.status()));
     }
-    crate::limits::read_text(response).map(Some)
+    crate::limits::read_text(response)
+        .map(Some)
+        .map_err(Error::from)
 }
 
 pub fn upload(
@@ -96,7 +99,7 @@ pub fn upload(
     refresh_token: &str,
     name: &str,
     body: &str,
-) -> Result<(), String> {
+) -> Result<(), Error> {
     let token = oauth::access_token(&api.provider, client, refresh_token)?;
     let request = match find(api, client, &token, name)? {
         Some(id) => client
@@ -121,14 +124,11 @@ pub fn upload(
                 .body(multipart)
         }
     };
-    let response = request
-        .bearer_auth(token)
-        .send()
-        .map_err(|e| e.to_string())?;
+    let response = request.bearer_auth(token).send().map_err(Error::from)?;
     if response.status().is_success() {
         Ok(())
     } else {
-        Err(format!("HTTP {}", response.status()))
+        Err(Error::status(response.status()))
     }
 }
 

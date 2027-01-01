@@ -40,7 +40,7 @@ impl Uploader {
 
     pub fn save(&self, config: Config) {
         if self.jobs.send(Job::Save(Box::new(config))).is_err() {
-            eprintln!("sync: upload thread stopped");
+            report!("sync: upload thread stopped");
         }
     }
 
@@ -48,7 +48,7 @@ impl Uploader {
     pub fn flush(&self) {
         let (done, wait) = channel();
         if self.jobs.send(Job::Flush(done)).is_ok() && wait.recv_timeout(FLUSH_LIMIT).is_err() {
-            eprintln!("sync: upload not finished");
+            report!("sync: upload not finished");
         }
     }
 }

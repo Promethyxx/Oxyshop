@@ -97,7 +97,7 @@ impl App {
             let change = &conflict.change;
             match merge::patch_state(&self.state, &change.path, change.remote.as_ref()) {
                 Ok(state) => self.replace_state(state),
-                Err(e) => eprintln!("sync: {e}"),
+                Err(e) => report!("sync: {e}"),
             }
         }
         self.save();
@@ -129,7 +129,7 @@ impl App {
         #[cfg(any(target_os = "android", target_os = "windows"))]
         crate::notify::write_snapshot(self);
         if let Err(e) = save_local(&self.config, &self.state) {
-            eprintln!("local save: {e}");
+            report!("local save: {e}");
         }
         if self.config.sync_configured() {
             self.uploads.save(self.config.clone());

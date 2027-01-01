@@ -154,7 +154,7 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         let toast = toast.clone();
         move || {
             if let Err(e) = clear_config() {
-                eprintln!("config: {e}");
+                report!("config: {e}");
                 crate::warn::user(format!("⚠️ {}", t!("save_failed", error = e.to_string())));
             }
             {
@@ -533,7 +533,7 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
                 backup_on_exit(&config, &state);
                 let _ = ui_weak.upgrade_in_event_loop(|ui| {
                     if let Err(e) = ui.hide() {
-                        eprintln!("close: {e}");
+                        report!("close: {e}");
                     }
                 });
             });
@@ -575,7 +575,7 @@ fn publish(path: &std::path::Path, sheet: Option<SheetFormat>) -> Result<(), Str
         .unwrap_or("oxyshop");
     let saved = crate::downloads::save(name, mime, &bytes);
     if let Err(e) = std::fs::remove_file(path) {
-        eprintln!("export: {e}");
+        report!("export: {e}");
     }
     saved
         .then_some(())

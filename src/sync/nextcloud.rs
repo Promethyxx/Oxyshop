@@ -1,4 +1,5 @@
 use crate::domain::data::AppState;
+use crate::error::Error;
 use reqwest::blocking::Client;
 use reqwest::{Method, StatusCode};
 use serde::Deserialize;
@@ -104,24 +105,24 @@ fn percent_decode(part: &str) -> String {
     String::from_utf8_lossy(&out).into_owned()
 }
 
-pub fn start(client: &Client, server: &str) -> Result<Login, String> {
+pub fn start(client: &Client, server: &str) -> Result<Login, Error> {
     let resp = client
         .post(format!("{server}/index.php/login/v2"))
         .header("User-Agent", USER_AGENT)
         .send()
-        .map_err(|e| e.to_string())?;
+        .map_err(Error::from)?;
     if !resp.status().is_success() {
-        return Err(format!("HTTP {}", resp.status()));
+        return Err(Error::status(resp.status()));
     }
-    let login: Login = resp.json().map_err(|e| e.to_string())?;
+    let login: Login = resp.json().map_err(Error::from)?;
     if web_url(&login.login).is_none() || web_url(&login.poll.endpoint).is_none() {
-        return Err("invalid server answer".to_string());
+        return Err("invalid server answer".into());
     }
     Ok(login)
 }
 
 /// `None` while the user has not approved the connection in the browser yet.
-pub fn poll(client: &Client, poll: &Poll) -> Result<Option<Credentials>, String> {
+pub fn poll(client: &Client, poll: &Poll) -> Result<Option<Credentials>, Error> {
     let body = url::form_urlencoded::Serializer::new(String::new())
         .append_pair("token", &poll.token)
         .finish();
@@ -131,17 +132,17 @@ pub fn poll(client: &Client, poll: &Poll) -> Result<Option<Credentials>, String>
         .header("Content-Type", "application/x-www-form-urlencoded")
         .body(body)
         .send()
-        .map_err(|e| e.to_string())?;
+        .map_err(Error::from)?;
     match resp.status() {
         StatusCode::NOT_FOUND => Ok(None),
-        s if s.is_success() => resp.json().map(Some).map_err(|e| e.to_string()),
-        s => Err(format!("HTTP {s}")),
+        s if s.is_success() => resp.json().map(Some).map_err(Error::from),
+        s => Err(Error::status(s)),
     }
 }
 
 /// Create the chosen folder when missing. The `oxyshop` folder inside it is left
 /// to `storage::prepare_folder`.
-pub fn ensure_folder(client: &Client, creds: &Credentials, folder: &str) -> Result<(), String> {
+pub fn ensure_folder(client: &Client, creds: &Credentials, folder: &str) -> Result<(), Error> {
     let mut path = String::new();
     let mut parts: Vec<&str> = folder.split('/').filter(|p| !p.trim().is_empty()).collect();
     if parts
@@ -153,15 +154,15 @@ pub fn ensure_folder(client: &Client, creds: &Credentials, folder: &str) -> Resu
     for part in parts {
         path = format!("{path}/{part}");
         let url = folder_url(&creds.server, &creds.login_name, &path).ok_or("invalid address")?;
-        let mkcol = Method::from_bytes(b"MKCOL").map_err(|e| e.to_string())?;
+        let mkcol = Method::from_bytes(b"MKCOL").map_err(|e| Error::Other(e.to_string()))?;
         let status = client
             .request(mkcol, url)
             .basic_auth(&creds.login_name, Some(&creds.app_password))
             .send()
-            .map_err(|e| e.to_string())?
+            .map_err(Error::from)?
             .status();
         if !status.is_success() && status != StatusCode::METHOD_NOT_ALLOWED {
-            return Err(format!("{path} — HTTP {status}"));
+            return Err(Error::status(status).at(path.clone()));
         }
     }
     Ok(())
@@ -173,16 +174,16 @@ pub fn fetch(
     creds: &Credentials,
     folder_url: &str,
     name: &str,
-) -> Result<Option<AppState>, String> {
+) -> Result<Option<AppState>, Error> {
     let resp = client
         .get(format!("{folder_url}{name}"))
         .basic_auth(&creds.login_name, Some(&creds.app_password))
         .send()
-        .map_err(|e| e.to_string())?;
+        .map_err(Error::from)?;
     match resp.status() {
         StatusCode::NOT_FOUND => Ok(None),
-        s if s.is_success() => resp.json().map(Some).map_err(|e| e.to_string()),
-        s => Err(format!("HTTP {s}")),
+        s if s.is_success() => resp.json().map(Some).map_err(Error::from),
+        s => Err(Error::status(s)),
     }
 }
 

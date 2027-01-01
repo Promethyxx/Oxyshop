@@ -39,7 +39,7 @@ pub fn test(app: &App) {
 
 fn report(outcome: Outcome<()>) {
     if let Err(e) = outcome {
-        eprintln!("notifications: {e}");
+        report!("notifications: {e}");
     }
 }
 

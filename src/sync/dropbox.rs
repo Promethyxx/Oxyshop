@@ -1,3 +1,4 @@
+use crate::error::Error;
 use crate::sync::oauth::{self, PORT, Provider};
 use reqwest::blocking::Client;
 
@@ -31,7 +32,7 @@ pub fn download(
     client: &Client,
     refresh_token: &str,
     name: &str,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, Error> {
     let token = oauth::access_token(&api.provider, client, refresh_token)?;
     let response = client
         .post(format!("{}/download", api.content_url))
@@ -41,7 +42,7 @@ pub fn download(
             serde_json::json!({ "path": format!("/{name}") }).to_string(),
         )
         .send()
-        .map_err(|e| e.to_string())?;
+        .map_err(Error::from)?;
     let status = response.status();
     let text = crate::limits::read_text(response)?;
     if status.is_success() {
@@ -49,7 +50,7 @@ pub fn download(
     } else if status.as_u16() == 409 && text.contains("not_found") {
         Ok(None)
     } else {
-        Err(format!("HTTP {status}"))
+        Err(Error::status(status))
     }
 }
 
@@ -59,7 +60,7 @@ pub fn upload(
     refresh_token: &str,
     name: &str,
     body: &str,
-) -> Result<(), String> {
+) -> Result<(), Error> {
     let token = oauth::access_token(&api.provider, client, refresh_token)?;
     let argument =
         serde_json::json!({ "path": format!("/{name}"), "mode": "overwrite", "mute": true });
@@ -70,11 +71,11 @@ pub fn upload(
         .header("Content-Type", "application/octet-stream")
         .body(body.to_string())
         .send()
-        .map_err(|e| e.to_string())?;
+        .map_err(Error::from)?;
     if response.status().is_success() {
         Ok(())
     } else {
-        Err(format!("HTTP {}", response.status()))
+        Err(Error::status(response.status()))
     }
 }
 

@@ -105,7 +105,7 @@ fn save(dir: &std::path::Path, name: &str, width: u32, height: u32, bytes: &[u8]
         });
     match result {
         Ok(()) => println!("{name}"),
-        Err(e) => eprintln!("{name}: {e}"),
+        Err(e) => report!("{name}: {e}"),
     }
 }
 
@@ -159,7 +159,7 @@ pub fn start(window: &AppWindow, refreshes: Vec<RefreshFn>) -> Timer {
                         buffer.as_bytes(),
                     );
                 }
-                Err(e) => eprintln!("{code}: {e}"),
+                Err(e) => report!("{code}: {e}"),
             }
             step += 1;
             ticks = 0;

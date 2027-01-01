@@ -20,6 +20,7 @@ pub use local::{
     backup_local_fn, delete_local_data, export_json_to, first_start_of_the_day, import_json,
     load_local, save_local,
 };
+pub use paths::log_path;
 #[cfg(test)]
 pub use sync::sync_save;
 pub use sync::{

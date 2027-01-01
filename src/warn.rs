@@ -29,7 +29,7 @@ pub fn user(message: String) {
 
 pub fn save_settings(config: &Config) {
     if let Err(e) = save_config(config) {
-        eprintln!("config: {e}");
+        report!("config: {e}");
         user(format!("⚠️ {}", t!("save_failed", error = e.to_string())));
     }
 }

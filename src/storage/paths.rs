@@ -193,6 +193,10 @@ pub(super) fn config_path() -> PathBuf {
     }
 }
 
+pub fn log_path() -> PathBuf {
+    config_path().with_file_name("oxyshop.log")
+}
+
 #[cfg(all(test, not(target_os = "android")))]
 mod tests {
     use super::*;

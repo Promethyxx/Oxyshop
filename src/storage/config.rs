@@ -302,7 +302,7 @@ fn set_aside(path: &Path) -> Option<String> {
     }
     let kept = sibling(path, &format!(".unreadable-{}", ts_filename()));
     if let Err(e) = std::fs::rename(path, &kept) {
-        eprintln!("config: {e}");
+        report!("config: {e}");
         return None;
     }
     kept.file_name().map(|n| n.to_string_lossy().into_owned())
@@ -360,7 +360,7 @@ pub fn load_config() -> Config {
         match save_config(&cfg) {
             Ok(()) if !vault.insecure() => moved.iter().for_each(|a| vault.forget(a)),
             Ok(()) => {}
-            Err(e) => eprintln!("config: {e}"),
+            Err(e) => report!("config: {e}"),
         }
     }
     cfg
