@@ -1,9 +1,9 @@
 //! CSV and xlsx exchange files. The import reads exactly what the export writes.
 
-use crate::categories::display_name;
-use crate::data::{AppState, ExpiryItem, ExpiryLot, StockItem, Tolerance, ToleranceUnit};
-use crate::expiry;
-use crate::wishlist::{format_price, parse_details};
+use crate::domain::categories::display_name;
+use crate::domain::data::{AppState, ExpiryItem, ExpiryLot, StockItem, Tolerance, ToleranceUnit};
+use crate::domain::expiry;
+use crate::domain::wishlist::{format_price, parse_details};
 use calamine::{Data, Reader, Xlsx, open_workbook};
 use rust_xlsxwriter::{Format, Workbook};
 use std::path::Path;

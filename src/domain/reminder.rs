@@ -1,5 +1,5 @@
-use crate::data::AppState;
-use crate::expiry::{days_until, from_iso, rel_text, to_iso};
+use crate::domain::data::AppState;
+use crate::domain::expiry::{days_until, from_iso, rel_text, to_iso};
 use jiff::civil::Date;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
@@ -175,7 +175,7 @@ pub fn next_delay(dir: &Path, hour: i32) -> i64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data::{ExpiryItem, ExpiryLot, StockItem, Tolerance};
+    use crate::domain::data::{ExpiryItem, ExpiryLot, StockItem, Tolerance};
 
     #[test]
     fn entries_use_the_date_plus_tolerance() {

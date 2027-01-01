@@ -3,10 +3,10 @@ use super::local::{
     backup_local_fn, is_backup_of, load_local, save_local, sibling, ts_filename, write_atomic,
 };
 use super::paths::data_path;
-use crate::cloud::Cloud;
-use crate::data::AppState;
-use crate::merge;
-use crate::profiles::{self, Profile};
+use crate::domain::data::AppState;
+use crate::domain::merge;
+use crate::domain::profiles::{self, Profile};
+use crate::sync::cloud::Cloud;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 

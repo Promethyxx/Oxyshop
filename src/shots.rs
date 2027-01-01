@@ -6,8 +6,8 @@ use slint::{ComponentHandle, Timer, TimerMode};
 
 use serde_json::json;
 
-use crate::data::AppState;
-use crate::state::{App, lock_app};
+use crate::app::state::{App, lock_app};
+use crate::domain::data::AppState;
 use crate::{AppWindow, RefreshFn, Tab, i18n, language};
 use std::sync::{Arc, Mutex};
 

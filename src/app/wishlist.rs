@@ -1,5 +1,5 @@
-use crate::state::{App, commit, lock_app};
-use crate::wishlist::{WishError, format_price, parse_details};
+use crate::app::state::{App, commit, lock_app};
+use crate::domain::wishlist::{WishError, format_price, parse_details};
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};

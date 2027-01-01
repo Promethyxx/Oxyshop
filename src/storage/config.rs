@@ -1,8 +1,8 @@
 use super::local::{sibling, ts_filename, write_private};
 use super::paths::{backup_dir, base_dir, config_path, old_config_path};
-use crate::cloud::Cloud;
-use crate::profiles::{self, Profile};
+use crate::domain::profiles::{self, Profile};
 use crate::secrets::Vault;
+use crate::sync::cloud::Cloud;
 use std::path::Path;
 use url::Url;
 
@@ -353,7 +353,7 @@ pub fn save_config(cfg: &DavConfig) -> std::io::Result<()> {
     for cloud in Cloud::ALL {
         let token = cloud.token_mut(&mut stored);
         // A service may replace its token as it is used: the latest one is the one to keep
-        *token = crate::oauth::latest(token);
+        *token = crate::sync::oauth::latest(token);
         vault.seal(&account_name(cloud.key()), token);
     }
     for (i, account) in stored.extra.iter_mut().enumerate() {

@@ -1,6 +1,6 @@
+use crate::app::state::App;
+use crate::domain::reminder::{self, Message, Snapshot};
 use crate::platform;
-use crate::reminder::{self, Message, Snapshot};
-use crate::state::App;
 use crate::storage::android_data_dir;
 use jni::objects::{JClass, JObject, JString, JValue};
 use jni::sys::jint;
@@ -64,7 +64,7 @@ pub fn test(app: &App) {
         app.config.notify_hour,
         &lang,
     )
-    .test_message(crate::expiry::today());
+    .test_message(crate::domain::expiry::today());
     let _ = plat.with_activity(|env, activity| {
         if has_permission(env, activity)? {
             post(env, activity, &message, &lang)?;
@@ -368,7 +368,7 @@ fn run_job(env: &mut Env, context: &JObject, job_id: i32) -> jni::errors::Result
     if !snapshot.enabled {
         return Ok(());
     }
-    let today = crate::expiry::today();
+    let today = crate::domain::expiry::today();
     let delivered = match snapshot.message(today) {
         Some(message) => post(env, context, &message, &snapshot.lang)?,
         None => true,

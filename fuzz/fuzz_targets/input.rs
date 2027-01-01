@@ -4,17 +4,10 @@
 #[macro_use]
 #[path = "../../src/i18n.rs"]
 mod i18n;
-#[path = "../../src/categories.rs"]
-mod categories;
-#[path = "../../src/data.rs"]
-mod data;
-#[path = "../../src/dates.rs"]
-mod dates;
-#[path = "../../src/expiry.rs"]
-mod expiry;
-#[path = "../../src/wishlist.rs"]
-mod wishlist;
+#[path = "../../src/domain/mod.rs"]
+mod domain;
 
+use domain::{data, dates, expiry, wishlist};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|text: &str| {

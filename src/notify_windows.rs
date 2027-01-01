@@ -1,6 +1,6 @@
-use crate::expiry::{to_iso, today};
-use crate::reminder::{self, Message, Snapshot};
-use crate::state::App;
+use crate::app::state::App;
+use crate::domain::expiry::{to_iso, today};
+use crate::domain::reminder::{self, Message, Snapshot};
 use jiff::Span;
 use std::path::PathBuf;
 use windows::ApplicationModel::Package;

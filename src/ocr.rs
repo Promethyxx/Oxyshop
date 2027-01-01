@@ -1,4 +1,4 @@
-use crate::dates::{self, Candidate};
+use crate::domain::dates::{self, Candidate};
 use image::{Rgb, RgbImage, imageops};
 use ocrs::{ImageSource, OcrEngine, OcrEngineParams};
 use rten::{Dimension, Model};

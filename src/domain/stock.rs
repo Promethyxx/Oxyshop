@@ -1,6 +1,6 @@
 //! What can be done to the products in stock, independently of the window.
 
-use crate::data::{AppState, StockItem};
+use crate::domain::data::{AppState, StockItem};
 
 /// A product as a view or a dialog remembers it. Its position is only a hint, since the
 /// list can change in the meantime.
@@ -17,6 +17,22 @@ pub struct Duplicate;
 
 impl AppState {
     /// Where the product is now, preferring its former position between two of the same name.
+    /// Adds a product with nothing in stock, unless the category already has it.
+    pub fn stock_create(&mut self, cat: &str, name: &str) -> bool {
+        if self.stock_taken(cat, name, None) {
+            return false;
+        }
+        self.stock.push(StockItem {
+            name: name.to_string(),
+            cat: cat.to_string(),
+            qty: 0,
+            obj: 0,
+            tolerance: None,
+        });
+        self.categories_migrate();
+        true
+    }
+
     pub fn stock_locate(&self, product: &Product) -> Option<usize> {
         let same = |s: &StockItem| s.cat == product.cat && s.name == product.name;
         if self.stock.get(product.hint).is_some_and(same) {

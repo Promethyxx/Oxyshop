@@ -1,7 +1,7 @@
-use crate::data::Tolerance;
-use crate::expiry;
-use crate::state::{App, commit, lock_app, make_lots};
-use crate::stock::Product;
+use crate::app::state::{App, commit, lock_app, make_lots};
+use crate::domain::data::Tolerance;
+use crate::domain::expiry;
+use crate::domain::stock::Product;
 use crate::storage::backup_local_fn;
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
@@ -174,7 +174,7 @@ pub fn setup(
             let Some(item) = index.and_then(|i| st.state.stock.get(i)).cloned() else {
                 return;
             };
-            st.expiry_edit_key = crate::data::AppState::checked_key(&item.cat, &item.name);
+            st.expiry_edit_key = crate::domain::data::AppState::checked_key(&item.cat, &item.name);
             if st.state.expiry_dated(&item.cat, &item.name) == 0 {
                 open_add_lot(&ui, &mut st);
             } else {

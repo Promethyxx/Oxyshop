@@ -1,6 +1,8 @@
-use crate::oauth::Provider;
 use crate::storage::DavConfig;
-use crate::{dropbox, google, onedrive};
+use crate::sync::dropbox;
+use crate::sync::google;
+use crate::sync::oauth::Provider;
+use crate::sync::onedrive;
 use reqwest::blocking::Client;
 
 #[derive(Clone, Copy, PartialEq)]

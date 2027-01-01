@@ -1,9 +1,8 @@
-use crate::callbacks_profiles;
-use crate::data;
-use crate::nextcloud::{self, Credentials};
-use crate::profiles;
-use crate::state::{App, lock_app};
+use crate::app::state::{App, lock_app};
+use crate::domain::data;
+use crate::domain::profiles;
 use crate::storage::{DavAccount, backup_local_fn, make_client, prepare_folder};
+use crate::sync::nextcloud::{self, Credentials};
 use crate::{AppWindow, RefreshFn, RemotePath, ToastFn};
 use slint::{ComponentHandle, SharedString};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -120,7 +119,7 @@ fn apply(ui: &AppWindow, app: &Arc<Mutex<App>>, connected: Connected, refresh: &
         t!("connected_uploaded")
     };
     (refresh.toast)(&format!("✅ {message}"));
-    callbacks_profiles::resync(ui, app, &refresh.all);
+    crate::app::profiles::resync(ui, app, &refresh.all);
 }
 
 /// A login started for one profile must not end up in another one.

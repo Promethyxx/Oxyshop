@@ -1,4 +1,4 @@
-use crate::oauth::{self, PORT, Provider};
+use crate::sync::oauth::{self, PORT, Provider};
 use reqwest::blocking::Client;
 
 const APP_KEY: &str = "1qh95tklnpysky0";

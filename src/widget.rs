@@ -1,5 +1,5 @@
-use crate::expiry::{rel_text, today};
-use crate::reminder::Snapshot;
+use crate::domain::expiry::{rel_text, today};
+use crate::domain::reminder::Snapshot;
 use crate::storage::android_data_dir;
 use jni::objects::{JClass, JObject, JString, JValue};
 use jni::{Env, EnvUnowned, jni_sig, jni_str};

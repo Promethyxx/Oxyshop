@@ -1,5 +1,5 @@
 use super::config::DavConfig;
-use crate::profiles;
+use crate::domain::profiles;
 use std::path::PathBuf;
 
 #[cfg(target_os = "android")]

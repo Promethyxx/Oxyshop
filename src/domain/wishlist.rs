@@ -1,4 +1,4 @@
-use crate::data::{AppState, StockItem, WishDetails};
+use crate::domain::data::{AppState, StockItem, WishDetails};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum WishColumn {

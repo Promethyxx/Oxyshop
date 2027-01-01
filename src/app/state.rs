@@ -1,17 +1,17 @@
 //! Shared application state (`App`) and conversion functions from domain
 //! data to Slint models (make_categories, make_course_cats, ...).
 
-use crate::categories::display_name;
-use crate::cloud::Cloud;
-use crate::data::{self, AppState};
-use crate::expiry;
-use crate::merge;
-use crate::stock::Product;
+use crate::domain::categories::display_name;
+use crate::domain::data::{self, AppState};
+use crate::domain::expiry;
+use crate::domain::merge;
+use crate::domain::stock::Product;
+use crate::domain::wishlist::{WishColumn, WishGrouping, WishSection, format_price};
 use crate::storage::{
     DavConfig, SyncConflict, backup_local_fn, load_local, save_local, settle_reference, sync_read,
 };
-use crate::upload::Uploader;
-use crate::wishlist::{WishColumn, WishGrouping, WishSection, format_price};
+use crate::sync::cloud::Cloud;
+use crate::sync::upload::Uploader;
 use crate::{
     CatGroup, CatRow, CourseCat, CourseItem, ExpiryLotRow, MealSlot, OffStockItem, StockItem,
     WishRow,

@@ -5,10 +5,10 @@ mod android;
 #[cfg(not(target_os = "android"))]
 mod desktop;
 
-use crate::categories::display_name;
-use crate::data::AppState;
-use crate::expiry;
-use crate::state::{App, lock_app};
+use crate::app::state::{App, lock_app};
+use crate::domain::categories::display_name;
+use crate::domain::data::AppState;
+use crate::domain::expiry;
 use crate::{AppWindow, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
@@ -193,7 +193,7 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, toast: &ToastFn) {
 #[cfg(all(test, not(target_os = "android")))]
 mod tests {
     use super::*;
-    use crate::data::StockItem;
+    use crate::domain::data::StockItem;
 
     fn state(names: impl Iterator<Item = String>) -> AppState {
         let mut state = AppState::with_defaults();

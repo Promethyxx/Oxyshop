@@ -3,9 +3,9 @@ use std::sync::{Arc, Mutex};
 use i_slint_backend_testing::{init_integration_test_with_system_time, init_no_event_loop};
 use slint::ComponentHandle;
 
-use crate::data::AppState;
-use crate::profiles::MAIN;
-use crate::state::{App, lock_app};
+use crate::app::state::{App, lock_app};
+use crate::domain::data::AppState;
+use crate::domain::profiles::MAIN;
 use crate::storage::{DavConfig, load_local, save_local, sync_load, sync_profiles, sync_save};
 use crate::test_dav::Server;
 use crate::{AppWindow, wire};
@@ -39,7 +39,7 @@ fn window(dir: std::path::PathBuf) -> Result<Screen, slint::PlatformError> {
         state: AppState::with_defaults(),
         config,
         dav_ok: false,
-        uploads: crate::upload::Uploader::default(),
+        uploads: crate::sync::upload::Uploader::default(),
         ctx_target: None,
         meal_target: -1,
         category_edit: String::new(),
@@ -474,7 +474,7 @@ fn the_profile_list_is_shared_through_the_server() -> Outcome {
     let mut state = AppState::with_defaults();
     state.wish_add("Kettle");
     save_local(&cfg, &state)?;
-    cfg.profiles.push(crate::profiles::Profile {
+    cfg.profiles.push(crate::domain::profiles::Profile {
         slug: "cabin".into(),
         name: "Cabin".into(),
         updated: 10,
@@ -565,7 +565,7 @@ impl Screen {
     }
 
     fn resync(&self) {
-        crate::callbacks_profiles::resync(&self.ui, &self.app, &[]);
+        crate::app::profiles::resync(&self.ui, &self.app, &[]);
     }
 
     fn slug_of(&self, name: &str) -> Option<String> {
@@ -799,7 +799,7 @@ fn the_newest_server_wins_and_damaged_files_are_reported() -> Outcome {
         }
     }
     assert!(sync_load(&cfg).is_err());
-    let index = crate::profiles::INDEX_FILE;
+    let index = crate::domain::profiles::INDEX_FILE;
     let paths: Vec<String> = old.store().files.keys().cloned().collect();
     let folder = paths
         .first()
@@ -900,13 +900,13 @@ fn an_upload_merges_and_the_conflict_is_settled_from_the_screen() -> Outcome {
     sync_save(&other, &theirs)?;
     lock_app(&screen.app).state.stock[0].qty = 2;
 
-    assert!(crate::state::exchange(&screen.app, &cfg)?);
+    assert!(crate::app::state::exchange(&screen.app, &cfg)?);
     assert_eq!(screen.stock(), [("Rice".to_string(), 2, 5)]);
     assert_eq!(lock_app(&screen.app).state.wishlist, ["Lamp"]);
     assert_eq!(lock_app(&screen.app).pending_conflicts().len(), 1);
     {
         let st = lock_app(&screen.app);
-        crate::callbacks_conflicts::show(&screen.ui, &st);
+        crate::app::conflicts::show(&screen.ui, &st);
     }
     assert!(screen.ui.get_conflicts_open());
 
@@ -944,10 +944,10 @@ fn what_is_typed_before_the_servers_answer_is_kept() -> Outcome {
         st.state.wish_add("Rug");
     }
     server.store().refuse = Some(500);
-    assert!(crate::state::exchange(&screen.app, &cfg).is_err());
+    assert!(crate::app::state::exchange(&screen.app, &cfg).is_err());
 
     server.store().refuse = None;
-    assert!(crate::state::exchange(&screen.app, &cfg)?);
+    assert!(crate::app::state::exchange(&screen.app, &cfg)?);
     let st = lock_app(&screen.app);
     assert_eq!(st.state.wishlist, ["Lamp", "Rug"]);
     assert!(st.opening.is_none());
@@ -963,7 +963,7 @@ fn what_an_import_replaces_is_backed_up_first() -> Outcome {
     let dir = std::path::PathBuf::from(lock_app(&screen.app).config.data_dir.clone());
     let file = dir.join("incoming.json");
     std::fs::write(&file, serde_json::to_string(&AppState::with_defaults())?)?;
-    crate::callbacks_config::import_file(&screen.app, &file, None)?;
+    crate::app::config::import_file(&screen.app, &file, None)?;
     assert!(screen.stock().is_empty());
     let kept = std::fs::read_dir(dir.join("backup"))?
         .flatten()

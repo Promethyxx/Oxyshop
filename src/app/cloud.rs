@@ -1,11 +1,10 @@
-use crate::callbacks_nextcloud::open_browser;
-use crate::callbacks_profiles;
-use crate::cloud::Cloud;
-use crate::data;
-use crate::oauth;
-use crate::profiles;
-use crate::state::{App, lock_app};
+use crate::app::nextcloud::open_browser;
+use crate::app::state::{App, lock_app};
+use crate::domain::data;
+use crate::domain::profiles;
 use crate::storage::{backup_local_fn, cloud_fetch, forget_references, make_client};
+use crate::sync::cloud::Cloud;
+use crate::sync::oauth;
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -107,7 +106,7 @@ fn apply(
         t!("connected_uploaded")
     };
     (refresh.toast)(&format!("✅ {message}"));
-    callbacks_profiles::resync(ui, app, &refresh.all);
+    crate::app::profiles::resync(ui, app, &refresh.all);
 }
 
 fn setup_cloud(cloud: Cloud, ui: &AppWindow, app_state: &Arc<Mutex<App>>, refresh: &Refresh) {

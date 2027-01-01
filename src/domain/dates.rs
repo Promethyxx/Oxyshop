@@ -363,8 +363,8 @@ mod tests {
     fn impossible_readings_are_eliminated() {
         assert_eq!(best("31.02.2027"), None);
         assert_eq!(score_of("12.27", d(2026, 12, 12)), None);
-        assert_eq!(score_of("12.27", d(2027, 12, 31)).is_some(), true);
-        assert_eq!(score_of("11.26", d(2026, 11, 30)).is_some(), true);
+        assert!(score_of("12.27", d(2027, 12, 31)).is_some());
+        assert!(score_of("11.26", d(2026, 11, 30)).is_some());
     }
 
     #[test]

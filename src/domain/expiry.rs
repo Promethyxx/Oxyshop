@@ -1,4 +1,4 @@
-use crate::data::{AppState, ExpiryItem, ExpiryLot, StockItem, Tolerance, ToleranceUnit};
+use crate::domain::data::{AppState, ExpiryItem, ExpiryLot, StockItem, Tolerance, ToleranceUnit};
 use jiff::{Span, civil::Date};
 
 const MAX_TOLERANCE: i32 = 999;

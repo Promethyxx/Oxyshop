@@ -1,4 +1,4 @@
-use crate::oauth::{self, PORT, Provider};
+use crate::sync::oauth::{self, PORT, Provider};
 use reqwest::blocking::Client;
 
 const CLIENT_ID: &str = "3b492fd7-f16b-4471-9403-a2feef663a59";
@@ -95,7 +95,7 @@ pub fn upload(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dropbox::tests::serve;
+    use crate::sync::dropbox::tests::serve;
 
     fn api(base: &str) -> Api {
         let mut api = Api::default();

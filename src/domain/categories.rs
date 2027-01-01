@@ -1,4 +1,4 @@
-use crate::data::{AppState, CAT_ORDER, Category, StockItem, cat_color_hex, cat_icon};
+use crate::domain::data::{AppState, CAT_ORDER, Category, StockItem, cat_color_hex, cat_icon};
 
 pub const FALLBACK_CATEGORY: &str = "Divers";
 
@@ -199,7 +199,7 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data::{ExpiryItem, ExpiryLot};
+    use crate::domain::data::{ExpiryItem, ExpiryLot};
 
     fn item(name: &str, cat: &str, qty: i32, obj: i32) -> StockItem {
         StockItem {

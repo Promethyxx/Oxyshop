@@ -1,4 +1,4 @@
-use crate::oauth::{self, Provider};
+use crate::sync::oauth::{self, Provider};
 use reqwest::blocking::Client;
 
 const CLIENT_ID: &str = "665478906886-jp7se49jtcj0n6lemuh6diusli1eca9t.apps.googleusercontent.com";
@@ -135,7 +135,7 @@ pub fn upload(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::dropbox::tests::serve;
+    use crate::sync::dropbox::tests::serve;
 
     #[test]
     fn creates_updates_and_reads_a_file_in_the_app_data_folder() {

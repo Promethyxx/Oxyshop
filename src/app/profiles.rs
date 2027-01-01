@@ -1,11 +1,10 @@
 //! Profiles (one data set each, cloud settings shared) and the data reset.
 
-use crate::data::AppState;
-use crate::profiles::{self, MAIN, Profile};
-use crate::state::{App, lock_app};
+use crate::app::state::{App, lock_app};
+use crate::domain::data::AppState;
+use crate::domain::profiles::{self, MAIN, Profile};
 use crate::storage::{DavConfig, delete_local_data, load_local, sync_load, sync_profiles};
 use crate::{AppWindow, ProfileRow, RefreshFn, ToastFn};
-use crate::{callbacks_cloud, callbacks_nextcloud};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -62,8 +61,8 @@ fn refresh_all(refreshers: &[RefreshFn]) {
 }
 
 fn cancel_logins(ui: &AppWindow) {
-    callbacks_cloud::cancel(ui);
-    callbacks_nextcloud::cancel(ui);
+    crate::app::cloud::cancel(ui);
+    crate::app::nextcloud::cancel(ui);
 }
 
 fn activate(st: &mut App, slug: &str, incoming: AppState) {

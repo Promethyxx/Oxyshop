@@ -1,6 +1,6 @@
 //! Three-way merge of two copies of the data, using the last synchronised one as reference.
 
-use crate::data::AppState;
+use crate::domain::data::AppState;
 use serde_json::{Map, Value, json};
 
 const SEPARATOR: char = '\u{1f}';
@@ -297,7 +297,7 @@ pub fn removes(before: &AppState, after: &AppState) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data::StockItem;
+    use crate::domain::data::StockItem;
 
     type Outcome = Result<(), String>;
 
@@ -377,7 +377,7 @@ mod tests {
         both.wish_add("Kettle");
         both.wish_details.insert(
             "Kettle".into(),
-            crate::data::WishDetails {
+            crate::domain::data::WishDetails {
                 qty: 2,
                 ..Default::default()
             },

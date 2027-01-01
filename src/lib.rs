@@ -3,87 +3,61 @@
 #[macro_use]
 mod i18n;
 
-mod callbacks_categories;
-mod callbacks_cloud;
-mod callbacks_config;
-mod callbacks_conflicts;
-mod callbacks_data;
-mod callbacks_expiry;
-mod callbacks_nextcloud;
-mod callbacks_profiles;
-mod callbacks_wishlist;
+mod app;
 #[cfg(target_os = "android")]
 mod camera;
-mod categories;
-mod cloud;
-mod data;
-#[cfg(target_os = "android")]
-mod dates;
+mod domain;
 #[cfg(target_os = "android")]
 mod downloads;
-mod dropbox;
-mod expiry;
-mod google;
 #[cfg(target_os = "android")]
 mod import_picker;
 mod language;
 mod limits;
-mod merge;
-mod nextcloud;
 #[cfg(target_os = "android")]
 mod notify;
 #[cfg(target_os = "windows")]
 #[path = "notify_windows.rs"]
 mod notify;
-mod oauth;
 #[cfg(target_os = "android")]
 mod ocr;
-mod onedrive;
 #[cfg(target_os = "android")]
 mod platform;
 mod print;
-mod profiles;
-#[cfg(any(target_os = "android", target_os = "windows", test))]
-#[cfg_attr(not(target_os = "android"), allow(dead_code))]
-mod reminder;
 #[cfg(target_os = "android")]
 mod scan;
 mod secrets;
 mod sheets;
 #[cfg(feature = "screenshots")]
 mod shots;
-mod state;
-mod stock;
 mod storage;
+mod sync;
 #[cfg(test)]
 mod test_dav;
 #[cfg(all(test, not(target_os = "android")))]
 mod ui_tests;
-mod upload;
 mod warn;
 #[cfg(target_os = "android")]
 mod widget;
 #[cfg(not(target_os = "android"))]
 mod window_state;
-mod wishlist;
 
-use data::AppState;
-use state::{
+use app::state::{
     App, lock_app, make_cat_rows, make_categories, make_course_cats, make_dated, make_meals,
     make_offstock, make_wishes,
 };
+use domain::data::AppState;
+use domain::wishlist::{WishColumn, WishGrouping};
 use std::sync::{Arc, Mutex};
 use storage::{
     backup_on_exit, first_start_of_the_day, load_config, load_local, set_aside_unreadable_config,
     take_failed_backup,
 };
-use wishlist::{WishColumn, WishGrouping};
 
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
-mod ui {
+mod slint_ui {
     slint::include_modules!();
 }
-pub use ui::*;
+pub use slint_ui::*;
 
 /// Refresh function for a view (recomputes a Slint model from the current
 /// application state and pushes it to the UI).
@@ -132,13 +106,13 @@ pub fn run() {
         state,
         config: config.clone(),
         dav_ok: false,
-        uploads: upload::Uploader::default(),
+        uploads: sync::upload::Uploader::default(),
         ctx_target: None,
         meal_target: -1,
         category_edit: String::new(),
         expiry_edit_key: String::new(),
         expiry_edit_lot: -1,
-        bought: state::Bought::new(),
+        bought: app::state::Bought::new(),
         session_states: std::collections::HashMap::new(),
         conflicts: std::collections::HashMap::new(),
     }));
@@ -190,7 +164,7 @@ pub fn run() {
     }
     if connecting {
         lock_app(&app_state).uploads.save(config.clone());
-        callbacks_profiles::resync(&ui, &app_state, &refreshes);
+        app::profiles::resync(&ui, &app_state, &refreshes);
     }
     #[cfg(target_os = "android")]
     scan::setup(&ui);
@@ -229,9 +203,9 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
         refresh_sync.clone(),
     ];
     watch_uploads(ui, app_state, &refresh_all, &toast);
-    callbacks_conflicts::setup(ui, app_state, &refresh_all);
+    app::conflicts::setup(ui, app_state, &refresh_all);
 
-    callbacks_data::setup(
+    app::data::setup(
         ui,
         app_state,
         &refresh_stock,
@@ -239,9 +213,9 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
         &refresh_meals,
         &toast,
     );
-    callbacks_expiry::setup(ui, app_state, &refresh_stock, &refresh_courses, &toast);
+    app::expiry::setup(ui, app_state, &refresh_stock, &refresh_courses, &toast);
     print::setup(ui, app_state, &toast);
-    callbacks_config::setup(
+    app::config::setup(
         ui,
         app_state,
         &refresh_stock,
@@ -250,9 +224,9 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
         &refresh_sync,
         &toast,
     );
-    callbacks_categories::setup(ui, app_state, &refresh_stock, &refresh_courses, &toast);
-    callbacks_wishlist::setup(ui, app_state, &refresh_stock, &refresh_courses, &toast);
-    callbacks_nextcloud::setup(
+    app::categories::setup(ui, app_state, &refresh_stock, &refresh_courses, &toast);
+    app::wishlist::setup(ui, app_state, &refresh_stock, &refresh_courses, &toast);
+    app::nextcloud::setup(
         ui,
         app_state,
         &[
@@ -263,7 +237,7 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
         ],
         &toast,
     );
-    callbacks_cloud::setup(
+    app::cloud::setup(
         ui,
         app_state,
         &[
@@ -274,7 +248,7 @@ fn wire(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> [RefreshFn; 4] {
         ],
         &toast,
     );
-    callbacks_profiles::setup(
+    app::profiles::setup(
         ui,
         app_state,
         &[
@@ -301,7 +275,7 @@ fn watch_uploads(
     let toast = toast.clone();
     lock_app(app_state).uploads.run_with(move |config| {
         let Some(arc) = app.upgrade() else { return };
-        let result = state::exchange(&arc, &config);
+        let result = app::state::exchange(&arc, &config);
         if let Err(e) = &result {
             eprintln!("sync: {e}");
         }
@@ -326,7 +300,7 @@ fn watch_uploads(
             // Waits for an up to date copy, as at startup
             if succeeded && let (Some(ui), [stock, courses, ..]) = (ui_weak.upgrade(), &*refreshers)
             {
-                callbacks_expiry::remove_expired(&ui, &app, stock, courses);
+                app::expiry::remove_expired(&ui, &app, stock, courses);
             }
         });
     });
@@ -345,8 +319,8 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
         .set_cfg_tolerance_str(st.state.default_tolerance.value.to_string().into());
     ui.global::<crate::ConfigStore>()
         .set_cfg_tolerance_unit(st.state.default_tolerance.unit_index());
-    ui.set_cat_icons(callbacks_categories::icon_model());
-    ui.set_cat_colors(callbacks_categories::color_model());
+    ui.set_cat_icons(app::categories::icon_model());
+    ui.set_cat_colors(app::categories::color_model());
     ui.global::<crate::StockStore>()
         .set_stat_total(st.state.stock.len() as i32);
     ui.global::<crate::StockStore>()
@@ -378,7 +352,7 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     ui.global::<crate::ConfigStore>()
         .set_cfg_pass(st.config.pass.clone().into());
     ui.global::<crate::ConfigStore>()
-        .set_extras(callbacks_config::extra_model(&st.config));
+        .set_extras(app::config::extra_model(&st.config));
 
     ui.global::<crate::ConfigStore>()
         .set_cfg_backup_local(st.config.backup_local);
@@ -421,7 +395,7 @@ fn populate_initial(ui: &AppWindow, app_state: &Arc<Mutex<App>>) {
     ui.set_sync_label(st.sync_label());
     ui.global::<crate::ConfigStore>()
         .set_keystore_warning(keystore_warning());
-    callbacks_conflicts::show(ui, &st);
+    app::conflicts::show(ui, &st);
 }
 
 fn set_wishes(ui: &AppWindow, state: &AppState) {
@@ -532,7 +506,7 @@ fn make_refresh_sync(ui: &AppWindow, app_state: &Arc<Mutex<App>>) -> RefreshFn {
         ui.set_sync_label(st.sync_label());
         ui.global::<crate::ConfigStore>()
             .set_keystore_warning(keystore_warning());
-        callbacks_conflicts::show(&ui, &st);
+        app::conflicts::show(&ui, &st);
     })
 }
 

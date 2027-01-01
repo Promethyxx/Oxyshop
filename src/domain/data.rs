@@ -138,7 +138,7 @@ pub struct AppState {
 impl AppState {
     pub fn with_defaults() -> Self {
         Self {
-            categories: crate::categories::default_categories(),
+            categories: crate::domain::categories::default_categories(),
             ..Self::default()
         }
     }
@@ -175,6 +175,26 @@ impl AppState {
         };
         extra.done = done;
         true
+    }
+
+    /// Replaces the meal at `index`, or adds one when there is no index.
+    pub fn meal_put(&mut self, index: Option<usize>, meal: MealEntry) {
+        match index {
+            Some(i) => {
+                if let Some(slot) = self.meals.get_mut(i) {
+                    *slot = meal;
+                }
+            }
+            None => self.meals.push(meal),
+        }
+    }
+
+    pub fn meal_remove(&mut self, index: usize) -> Option<MealEntry> {
+        (index < self.meals.len()).then(|| self.meals.remove(index))
+    }
+
+    pub fn shopping_clear(&mut self) {
+        self.checked.clear();
     }
 
     pub fn offstock_clear_done(&mut self) {

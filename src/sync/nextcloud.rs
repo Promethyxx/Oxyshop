@@ -1,4 +1,4 @@
-use crate::data::AppState;
+use crate::domain::data::AppState;
 use reqwest::blocking::Client;
 use reqwest::{Method, StatusCode};
 use serde::Deserialize;

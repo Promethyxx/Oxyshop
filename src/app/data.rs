@@ -1,9 +1,9 @@
 //! Slint callbacks for stock, the modals (item/target/quantity), the
 //! shopping list and meals.
 
-use crate::data::{self, ACCENT_COLORS, Tolerance, accent_idx};
-use crate::state::{App, bought_key, commit, lock_app};
-use crate::stock::Product;
+use crate::app::state::{App, bought_key, commit, lock_app};
+use crate::domain::data::{self, ACCENT_COLORS, Tolerance, accent_idx};
+use crate::domain::stock::Product;
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};
@@ -50,18 +50,7 @@ fn setup_stock(
             if !cat.is_empty() {
                 drop(st);
                 let added = commit(&app, &[&rs, &rc], |st| {
-                    if st.state.stock_taken(&cat, name, None) {
-                        return None;
-                    }
-                    st.state.stock.push(data::StockItem {
-                        name: name.to_string(),
-                        cat: cat.to_string(),
-                        qty: 0,
-                        obj: 0,
-                        tolerance: None,
-                    });
-                    st.state.categories_migrate();
-                    Some(())
+                    st.state.stock_create(&cat, name).then_some(())
                 });
                 toast(&match added {
                     Some(()) => format!("✓ {}", t!("added", name = name)),
@@ -237,7 +226,7 @@ fn setup_modals(
             }
             let mut cat = ui.get_item_modal_cat().to_string();
             if cat.is_empty() {
-                cat = crate::categories::FALLBACK_CATEGORY.to_string();
+                cat = crate::domain::categories::FALLBACK_CATEGORY.to_string();
             }
             let qty: i32 = ui.get_item_modal_qty_str().parse().unwrap_or(0).max(0);
             let obj: i32 = ui.get_item_modal_obj_str().parse().unwrap_or(0).max(0);
@@ -454,7 +443,7 @@ fn setup_courses(
         let toast = toast.clone();
         move || {
             commit(&app, &[&rc], |st| {
-                st.state.checked.clear();
+                st.state.shopping_clear();
                 st.bought.clear();
                 Some(())
             });
@@ -539,14 +528,8 @@ fn setup_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rm: &RefreshFn, toas
                 content,
             };
             commit(&app, &[&rm], |st| {
-                if is_edit {
-                    let i = st.meal_target as usize;
-                    if i < st.state.meals.len() {
-                        st.state.meals[i] = entry;
-                    }
-                } else {
-                    st.state.meals.push(entry);
-                }
+                let index = is_edit.then_some(st.meal_target as usize);
+                st.state.meal_put(index, entry);
                 Some(())
             });
             let done = if is_edit {
@@ -567,7 +550,7 @@ fn setup_meals(ui: &AppWindow, app_state: &Arc<Mutex<App>>, rm: &RefreshFn, toas
         move |idx| {
             let removed = commit(&app, &[], |st| {
                 let i = idx as usize;
-                (i < st.state.meals.len()).then(|| st.state.meals.remove(i).label)
+                st.state.meal_remove(i).map(|meal| meal.label)
             });
             let Some(name) = removed else { return };
             let Some(ui) = ui_weak.upgrade() else { return };

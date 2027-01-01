@@ -1,7 +1,7 @@
 //! The list of what changed both here and on a server, and the choice between them.
 
-use crate::categories::display_name;
-use crate::state::{App, lock_app};
+use crate::app::state::{App, lock_app};
+use crate::domain::categories::display_name;
 use crate::storage::SyncConflict;
 use crate::{AppWindow, ConflictRow, I18n, RefreshFn};
 use serde_json::Value;
@@ -43,8 +43,8 @@ fn shown(strings: &I18n, value: Option<&Value>) -> String {
             .map(|lot| {
                 let date = lot["date"]
                     .as_str()
-                    .and_then(crate::expiry::from_iso)
-                    .map(crate::expiry::to_display)
+                    .and_then(crate::domain::expiry::from_iso)
+                    .map(crate::domain::expiry::to_display)
                     .unwrap_or_else(|| "?".into());
                 format!("{} × {date}", lot["qty"])
             })

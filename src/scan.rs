@@ -1,6 +1,6 @@
 use crate::AppWindow;
 use crate::camera::{self, Camera};
-use crate::dates::Candidate;
+use crate::domain::dates::Candidate;
 use crate::ocr::{self, Scanner};
 use crate::platform::{self, Platform};
 use image::{ImageFormat, RgbImage, imageops};

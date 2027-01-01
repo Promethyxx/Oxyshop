@@ -2,16 +2,16 @@
 //! data from the Config screen, language, application close).
 
 use crate::DavRow;
-use crate::cloud::Cloud;
+use crate::app::state::{App, lock_app};
 use crate::language;
 use crate::sheets::{self, SheetFormat};
-use crate::state::{App, lock_app};
 #[cfg(not(target_os = "android"))]
 use crate::storage::default_export_path;
 use crate::storage::{
     DavAccount, DavConfig, MAX_EXTRA, backup_local_fn, backup_on_exit, clear_config, dav_test,
     export_json_to, import_json,
 };
+use crate::sync::cloud::Cloud;
 use crate::{AppWindow, RefreshFn, ToastFn};
 use slint::ComponentHandle;
 use std::sync::{Arc, Mutex};

@@ -1,5 +1,5 @@
-use crate::categories::{CATEGORY_COLORS, CATEGORY_ICONS, display_name};
-use crate::state::{App, commit, hex_color, lock_app, make_cat_rows};
+use crate::app::state::{App, commit, hex_color, lock_app, make_cat_rows};
+use crate::domain::categories::{CATEGORY_COLORS, CATEGORY_ICONS, display_name};
 use crate::{AppWindow, CatRow, RefreshFn, ToastFn};
 use slint::{Color, ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::sync::{Arc, Mutex};

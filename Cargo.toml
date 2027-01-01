@@ -170,6 +170,9 @@ strip         = true
 [profile.oxyshop]
 inherits = "release"
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fuzzing)"] }
+
 [lints.clippy]
 unwrap_used = "deny"
 expect_used = "deny"
