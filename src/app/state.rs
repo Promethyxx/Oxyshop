@@ -130,6 +130,7 @@ impl App {
         crate::notify::write_snapshot(self);
         if let Err(e) = save_local(&self.config, &self.state) {
             report!("local save: {e}");
+            crate::warn::user(format!("⚠️ {}", t!("save_failed", error = e.to_string())));
         }
         if self.config.sync_configured() {
             self.uploads.save(self.config.clone());

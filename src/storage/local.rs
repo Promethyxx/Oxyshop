@@ -115,23 +115,24 @@ pub(super) fn is_backup_of(file: &str, prefix: &str) -> bool {
     })
 }
 
-/// Local backup, keeping the 30 most recent.
-pub fn backup_local_fn(cfg: &Config, state: &AppState) {
+/// Local backup, keeping the 30 most recent. False when it was wanted and could not be written.
+pub fn backup_local_fn(cfg: &Config, state: &AppState) -> bool {
     if !cfg.prefs.backup_local {
-        return;
+        return true;
     }
     let dir = backup_dir(cfg);
-    if std::fs::create_dir_all(&dir).is_err() {
-        return;
-    }
     let ts = ts_filename();
     let prefix = profiles::backup_prefix(&cfg.active_profile);
     let fname = format!("{prefix}{ts}.json");
-    let text = match serde_json::to_string_pretty(state) {
-        Ok(t) => t,
-        Err(_) => return,
-    };
-    let _ = write_atomic(&dir.join(&fname), &text);
+    let written = std::fs::create_dir_all(&dir).and_then(|()| {
+        let text = serde_json::to_string_pretty(state).map_err(std::io::Error::other)?;
+        write_atomic(&dir.join(&fname), &text)
+    });
+    if let Err(e) = written {
+        report!("backup: {e}");
+        crate::warn::user(format!("⚠️ {}", t!("save_failed", error = e.to_string())));
+        return false;
+    }
     // Purge: keep the 30 most recent
     if let Ok(entries) = std::fs::read_dir(&dir) {
         let mut files: Vec<PathBuf> = entries
@@ -146,6 +147,7 @@ pub fn backup_local_fn(cfg: &Config, state: &AppState) {
             }
         }
     }
+    true
 }
 
 /// True the first time it is called on a given day for a profile. Android closes the app
@@ -338,6 +340,17 @@ mod tests {
         let loaded = load_local(&cfg).ok_or("state not loaded")?;
         assert!(loaded.checked.contains_key("x"));
         assert!(!backup_dir(&cfg).exists());
+        std::fs::remove_dir_all(&dir)?;
+        Ok(())
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn a_backup_that_cannot_be_written_is_reported() -> TestResult {
+        let dir = scratch_dir("backup_blocked")?;
+        let cfg = local_cfg(&dir);
+        std::fs::write(backup_dir(&cfg), "not a folder")?;
+        assert!(!backup_local_fn(&cfg, &state_with("x")));
         std::fs::remove_dir_all(&dir)?;
         Ok(())
     }
