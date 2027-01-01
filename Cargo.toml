@@ -34,7 +34,7 @@ jiff = "1"
 keyring-core = "1"
 png = { version = "0.18", optional = true }
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "blocking", "json"] }
-rust_xlsxwriter = "0.107"
+rust_xlsxwriter = "0.109"
 serde      = { version = "1.0.2", features = ["derive"] }
 serde_json = "1.0.1"
 sha2 = "0.11.3"
