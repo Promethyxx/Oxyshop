@@ -38,7 +38,12 @@ pub fn normalize_server(input: &str) -> Option<String> {
     } else {
         format!("https://{input}")
     };
-    let url = web_url(&full)?;
+    let url = web_url(&full).filter(|u| {
+        u.username().is_empty()
+            && u.password().is_none()
+            && u.query().is_none()
+            && u.fragment().is_none()
+    })?;
     let base = url
         .as_str()
         .split("/index.php")

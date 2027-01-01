@@ -422,6 +422,14 @@ pub fn validate_dav_url(raw: &str) -> Result<Url, String> {
     }
     let url =
         Url::parse(trimmed).map_err(|e| t!("invalid_url", error = e.to_string()).into_owned())?;
+    // These would end up in the log and the sync reference, and break the file addresses
+    if !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some()
+        || url.fragment().is_some()
+    {
+        return Err(t!("invalid_url", error = "user:password@ ? #").into_owned());
+    }
     match url.scheme() {
         "http" | "https" if plain_http(&url) => Err(t!("plain_http").into_owned()),
         "http" | "https" => Ok(url),
@@ -480,6 +488,18 @@ mod tests {
             "http://[::1]/dav",
         ] {
             assert!(validate_dav_url(url).is_ok(), "{url}");
+        }
+    }
+
+    #[test]
+    fn credentials_query_and_fragment_are_refused() {
+        for url in [
+            "https://me@cloud.example.com/dav",
+            "https://me:secret@cloud.example.com/dav",
+            "https://cloud.example.com/dav?token=1",
+            "https://cloud.example.com/dav#part",
+        ] {
+            assert!(validate_dav_url(url).is_err(), "{url}");
         }
     }
 
