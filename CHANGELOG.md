@@ -1,3 +1,17 @@
+## [3.4.2] - 2027-01-01
+
+### 🐛 Bug Fixes
+
+- *(sync)* Keep the cloud reference when its token is replaced
+
+### 🚜 Refactor
+
+- Split the sources into domain, sync and app modules
+- *(app)* Redraw the views from one place
+- *(ui)* Move the category and wish modals into globals
+- *(storage)* Split the configuration into servers and preferences
+- Type the exchange errors and keep them in a log file
+
 ## [3.4.1] - 2026-12-31
 
 ### 🚀 Features
