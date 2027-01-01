@@ -7,14 +7,20 @@ use std::sync::{Arc, Mutex};
 
 /// Stores the edit form and returns the new name, or the message to show.
 fn apply_form(ui: &AppWindow, st: &mut App) -> Result<String, String> {
-    let original = ui.get_wish_modal_original();
-    let name = ui.get_wish_modal_name().trim().to_string();
+    let original = ui
+        .global::<crate::WishlistStore>()
+        .get_wish_modal_original();
+    let name = ui
+        .global::<crate::WishlistStore>()
+        .get_wish_modal_name()
+        .trim()
+        .to_string();
     let details = parse_details(
-        &ui.get_wish_modal_price(),
-        &ui.get_wish_modal_qty(),
-        &ui.get_wish_modal_shop(),
-        &ui.get_wish_modal_style(),
-        &ui.get_wish_modal_urgency(),
+        &ui.global::<crate::WishlistStore>().get_wish_modal_price(),
+        &ui.global::<crate::WishlistStore>().get_wish_modal_qty(),
+        &ui.global::<crate::WishlistStore>().get_wish_modal_shop(),
+        &ui.global::<crate::WishlistStore>().get_wish_modal_style(),
+        &ui.global::<crate::WishlistStore>().get_wish_modal_urgency(),
     )
     .ok_or_else(|| t!("wish_invalid_number").into_owned())?;
     st.state
@@ -24,7 +30,8 @@ fn apply_form(ui: &AppWindow, st: &mut App) -> Result<String, String> {
             WishError::Duplicate => t!("already_listed").into_owned(),
             WishError::Missing => t!("wish_gone").into_owned(),
         })?;
-    ui.set_wish_modal_original(name.as_str().into());
+    ui.global::<crate::WishlistStore>()
+        .set_wish_modal_original(name.as_str().into());
     Ok(name)
 }
 
@@ -66,39 +73,46 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         move |name| {
             let Some(ui) = ui_weak.upgrade() else { return };
             let details = lock_app(&app).state.wish_details(&name);
-            ui.set_wish_modal_original(name.clone());
-            ui.set_wish_modal_name(name);
-            ui.set_wish_modal_price(
+            ui.global::<crate::WishlistStore>()
+                .set_wish_modal_original(name.clone());
+            ui.global::<crate::WishlistStore>()
+                .set_wish_modal_name(name);
+            ui.global::<crate::WishlistStore>().set_wish_modal_price(
                 details
                     .price_cents
                     .map(format_price)
                     .unwrap_or_default()
                     .into(),
             );
-            ui.set_wish_modal_qty(details.qty.to_string().into());
-            ui.set_wish_modal_shop(details.shop.into());
-            ui.set_wish_modal_style(details.style.into());
-            ui.set_wish_modal_urgency(
+            ui.global::<crate::WishlistStore>()
+                .set_wish_modal_qty(details.qty.to_string().into());
+            ui.global::<crate::WishlistStore>()
+                .set_wish_modal_shop(details.shop.into());
+            ui.global::<crate::WishlistStore>()
+                .set_wish_modal_style(details.style.into());
+            ui.global::<crate::WishlistStore>().set_wish_modal_urgency(
                 details
                     .urgency
                     .map(|u| u.to_string())
                     .unwrap_or_default()
                     .into(),
             );
-            ui.set_wish_modal_active(true);
+            ui.global::<crate::WishlistStore>()
+                .set_wish_modal_active(true);
         }
     });
 
-    ui.on_wish_cancel({
+    ui.global::<crate::WishlistStore>().on_wish_cancel({
         let ui_weak = ui.as_weak();
         move || {
             if let Some(ui) = ui_weak.upgrade() {
-                ui.set_wish_modal_active(false);
+                ui.global::<crate::WishlistStore>()
+                    .set_wish_modal_active(false);
             }
         }
     });
 
-    ui.on_wish_save({
+    ui.global::<crate::WishlistStore>().on_wish_save({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rs = rs.clone();
@@ -110,7 +124,8 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
                 apply_form(&ui, st).map_err(|msg| failure = Some(msg)).ok()
             });
             if saved.is_some() {
-                ui.set_wish_modal_active(false);
+                ui.global::<crate::WishlistStore>()
+                    .set_wish_modal_active(false);
                 rs();
             }
             if let Some(msg) = failure {
@@ -119,16 +134,20 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         }
     });
 
-    ui.on_wish_remove({
+    ui.global::<crate::WishlistStore>().on_wish_remove({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rs = rs.clone();
         let toast = toast.clone();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let name = ui.get_wish_modal_original().to_string();
+            let name = ui
+                .global::<crate::WishlistStore>()
+                .get_wish_modal_original()
+                .to_string();
             let removed = commit(&app, &[], |st| st.state.wish_remove(&name).then_some(()));
-            ui.set_wish_modal_active(false);
+            ui.global::<crate::WishlistStore>()
+                .set_wish_modal_active(false);
             if removed.is_some() {
                 toast(&format!("✓ {name}"));
                 rs();
@@ -136,7 +155,7 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         }
     });
 
-    ui.on_wish_to_stock({
+    ui.global::<crate::WishlistStore>().on_wish_to_stock({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rs = rs.clone();
@@ -156,7 +175,8 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
                 toast(&format!("⚠️ {msg}"));
             }
             let Some((name, done)) = moved else { return };
-            ui.set_wish_modal_active(false);
+            ui.global::<crate::WishlistStore>()
+                .set_wish_modal_active(false);
             rs();
             if done {
                 toast(&format!("✓ {name} → {cat}"));

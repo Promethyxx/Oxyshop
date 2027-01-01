@@ -59,6 +59,18 @@ export global WishlistStore {
     callback wish-view-changed;
     callback wish-add;
     callback wish-open(string);
+    in-out property <bool>   wish-modal-active;
+    in-out property <string> wish-modal-original;
+    in-out property <string> wish-modal-name;
+    in-out property <string> wish-modal-price;
+    in-out property <string> wish-modal-qty;
+    in-out property <string> wish-modal-shop;
+    in-out property <string> wish-modal-style;
+    in-out property <string> wish-modal-urgency;
+    callback wish-save;
+    callback wish-cancel;
+    callback wish-remove;
+    callback wish-to-stock(string);
 }
 
 export component WishlistView inherits Rectangle {

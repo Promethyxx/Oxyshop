@@ -296,21 +296,27 @@ fn categories_are_created_renamed_and_deleted() -> Outcome {
         let st = lock_app(&s.app);
         st.state.categories.iter().any(|c| c.name == name)
     };
-    s.ui.invoke_cat_add();
-    s.ui.invoke_cat_confirm();
-    s.ui.set_cat_modal_name("Garden".into());
-    s.ui.invoke_cat_confirm();
+    s.ui.global::<crate::CategoryStore>().invoke_cat_add();
+    s.ui.global::<crate::CategoryStore>().invoke_cat_confirm();
+    s.ui.global::<crate::CategoryStore>()
+        .set_cat_modal_name("Garden".into());
+    s.ui.global::<crate::CategoryStore>().invoke_cat_confirm();
     assert!(has("Garden"));
-    s.ui.invoke_cat_add();
-    s.ui.set_cat_modal_name("Garden".into());
-    s.ui.invoke_cat_confirm();
-    s.ui.invoke_cat_edit("Garden".into());
-    s.ui.set_cat_modal_name("Shed".into());
-    s.ui.invoke_cat_confirm();
+    s.ui.global::<crate::CategoryStore>().invoke_cat_add();
+    s.ui.global::<crate::CategoryStore>()
+        .set_cat_modal_name("Garden".into());
+    s.ui.global::<crate::CategoryStore>().invoke_cat_confirm();
+    s.ui.global::<crate::CategoryStore>()
+        .invoke_cat_edit("Garden".into());
+    s.ui.global::<crate::CategoryStore>()
+        .set_cat_modal_name("Shed".into());
+    s.ui.global::<crate::CategoryStore>().invoke_cat_confirm();
     assert!(has("Shed") && !has("Garden"));
-    s.ui.invoke_cat_edit("Shed".into());
-    s.ui.invoke_cat_delete("".into());
-    s.ui.invoke_cat_cancel();
+    s.ui.global::<crate::CategoryStore>()
+        .invoke_cat_edit("Shed".into());
+    s.ui.global::<crate::CategoryStore>()
+        .invoke_cat_delete("".into());
+    s.ui.global::<crate::CategoryStore>().invoke_cat_cancel();
     assert!(!has("Shed"));
     Ok(())
 }
@@ -330,11 +336,14 @@ fn a_wish_is_detailed_then_moved_to_the_stock() -> Outcome {
 
     s.ui.global::<crate::WishlistStore>()
         .invoke_wish_open("Kettle".into());
-    s.ui.set_wish_modal_price("abc".into());
-    s.ui.invoke_wish_save();
-    s.ui.set_wish_modal_price("39.90".into());
-    s.ui.set_wish_modal_shop("Shop".into());
-    s.ui.invoke_wish_save();
+    s.ui.global::<crate::WishlistStore>()
+        .set_wish_modal_price("abc".into());
+    s.ui.global::<crate::WishlistStore>().invoke_wish_save();
+    s.ui.global::<crate::WishlistStore>()
+        .set_wish_modal_price("39.90".into());
+    s.ui.global::<crate::WishlistStore>()
+        .set_wish_modal_shop("Shop".into());
+    s.ui.global::<crate::WishlistStore>().invoke_wish_save();
     let details = lock_app(&s.app).state.wish_details("Kettle");
     assert_eq!(details.price_cents, Some(3990));
     s.ui.global::<crate::WishlistStore>()
@@ -342,7 +351,8 @@ fn a_wish_is_detailed_then_moved_to_the_stock() -> Outcome {
 
     s.ui.global::<crate::WishlistStore>()
         .invoke_wish_open("Kettle".into());
-    s.ui.invoke_wish_to_stock("Stock".into());
+    s.ui.global::<crate::WishlistStore>()
+        .invoke_wish_to_stock("Stock".into());
     assert!(wishes().is_empty());
     assert_eq!(s.stock().len(), 1);
 
@@ -351,8 +361,8 @@ fn a_wish_is_detailed_then_moved_to_the_stock() -> Outcome {
     s.ui.global::<crate::WishlistStore>().invoke_wish_add();
     s.ui.global::<crate::WishlistStore>()
         .invoke_wish_open("Lamp".into());
-    s.ui.invoke_wish_cancel();
-    s.ui.invoke_wish_remove();
+    s.ui.global::<crate::WishlistStore>().invoke_wish_cancel();
+    s.ui.global::<crate::WishlistStore>().invoke_wish_remove();
     assert!(wishes().is_empty());
     Ok(())
 }

@@ -8,7 +8,7 @@ export { DavRow }
 import { ItemModal, ObjModal, QtyModal, CtxMenu, MealModal } from "modals.slint";
 import { LotModal, DatesModal, ExpiryLotRow } from "expiry_modals.slint";
 export { ExpiryLotRow }
-import { CategoryModal, CatRow } from "category_modals.slint";
+import { CategoryModal, CategoryStore, CatRow } from "category_modals.slint";
 export { CatRow }
 import { ScanView } from "scan_view.slint";
 
@@ -20,7 +20,7 @@ export { ProfileRow }
 import { ConfirmModal } from "confirm_modal.slint";
 import { I18n } from "i18n.slint";
 export { I18n }
-export { StockStore, CoursesStore, WishlistStore, MenuStore, ConfigStore }
+export { StockStore, CoursesStore, WishlistStore, MenuStore, ConfigStore, CategoryStore }
 import { RemotePath } from "nextcloud_card.slint";
 export { RemotePath }
 export { WishRow }
@@ -59,36 +59,8 @@ export component AppWindow inherits Window {
 
     // ── Categories ─────────────────────────────────────────────────────────
     in property <[CatRow]>   cat-rows;
-    in property <[CatRow]>   cat-destinations;
     in property <[string]>   cat-icons;
     in property <[color]>    cat-colors;
-    in-out property <bool>   cat-modal-active;
-    in-out property <bool>   cat-modal-is-edit;
-    in-out property <bool>   cat-modal-deleting;
-    in-out property <string> cat-modal-original;
-    in-out property <string> cat-modal-name;
-    in-out property <string> cat-modal-icon;
-    in-out property <int>    cat-modal-color;
-    in property <int>        cat-modal-count;
-    callback cat-add;
-    callback cat-edit(string);
-    callback cat-confirm;
-    callback cat-cancel;
-    callback cat-delete(string);
-
-    // ── Wishlist ───────────────────────────────────────────────────────────
-    in-out property <bool>   wish-modal-active;
-    in-out property <string> wish-modal-original;
-    in-out property <string> wish-modal-name;
-    in-out property <string> wish-modal-price;
-    in-out property <string> wish-modal-qty;
-    in-out property <string> wish-modal-shop;
-    in-out property <string> wish-modal-style;
-    in-out property <string> wish-modal-urgency;
-    callback wish-save;
-    callback wish-cancel;
-    callback wish-remove;
-    callback wish-to-stock(string);
 
     in-out property <bool>      dates-active;
     in property <string>        dates-title;
@@ -336,8 +308,8 @@ export component AppWindow inherits Window {
                     root.confirm-kind = 3;
                 }
                 categories:          root.cat-rows;
-                category-add         => { root.cat-add(); }
-                category-edit(n)     => { root.cat-edit(n); }
+                category-add         => { CategoryStore.cat-add(); }
+                category-edit(n)     => { CategoryStore.cat-edit(n); }
             }
         }
     }
@@ -360,37 +332,37 @@ export component AppWindow inherits Window {
 
     CategoryModal {
         x: 0; y: 0; width: root.width; height: root.height;
-        active     <=> root.cat-modal-active;
-        deleting   <=> root.cat-modal-deleting;
-        is-edit:       root.cat-modal-is-edit;
-        original:      root.cat-modal-original;
-        count:         root.cat-modal-count;
+        active     <=> CategoryStore.cat-modal-active;
+        deleting   <=> CategoryStore.cat-modal-deleting;
+        is-edit:       CategoryStore.cat-modal-is-edit;
+        original:      CategoryStore.cat-modal-original;
+        count:         CategoryStore.cat-modal-count;
         categories:    root.cat-rows;
-        destinations:  root.cat-destinations;
+        destinations:  CategoryStore.cat-destinations;
         icons:         root.cat-icons;
         colors:        root.cat-colors;
-        field-name <=> root.cat-modal-name;
-        field-icon <=> root.cat-modal-icon;
-        color-idx  <=> root.cat-modal-color;
-        confirm          => { root.cat-confirm(); }
-        cancel           => { root.cat-cancel(); }
-        delete(move-to)  => { root.cat-delete(move-to); }
+        field-name <=> CategoryStore.cat-modal-name;
+        field-icon <=> CategoryStore.cat-modal-icon;
+        color-idx  <=> CategoryStore.cat-modal-color;
+        confirm          => { CategoryStore.cat-confirm(); }
+        cancel           => { CategoryStore.cat-cancel(); }
+        delete(move-to)  => { CategoryStore.cat-delete(move-to); }
     }
 
     WishModal {
         x: 0; y: 0; width: root.width; height: root.height;
-        active   <=> root.wish-modal-active;
-        field-name    <=> root.wish-modal-name;
-        field-price   <=> root.wish-modal-price;
-        field-qty     <=> root.wish-modal-qty;
-        field-shop    <=> root.wish-modal-shop;
-        field-style   <=> root.wish-modal-style;
-        field-urgency <=> root.wish-modal-urgency;
+        active   <=> WishlistStore.wish-modal-active;
+        field-name    <=> WishlistStore.wish-modal-name;
+        field-price   <=> WishlistStore.wish-modal-price;
+        field-qty     <=> WishlistStore.wish-modal-qty;
+        field-shop    <=> WishlistStore.wish-modal-shop;
+        field-style   <=> WishlistStore.wish-modal-style;
+        field-urgency <=> WishlistStore.wish-modal-urgency;
         categories:  root.cat-rows;
-        cancel       => { root.wish-cancel(); }
-        save         => { root.wish-save(); }
-        remove       => { root.wish-remove(); }
-        to-stock(c)  => { root.wish-to-stock(c); }
+        cancel       => { WishlistStore.wish-cancel(); }
+        save         => { WishlistStore.wish-save(); }
+        remove       => { WishlistStore.wish-remove(); }
+        to-stock(c)  => { WishlistStore.wish-to-stock(c); }
     }
 
     ObjModal {

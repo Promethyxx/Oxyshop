@@ -18,23 +18,29 @@ pub fn color_model() -> ModelRc<Color> {
 pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: &ToastFn) {
     let rs = &views.stock;
     let rc = &views.courses;
-    ui.on_cat_add({
+    ui.global::<crate::CategoryStore>().on_cat_add({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move || {
             lock_app(&app).category_edit = String::new();
             let Some(ui) = ui_weak.upgrade() else { return };
-            ui.set_cat_modal_is_edit(false);
-            ui.set_cat_modal_deleting(false);
-            ui.set_cat_modal_original("".into());
-            ui.set_cat_modal_name("".into());
-            ui.set_cat_modal_icon(CATEGORY_ICONS[0].into());
-            ui.set_cat_modal_color(0);
-            ui.set_cat_modal_active(true);
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_is_edit(false);
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_deleting(false);
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_original("".into());
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_name("".into());
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_icon(CATEGORY_ICONS[0].into());
+            ui.global::<crate::CategoryStore>().set_cat_modal_color(0);
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_active(true);
         }
     });
 
-    ui.on_cat_edit({
+    ui.global::<crate::CategoryStore>().on_cat_edit({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         move |name| {
@@ -60,28 +66,38 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
             let count = st.state.category_count(&cat.name) as i32;
             st.category_edit = cat.name.clone();
             drop(st);
-            ui.set_cat_destinations(ModelRc::new(VecModel::from(destinations)));
-            ui.set_cat_modal_is_edit(true);
-            ui.set_cat_modal_deleting(false);
-            ui.set_cat_modal_original(display_name(&cat.name).into());
-            ui.set_cat_modal_name(display_name(&cat.name).into());
-            ui.set_cat_modal_icon(cat.icon.into());
-            ui.set_cat_modal_color(color as i32);
-            ui.set_cat_modal_count(count);
-            ui.set_cat_modal_active(true);
+            ui.global::<crate::CategoryStore>()
+                .set_cat_destinations(ModelRc::new(VecModel::from(destinations)));
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_is_edit(true);
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_deleting(false);
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_original(display_name(&cat.name).into());
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_name(display_name(&cat.name).into());
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_icon(cat.icon.into());
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_color(color as i32);
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_count(count);
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_active(true);
         }
     });
 
-    ui.on_cat_cancel({
+    ui.global::<crate::CategoryStore>().on_cat_cancel({
         let ui_weak = ui.as_weak();
         move || {
             if let Some(ui) = ui_weak.upgrade() {
-                ui.set_cat_modal_active(false);
+                ui.global::<crate::CategoryStore>()
+                    .set_cat_modal_active(false);
             }
         }
     });
 
-    ui.on_cat_confirm({
+    ui.global::<crate::CategoryStore>().on_cat_confirm({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rs = rs.clone();
@@ -89,16 +105,23 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
         let toast = toast.clone();
         move || {
             let Some(ui) = ui_weak.upgrade() else { return };
-            let name = ui.get_cat_modal_name().trim().to_string();
+            let name = ui
+                .global::<crate::CategoryStore>()
+                .get_cat_modal_name()
+                .trim()
+                .to_string();
             if name.is_empty() {
                 return;
             }
-            let icon = ui.get_cat_modal_icon().to_string();
+            let icon = ui
+                .global::<crate::CategoryStore>()
+                .get_cat_modal_icon()
+                .to_string();
             let color = CATEGORY_COLORS
-                .get(ui.get_cat_modal_color() as usize)
+                .get(ui.global::<crate::CategoryStore>().get_cat_modal_color() as usize)
                 .copied()
                 .unwrap_or(CATEGORY_COLORS[0]);
-            let is_edit = ui.get_cat_modal_is_edit();
+            let is_edit = ui.global::<crate::CategoryStore>().get_cat_modal_is_edit();
             let done = commit(&app, &[&rs, &rc], |st| {
                 let old = st.category_edit.clone();
                 let done = if is_edit {
@@ -112,12 +135,13 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
                 toast(&format!("⚠️ {}", t!("name_exists")));
                 return;
             }
-            ui.set_cat_modal_active(false);
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_active(false);
             toast(&format!("✓ {name}"));
         }
     });
 
-    ui.on_cat_delete({
+    ui.global::<crate::CategoryStore>().on_cat_delete({
         let app = app_state.clone();
         let ui_weak = ui.as_weak();
         let rs = rs.clone();
@@ -131,7 +155,8 @@ pub fn setup(ui: &AppWindow, app_state: &Arc<Mutex<App>>, views: &Views, toast: 
                 st.state.category_delete(&name, dest).then_some(name)
             });
             let Some(name) = deleted else { return };
-            ui.set_cat_modal_active(false);
+            ui.global::<crate::CategoryStore>()
+                .set_cat_modal_active(false);
             toast(&format!(
                 "🗑️ {}",
                 t!("category_deleted", name = display_name(&name))

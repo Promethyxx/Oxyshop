@@ -10,6 +10,23 @@ export struct CatRow {
     count: int,
 }
 
+export global CategoryStore {
+    in property <[CatRow]>   cat-destinations;
+    in-out property <bool>   cat-modal-active;
+    in-out property <bool>   cat-modal-is-edit;
+    in-out property <bool>   cat-modal-deleting;
+    in-out property <string> cat-modal-original;
+    in-out property <string> cat-modal-name;
+    in-out property <string> cat-modal-icon;
+    in-out property <int>    cat-modal-color;
+    in property <int>        cat-modal-count;
+    callback cat-add;
+    callback cat-edit(string);
+    callback cat-confirm;
+    callback cat-cancel;
+    callback cat-delete(string);
+}
+
 component CategoryChip inherits Rectangle {
     in property <string> label;
     in property <bool> selected;
