@@ -1,6 +1,4 @@
 use super::config::Config;
-#[cfg(target_os = "android")]
-use super::paths::local_dir;
 use super::paths::{backup_dir, data_path};
 use crate::domain::data::AppState;
 use crate::domain::profiles;
