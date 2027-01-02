@@ -91,7 +91,7 @@ impl Snapshot {
 
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
         let text = serde_json::to_string(self).map_err(std::io::Error::other)?;
-        std::fs::write(dir.join(SNAPSHOT_FILE), text)
+        replace(&dir.join(SNAPSHOT_FILE), &text)
     }
 
     pub fn load(dir: &Path) -> Option<Self> {
@@ -142,12 +142,22 @@ impl Snapshot {
     }
 }
 
+/// The reminder may run while the app writes, so a file is never left half written.
+fn replace(path: &Path, text: &str) -> std::io::Result<()> {
+    let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+    std::fs::write(&tmp, text)
+        .and_then(|()| std::fs::rename(&tmp, path))
+        .inspect_err(|_| {
+            let _ = std::fs::remove_file(&tmp);
+        })
+}
+
 pub fn is_done(dir: &Path, today: Date) -> bool {
     std::fs::read_to_string(dir.join(DONE_FILE)).is_ok_and(|s| from_iso(&s) == Some(today))
 }
 
 pub fn mark_done(dir: &Path, today: Date) {
-    let _ = std::fs::write(dir.join(DONE_FILE), to_iso(today));
+    let _ = replace(&dir.join(DONE_FILE), &to_iso(today));
 }
 
 pub fn clear_done(dir: &Path) {

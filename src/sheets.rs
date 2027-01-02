@@ -222,7 +222,7 @@ fn write_csv(path: &Path, tables: &[Table]) -> Result<(), String> {
         }
     }
     let bytes = writer.into_inner().map_err(|e| e.to_string())?;
-    std::fs::write(path, bytes).map_err(|e| e.to_string())
+    save(path, &bytes)
 }
 
 fn write_xlsx(path: &Path, tables: &[Table]) -> Result<(), String> {
@@ -254,7 +254,24 @@ fn write_xlsx(path: &Path, tables: &[Table]) -> Result<(), String> {
             }
         }
     }
-    book.save(path).map_err(|e| e.to_string())
+    let bytes = book.save_to_buffer().map_err(|e| e.to_string())?;
+    save(path, &bytes)
+}
+
+/// Replaces the file in one step where the folder allows it. A file picked through
+/// the Flatpak portal only accepts a direct write.
+fn save(path: &Path, bytes: &[u8]) -> Result<(), String> {
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(format!(".{}.tmp", std::process::id()));
+    let tmp = std::path::PathBuf::from(tmp);
+    if std::fs::write(&tmp, bytes)
+        .and_then(|()| std::fs::rename(&tmp, path))
+        .is_ok()
+    {
+        return Ok(());
+    }
+    let _ = std::fs::remove_file(&tmp);
+    std::fs::write(path, bytes).map_err(|e| e.to_string())
 }
 
 fn read_csv(path: &Path) -> Result<Vec<Table>, String> {
