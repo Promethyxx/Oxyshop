@@ -157,7 +157,17 @@ pub fn take_failed_backup(cfg: &Config) -> bool {
 // ── HTTP client ───────────────────────────────────────────────────────────────
 
 pub fn make_client() -> Result<reqwest::blocking::Client, Error> {
-    let builder = reqwest::blocking::Client::builder().timeout(std::time::Duration::from_secs(10));
+    let builder = reqwest::blocking::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if super::config::plain_http(attempt.url()) {
+                attempt.error("redirect to plain HTTP")
+            } else if attempt.previous().len() > 10 {
+                attempt.error("too many redirects")
+            } else {
+                attempt.follow()
+            }
+        }));
 
     #[cfg(target_os = "android")]
     let builder = {
@@ -710,6 +720,24 @@ pub fn dav_test(account: &DavAccount) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_redirect_to_plain_http_is_refused() -> Result<(), Box<dyn std::error::Error>> {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0")?;
+        let url = format!("http://{}", listener.local_addr()?);
+        let server = std::thread::spawn(move || -> std::io::Result<()> {
+            let (mut stream, _) = listener.accept()?;
+            let _ = stream.read(&mut [0; 4096])?;
+            stream.write_all(
+                b"HTTP/1.1 302 Found\r\nLocation: http://example.invalid/\r\nContent-Length: 0\r\n\r\n",
+            )
+        });
+        let answer = make_client()?.get(url).send();
+        server.join().map_err(|_| "server thread")??;
+        assert!(answer.is_err_and(|e| e.is_redirect()));
+        Ok(())
+    }
 
     #[test]
     fn sync_marker_round_trips_and_rejects_garbage() {
